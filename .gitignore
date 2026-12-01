@@ -18,3 +18,8 @@ native-results/
 .env.prod
 playwright/.cache/
 apk_release/
+
+# Deploy secrets (only deploy/.env.example is committed)
+deploy/.env
+deploy/backend.env
+deploy/secrets/
