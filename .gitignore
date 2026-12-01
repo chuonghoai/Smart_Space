@@ -15,4 +15,6 @@ playwright-report/
 test-results/
 native-results/
 .env.playwright
+.env.prod
 playwright/.cache/
+apk_release/
