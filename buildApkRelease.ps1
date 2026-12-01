@@ -1,6 +1,6 @@
-﻿# ==============================================================================
-# SMART SPACE - TỰ ĐỘNG BUILD APK RELEASE CHO CẢ 3 APP
-# (Tối ưu hóa RAM: Chạy tuần tự, tự động giám sát và retry tối đa 1 lần)
+# ==============================================================================
+# SMART SPACE - TU DONG BUILD APK RELEASE CHO CAC APP FLUTTER
+# (Ho tro build ca 3 app, nhieu app hoac tung app don le; tu dong retry toi da 1 lan)
 # ==============================================================================
 
 param(
@@ -11,74 +11,140 @@ param(
     [string]$ExtraArgs = ""
 )
 
-# Bật bảng mã UTF-8 cho console để hiển thị đúng dấu tiếng Việt
+# Thiet lap UTF-8 cho console output
 chcp 65001 > $null
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
 $OutputEncoding           = [System.Text.Encoding]::UTF8
 
 $rootPath = $PSScriptRoot
+$envProdPath = Join-Path $rootPath ".env.prod"
+$apkReleaseDir = Join-Path $rootPath "apk_release"
 
-Write-Host ""
-Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "              SMART SPACE - QUY TRÌNH BUILD APK RELEASE                         " -ForegroundColor Yellow -BackgroundColor Black
-Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "  * Chế độ: Chạy tuần tự từng ứng dụng nhằm tiết kiệm RAM" -ForegroundColor Gray
-Write-Host "  * Cơ chế: Tự động giám sát tiến trình và Retry tối đa 1 lần nếu build lỗi" -ForegroundColor Gray
-Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host ""
-
-# 1. Kiểm tra Flutter SDK
-if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
-    Write-Host "[LỖI NGHIÊM TRỌNG] Không tìm thấy lệnh 'flutter' trong biến môi trường PATH!" -ForegroundColor Red
-    Write-Host "Vui lòng cài đặt Flutter SDK hoặc cấu hình biến môi trường trước khi chạy." -ForegroundColor Yellow
-    exit 1
-}
-
-# 2. Định nghĩa danh sách 3 ứng dụng
+# 1. Dinh nghia danh sach 3 ung dung
 $allApps = @(
     @{
-        Key       = "client"
-        Name      = "Client"
-        Folder    = "smartspace_client"
-        ApkPaths  = @(
+        Key           = "client"
+        Name          = "Client"
+        Folder        = "smartspace_client"
+        OutputApkName = "SmartSpace.apk"
+        ApkPaths      = @(
             "$rootPath\smartspace_client\build\app\outputs\flutter-apk\app-release.apk",
             "$rootPath\smartspace_client\build\app\outputs\apk\release\app-release.apk"
         )
     },
     @{
-        Key       = "admin"
-        Name      = "Admin"
-        Folder    = "smartspace_admin"
-        ApkPaths  = @(
+        Key           = "admin"
+        Name          = "Admin"
+        Folder        = "smartspace_admin"
+        OutputApkName = "SmartSpace Admin.apk"
+        ApkPaths      = @(
             "$rootPath\smartspace_admin\build\app\outputs\flutter-apk\app-release.apk",
             "$rootPath\smartspace_admin\build\app\outputs\apk\release\app-release.apk"
         )
     },
     @{
-        Key       = "staff"
-        Name      = "Staff"
-        Folder    = "smartspace_staff"
-        ApkPaths  = @(
+        Key           = "staff"
+        Name          = "Staff"
+        Folder        = "smartspace_staff"
+        OutputApkName = "SmartSpace Staff.apk"
+        ApkPaths      = @(
             "$rootPath\smartspace_staff\build\app\outputs\flutter-apk\app-release.apk",
             "$rootPath\smartspace_staff\build\app\outputs\apk\release\app-release.apk"
         )
     }
 )
 
-# Lọc ứng dụng cần build nếu có tham số chỉ định
-$selectedApps = @()
-if ($TargetApp -eq "all" -or [string]::IsNullOrWhiteSpace($TargetApp)) {
-    $selectedApps = $allApps
-} else {
-    $selectedApps = $allApps | Where-Object { $_.Key -eq $TargetApp.ToLower() -or $_.Name.ToLower() -eq $TargetApp.ToLower() }
-    if ($selectedApps.Count -eq 0) {
-        Write-Host "[LỖI] Không tìm thấy ứng dụng '$TargetApp'. Các giá trị hợp lệ: client, admin, staff, all." -ForegroundColor Red
-        exit 1
+# Ham chon danh sach ung dung can build (ho tro: all/rong, 1 app, hoac nhieu app cach nhau bang dau phay)
+function Resolve-SelectedApps([array]$apps, [string]$target) {
+    if ([string]::IsNullOrWhiteSpace($target) -or $target.Trim().ToLower() -eq "all") {
+        return @($apps)
     }
+
+    $tokens = @($target -split ',' | ForEach-Object { $_.Trim().ToLower() } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($tokens.Count -eq 0 -or $tokens -contains "all") {
+        return @($apps)
+    }
+
+    $selected = @()
+    $seenKeys = @{}
+    foreach ($token in $tokens) {
+        $matched = $apps | Where-Object {
+            $_.Key -eq $token -or $_.Name.ToLower() -eq $token -or $_.Folder.ToLower() -eq $token
+        } | Select-Object -First 1
+
+        if ($null -eq $matched) {
+            Write-Host "[LOI] Khong tim thay ung dung '$token'. Cac gia tri hop le: client, admin, staff, all (hoac vi du: admin,staff)." -ForegroundColor Red
+            exit 1
+        }
+        if (-not $seenKeys.ContainsKey($matched.Key)) {
+            $seenKeys[$matched.Key] = $true
+            $selected += $matched
+        }
+    }
+
+    return @($selected)
 }
 
-# Hàm trợ giúp tìm file APK đã build
+# Ham doc API_URL tu file .env.prod o root du an
+function Get-ProdApiUrl([string]$envFilePath) {
+    if (-not (Test-Path $envFilePath)) {
+        Write-Host "[LOI NGHIEM TRONG] Khong tim thay file cau hinh production: $envFilePath" -ForegroundColor Red
+        Write-Host "Vui long tao file .env.prod tai thu muc goc du an voi dong: API_URL=https://..." -ForegroundColor Yellow
+        exit 1
+    }
+
+    $rawApiUrl = $null
+    $lines = Get-Content -Path $envFilePath -Encoding UTF8
+    foreach ($line in $lines) {
+        $trimmed = $line.Trim()
+        if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith("#")) {
+            continue
+        }
+        if ($trimmed -match '^\s*API_URL\s*=\s*(.*)$') {
+            $val = $matches[1].Trim()
+            if (($val.StartsWith('"') -and $val.EndsWith('"') -and $val.Length -ge 2) -or
+                ($val.StartsWith("'") -and $val.EndsWith("'") -and $val.Length -ge 2)) {
+                $val = $val.Substring(1, $val.Length - 2).Trim()
+            }
+            $rawApiUrl = $val
+            break
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($rawApiUrl) -or $rawApiUrl -eq "..." -or $rawApiUrl -notmatch '^https?://') {
+        Write-Host "[LOI NGHIEM TRONG] Gia tri API_URL trong '$envFilePath' chua hop le (gia tri hien tai: '$rawApiUrl')." -ForegroundColor Red
+        Write-Host "Vui long cap nhat API_URL trong .env.prod thanh URL thuc te bat dau bang http:// hoac https:// (vi du: API_URL=https://api.example.com)." -ForegroundColor Yellow
+        exit 1
+    }
+
+    return $rawApiUrl.TrimEnd('/')
+}
+
+$selectedApps = @(Resolve-SelectedApps $allApps $TargetApp)
+$apiUrl = Get-ProdApiUrl $envProdPath
+$selectedNamesText = ($selectedApps | ForEach-Object { $_.Name }) -join ", "
+
+Write-Host ""
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "              SMART SPACE - QUY TRINH BUILD APK RELEASE                         " -ForegroundColor Yellow -BackgroundColor Black
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "  * Ung dung : $selectedNamesText ($($selectedApps.Count)/$($allApps.Count) app)" -ForegroundColor Gray
+Write-Host "  * Che do   : Chay tuan tu tung ung dung nham tiet kiem RAM" -ForegroundColor Gray
+Write-Host "  * Co che   : Tu dong giam sat tien trinh va Retry toi da 1 lan neu build loi" -ForegroundColor Gray
+Write-Host "  * API_URL  : $apiUrl (doc tu .env.prod)" -ForegroundColor Gray
+Write-Host "  * Xuat APK : $apkReleaseDir" -ForegroundColor Gray
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host ""
+
+# 2. Kiem tra Flutter SDK
+if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+    Write-Host "[LOI NGHIEM TRONG] Khong tim thay lenh 'flutter' trong bien moi truong PATH!" -ForegroundColor Red
+    Write-Host "Vui long cai dat Flutter SDK hoac cau hinh bien moi truong truoc khi chay." -ForegroundColor Yellow
+    exit 1
+}
+
+# Ham tro giup tim file APK da build
 function Get-BuiltApkPath([string[]]$paths) {
     foreach ($p in $paths) {
         if (Test-Path $p) {
@@ -88,7 +154,7 @@ function Get-BuiltApkPath([string[]]$paths) {
     return $null
 }
 
-# Hàm chuyển đổi thời gian sang dạng đọc được
+# Ham chuyen doi thoi gian sang dang doc duoc
 function Format-Duration([TimeSpan]$span) {
     if ($span.TotalMinutes -ge 1) {
         return "$([math]::Floor($span.TotalMinutes))m $($span.Seconds)s"
@@ -97,7 +163,7 @@ function Format-Duration([TimeSpan]$span) {
     }
 }
 
-# Hàm lấy dung lượng file
+# Ham lay dung luong file
 function Format-FileSize([string]$filePath) {
     if (-not (Test-Path $filePath)) { return "" }
     $bytes = (Get-Item $filePath).Length
@@ -105,7 +171,14 @@ function Format-FileSize([string]$filePath) {
     return "$mb MB"
 }
 
-# 3. Tiến hành build tuần tự từng ứng dụng
+# Chuan bi danh sach tham so cho flutter build apk
+$flutterArgs = @("build", "apk", "--dart-define=API_URL=$apiUrl")
+if (-not [string]::IsNullOrWhiteSpace($ExtraArgs)) {
+    $extraTokens = $ExtraArgs -split '\s+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    $flutterArgs += $extraTokens
+}
+
+# 3. Tien hanh build tuan tu tung ung dung duoc chon
 $totalWatch = [System.Diagnostics.Stopwatch]::StartNew()
 $results = @()
 $totalCount = $selectedApps.Count
@@ -116,25 +189,28 @@ foreach ($app in $selectedApps) {
     $appPath = Join-Path $rootPath $app.Folder
     
     Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
-    Write-Host "[$currentIndex/$totalCount] BẮT ĐẦU TIẾN TRÌNH BUILD: $($app.Name) ($($app.Folder))" -ForegroundColor Cyan
+    Write-Host "[$currentIndex/$totalCount] BAT DAU TIEN TRINH BUILD: $($app.Name) ($($app.Folder))" -ForegroundColor Cyan
     Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
 
     if (-not (Test-Path $appPath)) {
-        Write-Host "[LỖI] Không tìm thấy thư mục '$($app.Folder)' tại $appPath" -ForegroundColor Red
+        Write-Host "[LOI] Khong tim thay thu muc '$($app.Folder)' tai $appPath" -ForegroundColor Red
         $results += [PSCustomObject]@{
-            Name      = $app.Name
-            Folder    = $app.Folder
-            Success   = $false
-            Attempts  = 0
-            Duration  = "0s"
-            ApkPath   = "-"
-            FileSize  = "-"
-            Note      = "Thư mục không tồn tại"
+            Key           = $app.Key
+            Name          = $app.Name
+            Folder        = $app.Folder
+            OutputApkName = $app.OutputApkName
+            Success       = $false
+            Attempts      = 0
+            Duration      = "0s"
+            ApkPath       = "-"
+            ReleasePath   = "-"
+            FileSize      = "-"
+            Note          = "Thu muc khong ton tai"
         }
         continue
     }
 
-    # Xóa file APK cũ nếu có để tránh nhận nhầm file cũ
+    # Xoa file APK cu neu co de tranh nhan nham file cu
     foreach ($p in $app.ApkPaths) {
         if (Test-Path $p) {
             Remove-Item $p -Force -ErrorAction SilentlyContinue
@@ -144,15 +220,15 @@ foreach ($app in $selectedApps) {
     $appWatch = [System.Diagnostics.Stopwatch]::StartNew()
     $attempts = 0
     $isSuccess = $false
-    $maxAttempts = 2 # 1 lần đầu + tối đa 1 lần retry
+    $maxAttempts = 2 # 1 lan dau + toi da 1 lan retry
 
     while ($attempts -lt $maxAttempts -and -not $isSuccess) {
         $attempts++
 
         if ($attempts -gt 1) {
             Write-Host ""
-            Write-Host "[RETRY 1/1] ĐANG THỬ LẠI TIẾN TRÌNH BUILD CHO $($app.Name)..." -ForegroundColor Yellow
-            Write-Host "[INFO] Đang dọn dẹp bộ nhớ Gradle daemon trước khi thử lại..." -ForegroundColor Gray
+            Write-Host "[RETRY 1/1] DANG THU LAI TIEN TRINH BUILD CHO $($app.Name)..." -ForegroundColor Yellow
+            Write-Host "[INFO] Dang don dep bo nho Gradle daemon truoc khi thu lai..." -ForegroundColor Gray
             
             $gradlew = Join-Path $appPath "android\gradlew.bat"
             if (Test-Path $gradlew) {
@@ -161,47 +237,43 @@ foreach ($app in $selectedApps) {
                     & .\gradlew.bat --stop 2>&1 | Out-Null
                     Pop-Location
                 } catch {
-                    # Bỏ qua nếu có lỗi
+                    # Bo qua neu co loi
                 }
             }
             Start-Sleep -Seconds 3
         } else {
-            Write-Host "[RUN] Thực thi lệnh: flutter build apk $ExtraArgs" -ForegroundColor Gray
+            Write-Host "[RUN] Thuc thi lenh: flutter $($flutterArgs -join ' ')" -ForegroundColor Gray
         }
 
-        # Đổi thư mục làm việc sang app cần build
+        # Doi thu muc lam viec sang app can build
         Push-Location $appPath
 
-        # Đồng bộ dependencies trước khi build để tránh cache cũ bị thiếu package
-        Write-Host "[PRE-BUILD] Đang đồng bộ dependencies (flutter pub get)..." -ForegroundColor Gray
+        # Dong bo dependencies truoc khi build de tranh cache cu bi thieu package
+        Write-Host "[PRE-BUILD] Dang dong bo dependencies (flutter pub get)..." -ForegroundColor Gray
         & flutter pub get
 
         try {
-            if ([string]::IsNullOrWhiteSpace($ExtraArgs)) {
-                & flutter build apk
-            } else {
-                Invoke-Expression "flutter build apk $ExtraArgs"
-            }
+            & flutter @flutterArgs
             $buildExitCode = $LASTEXITCODE
         } catch {
-            Write-Host "[LỖI NGOẠI LỆ] $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host "[LOI NGOAI LE] $($_.Exception.Message)" -ForegroundColor Red
             $buildExitCode = 1
         } finally {
             Pop-Location
         }
 
-        # Kiểm tra sự tồn tại của file APK sau khi build
+        # Kiem tra su ton tai cua file APK sau khi build
         $apkFile = Get-BuiltApkPath $app.ApkPaths
 
         if ($buildExitCode -eq 0 -and $null -ne $apkFile) {
             $isSuccess = $true
             Write-Host ""
-            Write-Host "[THÀNH CÔNG] Build $($app.Name) hoàn tất ở lần thử thứ $attempts!" -ForegroundColor Green
-            Write-Host "             Đường dẫn file: $apkFile" -ForegroundColor Gray
-            Write-Host "             Dung lượng: $(Format-FileSize $apkFile)" -ForegroundColor Gray
+            Write-Host "[THANH CONG] Build $($app.Name) hoan tat o lan thu thu $attempts!" -ForegroundColor Green
+            Write-Host "             Duong dan file: $apkFile" -ForegroundColor Gray
+            Write-Host "             Dung luong: $(Format-FileSize $apkFile)" -ForegroundColor Gray
         } else {
             Write-Host ""
-            Write-Host "[THẤT BẠI] Lần build thứ $attempts của $($app.Name) không thành công (Exit Code: $buildExitCode)!" -ForegroundColor Red
+            Write-Host "[THAT BAI] Lan build thu $attempts cua $($app.Name) khong thanh cong (Exit Code: $buildExitCode)!" -ForegroundColor Red
         }
     }
 
@@ -209,27 +281,49 @@ foreach ($app in $selectedApps) {
 
     $finalApk = Get-BuiltApkPath $app.ApkPaths
     $results += [PSCustomObject]@{
-        Name      = $app.Name
-        Folder    = $app.Folder
-        Success   = $isSuccess
-        Attempts  = $attempts
-        Duration  = Format-Duration $appWatch.Elapsed
-        ApkPath   = if ($isSuccess -and $null -ne $finalApk) { $finalApk } else { "-" }
-        FileSize  = if ($isSuccess -and $null -ne $finalApk) { Format-FileSize $finalApk } else { "-" }
-        Note      = if ($isSuccess) { if ($attempts -eq 1) { "Thành công lần 1" } else { "Thành công sau Retry" } } else { "Thất bại sau 2 lần" }
+        Key           = $app.Key
+        Name          = $app.Name
+        Folder        = $app.Folder
+        OutputApkName = $app.OutputApkName
+        Success       = $isSuccess
+        Attempts      = $attempts
+        Duration      = Format-Duration $appWatch.Elapsed
+        ApkPath       = if ($isSuccess -and $null -ne $finalApk) { $finalApk } else { "-" }
+        ReleasePath   = "-"
+        FileSize      = if ($isSuccess -and $null -ne $finalApk) { Format-FileSize $finalApk } else { "-" }
+        Note          = if ($isSuccess) { if ($attempts -eq 1) { "Thanh cong lan 1" } else { "Thanh cong sau Retry" } } else { "That bai sau 2 lan" }
     }
 
     Write-Host ""
 }
 
+# 4. Doi ten va copy cac file APK build thanh cong sang thu muc apk_release o root du an
+#    (Ap dung giong nhau cho ca build tat ca va build don le)
+$builtResults = @($results | Where-Object { $_.Success -and $_.ApkPath -ne "-" -and (Test-Path $_.ApkPath) })
+if ($builtResults.Count -gt 0) {
+    if (-not (Test-Path $apkReleaseDir)) {
+        New-Item -ItemType Directory -Force -Path $apkReleaseDir | Out-Null
+    }
+
+    Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
+    Write-Host "[EXPORT] Dang doi ten va copy $($builtResults.Count) file APK vao '$apkReleaseDir'..." -ForegroundColor Cyan
+    foreach ($res in $builtResults) {
+        $destPath = Join-Path $apkReleaseDir $res.OutputApkName
+        Copy-Item -Path $res.ApkPath -Destination $destPath -Force
+        $res.ReleasePath = $destPath
+        Write-Host "  -> $($res.OutputApkName) ($($res.FileSize))" -ForegroundColor Green
+    }
+    Write-Host ""
+}
+
 $totalWatch.Stop()
 
-# 4. Hiển thị bảng tổng kết chi tiết
+# 5. Hien thi bang tong ket chi tiet
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "                    TỔNG KẾT TIẾN TRÌNH BUILD APK RELEASE                       " -ForegroundColor Yellow -BackgroundColor Black
+Write-Host "                    TONG KET TIEN TRINH BUILD APK RELEASE                       " -ForegroundColor Yellow -BackgroundColor Black
 Write-Host "================================================================================" -ForegroundColor Cyan
-$header = "{0,-12} | {1,-14} | {2,-10} | {3,-10} | {4,-10} | {5}" -f "Ứng dụng", "Trạng thái", "Lần thử", "Thời gian", "Dung lượng", "Ghi chú"
+$header = "{0,-12} | {1,-14} | {2,-10} | {3,-10} | {4,-10} | {5}" -f "Ung dung", "Trang thai", "Lan thu", "Thoi gian", "Dung luong", "Ghi chu"
 Write-Host $header -ForegroundColor White
 $divider = "{0,-12}-|-{1,-14}-|-{2,-10}-|-{3,-10}-|-{4,-10}-|-{5}" -f ("-" * 12), ("-" * 14), ("-" * 10), ("-" * 10), ("-" * 10), ("-" * 20)
 Write-Host $divider -ForegroundColor DarkGray
@@ -238,7 +332,7 @@ $successCount = 0
 $failCount = 0
 
 foreach ($res in $results) {
-    $statusText = if ($res.Success) { "THÀNH CÔNG" } else { "THẤT BẠI" }
+    $statusText = if ($res.Success) { "THANH CONG" } else { "THAT BAI" }
     $statusColor = if ($res.Success) { "Green" } else { "Red" }
     
     if ($res.Success) {
@@ -249,22 +343,33 @@ foreach ($res in $results) {
 
     Write-Host ("{0,-12} | " -f $res.Name) -NoNewline
     Write-Host ("{0,-14}" -f $statusText) -ForegroundColor $statusColor -NoNewline
-    Write-Host (" | {0,-10} | {1,-10} | {2,-10} | {3}" -f "$($res.Attempts) lần", $res.Duration, $res.FileSize, $res.Note)
+    Write-Host (" | {0,-10} | {1,-10} | {2,-10} | {3}" -f "$($res.Attempts) lan", $res.Duration, $res.FileSize, $res.Note)
 }
 
 Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "Tổng thời gian toàn bộ tiến trình: $(Format-Duration $totalWatch.Elapsed)" -ForegroundColor Cyan
+Write-Host "Tong thoi gian toan bo tien trinh: $(Format-Duration $totalWatch.Elapsed)" -ForegroundColor Cyan
+
+if ($builtResults.Count -gt 0) {
+    Write-Host "Thu muc APK da xuat: $apkReleaseDir" -ForegroundColor Cyan
+    foreach ($res in $builtResults) {
+        Write-Host "  - $($res.ReleasePath)" -ForegroundColor Gray
+    }
+}
 
 if ($failCount -eq 0) {
-    Write-Host "[OK] TẤT CẢ $successCount ỨNG DỤNG ĐÃ ĐƯỢC BUILD THÀNH CÔNG!" -ForegroundColor Green
-    Write-Host "Bạn có thể tiến hành cài đặt APK bằng lệnh: npm run install:release" -ForegroundColor Yellow
+    Write-Host "[OK] TAT CA $successCount/$totalCount UNG DUNG DA DUOC BUILD THANH CONG!" -ForegroundColor Green
+    if ($selectedApps.Count -eq 1) {
+        Write-Host "Ban co the tien hanh cai dat APK bang lenh: npm run $($selectedApps[0].Key):install" -ForegroundColor Yellow
+    } else {
+        Write-Host "Ban co the tien hanh cai dat APK bang lenh: npm run install:release" -ForegroundColor Yellow
+    }
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host ""
     exit 0
 } else {
-    Write-Host "[!] CẢNH BÁO: Có $failCount/$totalCount ứng dụng build THẤT BẠI!" -ForegroundColor Red
-    Write-Host "Vui lòng kiểm tra lại log chi tiết ở trên để xử lý lỗi." -ForegroundColor Yellow
+    Write-Host "[!] CANH BAO: Co $failCount/$totalCount ung dung build THAT BAI!" -ForegroundColor Red
+    Write-Host "Vui long kiem tra lai log chi tiet o tren de xu ly loi." -ForegroundColor Yellow
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host ""
     exit 1
-}
+}

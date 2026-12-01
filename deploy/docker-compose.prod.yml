@@ -1,0 +1,61 @@
+# Production stack: Caddy (HTTPS) -> Spring Boot backend -> Redis; MySQL is hosted on TiDB Cloud.
+# Usage (inside deploy/): docker compose -f docker-compose.prod.yml up -d --build
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    logging: *default-logging
+
+  backend:
+    build: ../SmartSpace_Backend
+    restart: unless-stopped
+    depends_on: [redis]
+    env_file: ./backend.env
+    environment:
+      # TiDB requires TLS; force session time zone to +07:00 since TiDB defaults to UTC (CURDATE/NOW in native queries)
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${TIDB_HOST}:${TIDB_PORT:-4000}/${TIDB_DATABASE}?sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3&createDatabaseIfNotExist=true&connectionTimeZone=Asia/Ho_Chi_Minh&forceConnectionTimeZoneToSession=true"
+      SPRING_DATASOURCE_USERNAME: "${TIDB_USER}"
+      SPRING_DATASOURCE_PASSWORD: "${TIDB_PASSWORD}"
+      DB_PASSWORD: "${TIDB_PASSWORD}"
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "10"
+      SPRING_DATASOURCE_HIKARI_MAXLIFETIME: "600000"
+      SPRING_DATASOURCE_HIKARI_KEEPALIVETIME: "120000"
+      REDIS_URL: "redis://redis:6379"
+      SPRING_JPA_SHOWSQL: "false"
+      FIREBASE_SERVICEACCOUNTPATH: "file:/app/secrets/firebase-adminsdk.json"
+      SERVER_FORWARDHEADERSSTRATEGY: "framework"
+      TZ: "Asia/Ho_Chi_Minh"
+      JAVA_OPTS: "${JAVA_OPTS:--Xms256m -Xmx1g} -Duser.timezone=Asia/Ho_Chi_Minh"
+    volumes:
+      - ./secrets/firebase-adminsdk.json:/app/secrets/firebase-adminsdk.json:ro
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: "${DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *default-logging
+
+volumes:
+  redis_data:
+  caddy_data:
+  caddy_config:

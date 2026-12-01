@@ -15,4 +15,11 @@ playwright-report/
 test-results/
 native-results/
 .env.playwright
+.env.prod
 playwright/.cache/
+apk_release/
+
+# Deploy secrets (only deploy/.env.example is committed)
+deploy/.env
+deploy/backend.env
+deploy/secrets/

@@ -1,0 +1,5 @@
+# Auto HTTPS (Let's Encrypt) for $DOMAIN; WebSocket (/ws) is proxied transparently
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy backend:8989
+}

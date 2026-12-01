@@ -1,0 +1,14 @@
+# Build output & IDE files
+target/
+.idea/
+.vscode/
+*.iml
+
+# Secrets must never be baked into the image (mounted at runtime instead)
+.env
+**/*-firebase-adminsdk-*.json
+
+# Not needed for the image
+*.sql
+HELP.md
+docker-compose.yaml
