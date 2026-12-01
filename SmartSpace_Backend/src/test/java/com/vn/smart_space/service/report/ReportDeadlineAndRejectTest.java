@@ -191,22 +191,25 @@ class ReportDeadlineAndRejectTest {
         User staffOnTime = User.builder().fullName("Timely Staff").role(ERole.staff).build();
         staffOnTime.setId("s-ok");
 
+        LocalDateTime now = LocalDateTime.now();
+        Date resolvedNow = Date.from(now.atZone(ZoneId.systemDefault()).toInstant());
+
         Report overdueProcessing = Report.builder()
                 .status(EReportStatus.processing)
                 .assignedStaff(staffLate)
-                .deadline(LocalDateTime.now().minusDays(2))
+                .deadline(now.minusDays(2))
                 .build();
         Report completedLate = Report.builder()
                 .status(EReportStatus.processed)
                 .assignedStaff(staffLate)
-                .deadline(LocalDateTime.now().minusDays(5))
-                .resolvedAt(Date.from(LocalDateTime.now().minusDays(2).atZone(ZoneId.systemDefault()).toInstant()))
+                .deadline(now.minusDays(5))
+                .resolvedAt(resolvedNow)
                 .build();
         Report completedOnTime = Report.builder()
                 .status(EReportStatus.processed)
                 .assignedStaff(staffOnTime)
-                .deadline(LocalDateTime.now().plusDays(1))
-                .resolvedAt(new Date())
+                .deadline(now.plusDays(1))
+                .resolvedAt(resolvedNow)
                 .build();
 
         when(userRepository.countByRole(ERole.staff)).thenReturn(2L);
