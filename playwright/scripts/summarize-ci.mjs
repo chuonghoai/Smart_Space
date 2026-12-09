@@ -138,14 +138,59 @@ function addStats(a, b) {
   };
 }
 
+function writeSummaryAndLog(md) {
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md, 'utf8');
+  }
+  console.log(md);
+}
+
 function main() {
   const artifactsRoot = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(process.cwd(), 'artifacts');
+  const detectResult = process.env.RES_DETECT_CHANGES || '';
+  const runTestsFlag = process.env.RUN_TESTS || '';
+  const filterReason = process.env.FILTER_REASON || '';
   const jobResults = {
     backend: process.env.RES_BACKEND || 'unknown',
     admin: process.env.RES_ADMIN || 'unknown',
     staff: process.env.RES_STAFF || 'unknown',
     client: process.env.RES_CLIENT || 'unknown',
   };
+
+  if (detectResult && detectResult !== 'success') {
+    const md = [
+      '## SmartSpace Full Automation Summary (Playwright + Native)',
+      '',
+      `> **Lỗi Path Filtering:** Job \`Detect Changed Paths\` kết thúc với trạng thái \`${detectResult}\`.`,
+      ...(filterReason ? ['', `**Chi tiết:** ${filterReason}`] : []),
+    ].join('\n') + '\n';
+    writeSummaryAndLog(md);
+    process.exit(1);
+  }
+
+  if (runTestsFlag === 'false' && (!detectResult || detectResult === 'success')) {
+    const unexpectedFailure = Object.values(jobResults).some(
+      (res) => res === 'failure' || res === 'cancelled',
+    );
+    const lines = [
+      '## SmartSpace Full Automation Summary (Playwright + Native)',
+      '',
+      'Automation Testing đã được bỏ qua chủ động (skipped) vì chỉ có thay đổi tài liệu / file không ảnh hưởng build & test.',
+      ...(filterReason ? ['', `**Lý do:** ${filterReason}`] : []),
+      '',
+      '| Project | Kết quả Job |',
+      '|---|---|',
+      `| Backend | ${jobResults.backend} |`,
+      `| Admin | ${jobResults.admin} |`,
+      `| Staff | ${jobResults.staff} |`,
+      `| Client | ${jobResults.client} |`,
+    ];
+    writeSummaryAndLog(`${lines.join('\n')}\n`);
+    if (unexpectedFailure) {
+      process.exit(1);
+    }
+    return;
+  }
 
   const backendDir = path.join(artifactsRoot, 'backend');
   const adminDir = path.join(artifactsRoot, 'admin');
@@ -200,10 +245,7 @@ function main() {
   ];
 
   const md = `${lines.join('\n')}\n`;
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md, 'utf8');
-  }
-  console.log(md);
+  writeSummaryAndLog(md);
 
   const knownJobFailure = Object.values(jobResults).some((res) => res !== 'unknown' && res !== 'success');
   if (knownJobFailure || grandSum.fail > 0) {

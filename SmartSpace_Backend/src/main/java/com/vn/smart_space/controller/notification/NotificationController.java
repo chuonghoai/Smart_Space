@@ -3,6 +3,7 @@ package com.vn.smart_space.controller.notification;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,7 @@ public class NotificationController {
     private final INotificationService notificationService;
 
     @PostMapping("/test")
+    @PreAuthorize("hasRole('admin')")
     public ResponseEntity<ApiResponse> testPush(@AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getClaim("userId").toString();
 
@@ -44,6 +46,7 @@ public class NotificationController {
     }
 
     @PostMapping("/broadcast-test")
+    @PreAuthorize("hasRole('admin')")
     public ResponseEntity<ApiResponse> broadcastTestNotification() {
         Map<String, Object> result = notificationService.broadcastTestNotification();
         return ResponseEntity.ok(ApiResponse.success("notification.test.success", result));

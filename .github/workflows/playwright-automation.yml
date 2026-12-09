@@ -30,8 +30,37 @@ env:
   PW_RUN_DB_PASSWORD: ${{ format('ci-{0}', github.run_id) }}
 
 jobs:
+  detect-changes:
+    name: Detect Changed Paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_tests: ${{ steps.filter.outputs.run_tests }}
+      reason: ${{ steps.filter.outputs.reason }}
+      changed_count: ${{ steps.filter.outputs.changed_count }}
+      trigger_count: ${{ steps.filter.outputs.trigger_count }}
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Analyze changed paths
+        id: filter
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_SHA: ${{ github.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: node .github/scripts/detect-changes.mjs
+
   backend-test:
     name: Backend Test (Native + Playwright)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -279,6 +308,8 @@ jobs:
 
   admin-test:
     name: Admin Test (Native + Playwright)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -410,6 +441,8 @@ jobs:
 
   staff-test:
     name: Staff Test (Native + Playwright)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -541,6 +574,8 @@ jobs:
 
   client-test:
     name: Client & Shared Test (Native + Playwright)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -676,6 +711,7 @@ jobs:
   summary:
     name: Final Summary
     needs:
+      - detect-changes
       - backend-test
       - admin-test
       - staff-test
@@ -693,6 +729,7 @@ jobs:
 
       - name: Download Backend Report
         uses: actions/download-artifact@v4
+        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
         continue-on-error: true
         with:
           name: backend-playwright-report
@@ -700,6 +737,7 @@ jobs:
 
       - name: Download Admin Report
         uses: actions/download-artifact@v4
+        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
         continue-on-error: true
         with:
           name: admin-playwright-report
@@ -707,6 +745,7 @@ jobs:
 
       - name: Download Staff Report
         uses: actions/download-artifact@v4
+        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
         continue-on-error: true
         with:
           name: staff-playwright-report
@@ -714,6 +753,7 @@ jobs:
 
       - name: Download Client Report
         uses: actions/download-artifact@v4
+        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
         continue-on-error: true
         with:
           name: client-playwright-report
@@ -721,6 +761,9 @@ jobs:
 
       - name: Generate Final Summary Table
         env:
+          RES_DETECT_CHANGES: ${{ needs.detect-changes.result }}
+          RUN_TESTS: ${{ needs.detect-changes.outputs.run_tests }}
+          FILTER_REASON: ${{ needs.detect-changes.outputs.reason }}
           RES_BACKEND: ${{ needs.backend-test.result }}
           RES_ADMIN: ${{ needs.admin-test.result }}
           RES_STAFF: ${{ needs.staff-test.result }}

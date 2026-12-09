@@ -69,4 +69,30 @@ test.describe('Flutter Client Web Automation (Playwright)', () => {
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect.poll(() => page.url(), { timeout: 30_000 }).toContain('/home');
   });
+
+  // Test Case ID: SMP-372
+  // Description: Kiểm tra sau khi đăng nhập Client Web vào /home, hiển thị các tác vụ chính và mở màn hình Tạo phản ánh không phát sinh lỗi runtime.
+  test('[SMP-372] Luồng E2E Client Web hiển thị trang chủ và điều hướng sang Tạo phản ánh', async ({ page }) => {
+    const creds = PW_ENV.getCredentials('client');
+    test.skip(!creds, 'Chưa cấu hình PW_CLIENT_EMAIL / PW_CLIENT_PASSWORD trong biến môi trường');
+
+    const { pageErrors } = await bootFlutterWeb(page, '/', { expectedUrlPart: '/login' });
+
+    const textboxes = page.getByRole('textbox');
+    await fillFlutterInput(page, textboxes.nth(0), creds!.email);
+    await fillFlutterInput(page, textboxes.nth(1), creds!.password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+
+    await expect.poll(() => page.url(), { timeout: 30_000 }).toContain('/home');
+    await expect
+      .poll(() => getSemanticText(page), { timeout: 20_000 })
+      .toContain('Phản ánh của tôi');
+
+    await page.getByText('Tạo phản ánh').first().click();
+    await expect
+      .poll(() => getSemanticText(page), { timeout: 15_000 })
+      .toContain('Tạo phản ánh');
+
+    expect(pageErrors, `Lỗi runtime trên browser: ${pageErrors.join('; ')}`).toEqual([]);
+  });
 });

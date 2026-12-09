@@ -68,4 +68,36 @@ test.describe('Flutter Admin Web Automation (Playwright)', () => {
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await expect.poll(() => page.url(), { timeout: 30_000 }).toContain('/home');
   });
+
+  // Test Case ID: SMP-371
+  // Description: Kiểm tra sau khi đăng nhập Admin Web vào /home, điều hướng sang Trung tâm SOS (/sos) và Thống kê phản ánh (/report-dashboard) không lỗi runtime.
+  test('[SMP-371] Luồng E2E Admin Web điều hướng từ /home sang Tín hiệu SOS và Quản lý phản ánh', async ({ page }) => {
+    const creds = PW_ENV.getCredentials('admin');
+    test.skip(!creds, 'Chưa cấu hình PW_ADMIN_EMAIL / PW_ADMIN_PASSWORD trong biến môi trường');
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const { pageErrors } = await bootFlutterWeb(page, '/', { expectedUrlPart: '/login' });
+
+    const textboxes = page.getByRole('textbox');
+    await fillFlutterInput(page, textboxes.nth(0), creds!.email);
+    await fillFlutterInput(page, textboxes.nth(1), creds!.password);
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+
+    await expect.poll(() => page.url(), { timeout: 30_000 }).toContain('/home');
+    await expect
+      .poll(() => getSemanticText(page), { timeout: 20_000 })
+      .toContain('Phản ánh gần đây');
+
+    await page.getByText('Tín hiệu SOS').first().click();
+    await expect
+      .poll(() => getSemanticText(page), { timeout: 15_000 })
+      .toContain('Đang mở');
+
+    await page.getByText('Quản lý phản ánh').first().click();
+    await expect
+      .poll(() => getSemanticText(page), { timeout: 15_000 })
+      .toContain('Thống kê phản ánh');
+
+    expect(pageErrors, `Lỗi runtime trên browser: ${pageErrors.join('; ')}`).toEqual([]);
+  });
 });

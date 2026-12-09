@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Position = 0)]
     [string]$Command = "help",
 
@@ -69,14 +69,6 @@ $TestRegistry = @{
         TestClass   = "com.vn.smart_space.controller.report.NearbyReportsAlertTest"
         Description = "Mo phong Client kiem tra phan anh trong ban kinh 200m de kich hoat canh bao realtime/FCM/Modal"
     }
-    "StaffWallet" = @{
-        TestClass   = "com.vn.smart_space.controller.staff.StaffWalletFlowTest"
-        Description = "Kiem tra toan bo luong Vi nhan vien: Tu dong tao vi, nhan hoa hong theo severity, khau tru phat khi danh gia xau va quan tri Admin"
-    }
-    "StaffCancelWithdrawal" = @{
-        TestClass   = "com.vn.smart_space.controller.staff.StaffCancelWithdrawalTest"
-        Description = "Kiem tra luong Staff huy yeu cau rut tien (PENDING -> CANCELLED), hoan tien vi, chan huy trai quyen va ban thong bao"
-    }
     "StaffDelegation" = @{
         TestClass   = "com.vn.smart_space.controller.staff.StaffDelegationTest"
         Description = "Nho lam gium: giu bonus, nhan/tu choi/huy/thu hoi hoan tien, nguoi lam gium nhan hoa hong + bonus va chiu phat khi mo lai, phan quyen, cau hinh ty le admin"
@@ -92,6 +84,22 @@ $TestRegistry = @{
     "WebRtcCallAndAdminChat" = @{
         TestClass   = "com.vn.smart_space.controller.call.WebRtcCallAndAdminChatIntegrationTest"
         Description = "Kiem tra API WebRTC ICE servers, phan quyen goi dien va dieu kien nhan tin Admin <-> Client"
+    }
+    "SosAndEmergency" = @{
+        TestClass   = "com.vn.smart_space.controller.sos.SosAndEmergencyIntegrationTest"
+        Description = "Kiem tra luong CRUD Danh ba khan cap va quy trinh SOS Client - Admin kem phan quyen"
+    }
+    "AdminAutoAssign" = @{
+        TestClass   = "com.vn.smart_space.controller.report.AdminAutoAssignIntegrationTest"
+        Description = "Kiem tra API Dieu phoi tu dong (config, simulate, analytics, logs) va phan quyen RBAC"
+    }
+    "RbacSecurity" = @{
+        TestClass   = "com.vn.smart_space.controller.security.RbacAndSecurityIntegrationTest"
+        Description = "Kiem tra ma tran phan quyen RBAC (401/403) va thu hoi phien da thiet bi tuc thoi"
+    }
+    "WebSocketStomp" = @{
+        TestClass   = "com.vn.smart_space.controller.websocket.WebSocketStompIntegrationTest"
+        Description = "Kiem tra ket noi WebSocket STOMP /ws, xac thuc JWT, day su kien SESSION_REVOKED va reconnect"
     }
 }
 

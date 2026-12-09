@@ -76,6 +76,15 @@
     "client:analyze": "cd smartspace_client && flutter analyze",
     "admin:analyze": "cd smartspace_admin && flutter analyze",
     "staff:analyze": "cd smartspace_staff && flutter analyze",
+    "analyze:all": "npm run client:analyze && npm run admin:analyze && npm run staff:analyze && cd mobile_shared && flutter analyze",
+
+    "backend:coverage": "cd SmartSpace_Backend && mvn test \"-Dtest=!com.vn.smart_space.controller.**.*Test,!com.vn.smart_space.SmartSpaceApplicationTests\" jacoco:report \"-Dfile.encoding=UTF-8\"",
+    "client:coverage": "cd smartspace_client && flutter test --coverage",
+    "admin:coverage": "cd smartspace_admin && flutter test --coverage",
+    "staff:coverage": "cd smartspace_staff && flutter test --coverage",
+    "shared:coverage": "cd mobile_shared && flutter test --coverage",
+
+    "perf:bench": "node performance/run-perf-benchmark.mjs",
     
     "flutter:get": "cd smartspace_admin && flutter pub get && cd ../smartspace_client && flutter pub get && cd ../smartspace_staff && flutter pub get && cd ../mobile_shared && flutter pub get",
     "flutter:clean": "cd smartspace_admin && flutter clean && cd ../smartspace_client && flutter clean && cd ../smartspace_staff && flutter clean && cd ../mobile_shared && flutter clean",
