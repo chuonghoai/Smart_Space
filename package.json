@@ -3,8 +3,28 @@
   "version": "1.0.0",
   "description": "Task runner for SmartSpace monorepo",
   "private": true,
+  "testDescriptions": {
+    "test:full": "Chay tat ca test Playwright (Backend, Admin, Staff, Client) + tat ca test Native (Backend Unit/Integration/App + Flutter Shared/Admin/Client/Staff) qua runAllTests.ps1 va in bao cao chi tiet ra terminal.",
+
+    "backend:test": "[Playwright] Chay test API/E2E cho Backend (tu khoi dong hoac tai su dung Backend port 8989).",
+    "admin:test": "[Playwright] Chay test E2E giao dien Web cho app Admin (tu build/serve Flutter Web & Backend neu chua chay).",
+    "staff:test": "[Playwright] Chay test E2E giao dien Web cho app Staff (tu build/serve Flutter Web & Backend neu chua chay).",
+    "client:test": "[Playwright] Chay test E2E giao dien Web cho app Client (tu build/serve Flutter Web & Backend neu chua chay).",
+    
+    "test:all": "[Playwright] Chay song song ca 4 project Playwright (backend, admin, staff, client).",
+    "test:smp": "[Hybrid] Chay 1 test case theo ma SMP-XXX trong docs/TestCaseList.md (vd: npm run test:smp -- SMP-001), tu chon Playwright hoac Native.",
+    
+    "backend:test:native": "[Native - JUnit] Chay Unit test Backend (khong can server song; loai tru controller integration & SmartSpaceApplicationTests).",
+    "backend:test:integration": "[Native - JUnit] Chay Controller Integration test Backend (yeu cau Backend dang chay tai http://localhost:8989).",
+    "backend:test:app": "[Native - JUnit] Chay SmartSpaceApplicationTests (load toan bo Spring Boot context; can MySQL va Redis).",
+    
+    "client:test:native": "[Native - Flutter] Chay unit/widget test trong smartspace_client.",
+    "admin:test:native": "[Native - Flutter] Chay unit/widget test trong smartspace_admin.",
+    "staff:test:native": "[Native - Flutter] Chay unit/widget test trong smartspace_staff.",
+    "shared:test:native": "[Native - Flutter] Chay unit/widget test trong thu vien dung chung mobile_shared."
+  },
   "scripts": {
-    "help": "node -e \"console.log('SmartSpace Development Commands\\n\\nDevelopment:\\n  npm run backend:dev\\n  npm run client:dev\\n  npm run admin:dev\\n  npm run staff:dev\\n\\nPlaywright Testing:\\n  npm run backend:test\\n  npm run admin:test\\n  npm run staff:test\\n  npm run client:test\\n  npm run test:all\\n  npm run test:smp -- SMP-XXX\\n\\nNative Testing:\\n  npm run backend:test:native\\n  npm run backend:test:integration\\n  npm run backend:test:app\\n  npm run client:test:native\\n  npm run admin:test:native\\n  npm run staff:test:native\\n  npm run shared:test:native\\n\\nBuild:\\n  npm run backend:build\\n  npm run client:build\\n  npm run admin:build\\n  npm run staff:build\\n  npm run build-all:release\\n\\nInstall:\\n  npm run install:release\\n  npm run admin:install\\n  npm run client:install\\n  npm run staff:install\\n\\nAnalyze:\\n  npm run client:analyze\\n  npm run admin:analyze\\n  npm run staff:analyze')\"",
+    "help": "node -e \"console.log('SmartSpace Development Commands\\n\\nDevelopment:\\n  npm run backend:dev\\n  npm run client:dev\\n  npm run admin:dev\\n  npm run staff:dev\\n\\nFull Automation (Playwright + Native):\\n  npm run test:full              - Chay TOAN BO test Playwright + Native (Backend, Admin, Staff, Client, Shared) & in bao cao terminal\\n\\nPlaywright Testing (E2E / API qua trinh duyet):\\n  npm run backend:test           - Chay Playwright API test cho Backend (tu bat/tai su dung server 8989)\\n  npm run admin:test             - Chay Playwright E2E test cho app Web Admin\\n  npm run staff:test             - Chay Playwright E2E test cho app Web Staff\\n  npm run client:test            - Chay Playwright E2E test cho app Web Client\\n  npm run test:all               - Chay song song 4 project Playwright (backend, admin, staff, client)\\n  npm run test:smp -- SMP-XXX    - Chay 1 test case theo ma SMP-XXX (tu chon Playwright hoac Native theo TestCaseList.md)\\n\\nNative Testing (JUnit / Flutter Test):\\n  npm run backend:test:native      - Chay Unit test JUnit Backend (loai tru controller integration & SmartSpaceApplicationTests)\\n  npm run backend:test:integration - Chay Controller Integration test JUnit (yeu cau Backend dang chay o cong 8989)\\n  npm run backend:test:app         - Chay SmartSpaceApplicationTests (Spring Boot context, can MySQL + Redis)\\n  npm run client:test:native       - Chay Flutter unit/widget test cho smartspace_client\\n  npm run admin:test:native        - Chay Flutter unit/widget test cho smartspace_admin\\n  npm run staff:test:native        - Chay Flutter unit/widget test cho smartspace_staff\\n  npm run shared:test:native       - Chay Flutter unit/widget test cho package dung chung mobile_shared\\n\\nBuild:\\n  npm run backend:build\\n  npm run client:build\\n  npm run admin:build\\n  npm run staff:build\\n  npm run build:release\\n\\nInstall:\\n  npm run install:release\\n  npm run admin:install\\n  npm run client:install\\n  npm run staff:install\\n\\nAnalyze:\\n  npm run client:analyze\\n  npm run admin:analyze\\n  npm run staff:analyze')\"",
 
     "backend:dev": "cd SmartSpace_Backend && mvn spring-boot:run",
     
@@ -17,6 +37,8 @@
     "staff-web:dev": "cd smartspace_staff && flutter run -d chrome --web-port=9090",
     "staff:dev": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_staff && flutter run --web-port=9090",
     
+    "test:full": "powershell -ExecutionPolicy Bypass -File runAllTests.ps1",
+
     "backend:test": "node playwright/scripts/runner.mjs backend",
     "admin:test": "node playwright/scripts/runner.mjs admin",
     "staff:test": "node playwright/scripts/runner.mjs staff",
@@ -28,6 +50,7 @@
     "backend:test:native": "cd SmartSpace_Backend && mvn test \"-Dtest=!com.vn.smart_space.controller.**.*Test,!com.vn.smart_space.SmartSpaceApplicationTests\" \"-DfailIfNoTests=true\" \"-Dfile.encoding=UTF-8\"",
     "backend:test:integration": "cd SmartSpace_Backend && mvn test \"-Dtest=com.vn.smart_space.controller.**.*Test\" \"-DfailIfNoTests=true\" \"-Dfile.encoding=UTF-8\"",
     "backend:test:app": "cd SmartSpace_Backend && mvn test \"-Dtest=com.vn.smart_space.SmartSpaceApplicationTests\" \"-DfailIfNoTests=true\" \"-Dfile.encoding=UTF-8\"",
+    
     "client:test:native": "cd smartspace_client && flutter test",
     "admin:test:native": "cd smartspace_admin && flutter test",
     "staff:test:native": "cd smartspace_staff && flutter test",

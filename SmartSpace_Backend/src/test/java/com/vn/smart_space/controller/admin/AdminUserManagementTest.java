@@ -55,8 +55,10 @@ public class AdminUserManagementTest {
         String body = res.body();
         assertTrue(body.contains("\"content\""), "Phai tra ve PageResponse");
         assertTrue(body.contains("\"reportCount\""), "Moi dong phai co reportCount");
+        assertTrue(body.contains("\"id\":\"u2\""), "Phai co client u2");
         assertTrue(body.contains("user@gmail.com"), "Phai co client u2");
-        assertFalse(body.contains("admin@gmail.com"), "Khong duoc tra ve admin");
+        assertFalse(body.contains("\"id\":\"u1\""), "Khong duoc tra ve tai khoan admin u1");
+        assertFalse(body.contains("\"id\":\"u5\""), "Khong duoc tra ve tai khoan staff u5");
         assertFalse(body.contains("staff1@gmail.com"), "Khong duoc tra ve staff");
     }
 
