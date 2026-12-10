@@ -27,6 +27,7 @@
     "help": "node scripts/help.mjs",
 
     "backend:dev": "cd SmartSpace_Backend && mvn spring-boot:run",
+    "backend:dev:local": "cd SmartSpace_Backend && mvn spring-boot:run \"-Dspring-boot.run.profiles=local\"",
     
     "client-web:dev": "cd smartspace_client && flutter run -d chrome --web-port=9090",
     "client:dev": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_client && flutter run --web-port=9090",

@@ -14,7 +14,8 @@ const testDescriptions = pkg.testDescriptions ?? {};
 const scriptDescriptions = {
   help: 'Hien thi danh sach va mo ta toan bo cac lenh npm trong SmartSpace monorepo.',
 
-  'backend:dev': 'Khoi chay Spring Boot Backend o che do dev (SmartSpace_Backend).',
+  'backend:dev': 'Khoi chay Spring Boot Backend o che do dev ket noi MySQL Cloud (TiDB).',
+  'backend:dev:local': 'Khoi chay Spring Boot Backend o che do dev ket noi MySQL Local (khong dung TiDB Cloud).',
   'client:dev': 'Cap nhat LAN IP (update_ip.ps1) va chay app Client tren cong 9090.',
   'client-web:dev': 'Chay truc tiep app Web Client tren Chrome cong 9090 (khong chay update_ip.ps1).',
   'admin:dev': 'Cap nhat LAN IP (update_ip.ps1) va chay app Admin tren cong 9090.',
@@ -73,6 +74,7 @@ const sections = [
     title: 'Development',
     keys: [
       'backend:dev',
+      'backend:dev:local',
       'client:dev',
       'client-web:dev',
       'admin:dev',
