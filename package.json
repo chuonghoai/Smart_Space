@@ -24,7 +24,7 @@
     "shared:test:native": "[Native - Flutter] Chay unit/widget test trong thu vien dung chung mobile_shared."
   },
   "scripts": {
-    "help": "node -e \"console.log('SmartSpace Development Commands\\n\\nDevelopment:\\n  npm run backend:dev\\n  npm run client:dev\\n  npm run admin:dev\\n  npm run staff:dev\\n\\nFull Automation (Playwright + Native):\\n  npm run test:full              - Chay TOAN BO test Playwright + Native (Backend, Admin, Staff, Client, Shared) & in bao cao terminal\\n\\nPlaywright Testing (E2E / API qua trinh duyet):\\n  npm run backend:test           - Chay Playwright API test cho Backend (tu bat/tai su dung server 8989)\\n  npm run admin:test             - Chay Playwright E2E test cho app Web Admin\\n  npm run staff:test             - Chay Playwright E2E test cho app Web Staff\\n  npm run client:test            - Chay Playwright E2E test cho app Web Client\\n  npm run test:all               - Chay song song 4 project Playwright (backend, admin, staff, client)\\n  npm run test:smp -- SMP-XXX    - Chay 1 test case theo ma SMP-XXX (tu chon Playwright hoac Native theo TestCaseList.md)\\n\\nNative Testing (JUnit / Flutter Test):\\n  npm run backend:test:native      - Chay Unit test JUnit Backend (loai tru controller integration & SmartSpaceApplicationTests)\\n  npm run backend:test:integration - Chay Controller Integration test JUnit (yeu cau Backend dang chay o cong 8989)\\n  npm run backend:test:app         - Chay SmartSpaceApplicationTests (Spring Boot context, can MySQL + Redis)\\n  npm run client:test:native       - Chay Flutter unit/widget test cho smartspace_client\\n  npm run admin:test:native        - Chay Flutter unit/widget test cho smartspace_admin\\n  npm run staff:test:native        - Chay Flutter unit/widget test cho smartspace_staff\\n  npm run shared:test:native       - Chay Flutter unit/widget test cho package dung chung mobile_shared\\n\\nBuild:\\n  npm run backend:build\\n  npm run client:build\\n  npm run admin:build\\n  npm run staff:build\\n  npm run build:release\\n\\nInstall:\\n  npm run install:release\\n  npm run admin:install\\n  npm run client:install\\n  npm run staff:install\\n\\nAnalyze:\\n  npm run client:analyze\\n  npm run admin:analyze\\n  npm run staff:analyze')\"",
+    "help": "node scripts/help.mjs",
 
     "backend:dev": "cd SmartSpace_Backend && mvn spring-boot:run",
     
@@ -61,9 +61,9 @@
     "admin:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkRelease.ps1 admin",
     "staff:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkRelease.ps1 staff",
     
-    "client:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_client && flutter build apk --debug",
-    "admin:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_admin && flutter build apk --debug",
-    "staff:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_staff && flutter build apk --debug",
+    "client:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkDebug.ps1 client",
+    "admin:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkDebug.ps1 admin",
+    "staff:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkDebug.ps1 staff",
     
     "admin:install": "powershell -ExecutionPolicy Bypass -File installApkRelease.ps1 admin",
     "client:install": "powershell -ExecutionPolicy Bypass -File installApkRelease.ps1 client",
@@ -92,7 +92,7 @@
     "build:release": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkRelease.ps1",
     "install:release": "powershell -ExecutionPolicy Bypass -File installApkRelease.ps1",
     
-    "build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && npm run client:build:debug && npm run admin:build:debug && npm run staff:build:debug",
+    "build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkDebug.ps1",
     "install:debug": "powershell -ExecutionPolicy Bypass -File installApkDebug.ps1"
   },
   "devDependencies": {
