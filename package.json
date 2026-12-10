@@ -57,9 +57,9 @@
     "shared:test:native": "cd mobile_shared && flutter test",
     
     "backend:build": "cd SmartSpace_Backend && mvn clean package -DskipTests",
-    "client:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_client && flutter build apk",
-    "admin:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_admin && flutter build apk",
-    "staff:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_staff && flutter build apk",
+    "client:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkRelease.ps1 client",
+    "admin:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkRelease.ps1 admin",
+    "staff:build": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && powershell -ExecutionPolicy Bypass -File buildApkRelease.ps1 staff",
     
     "client:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_client && flutter build apk --debug",
     "admin:build:debug": "powershell -ExecutionPolicy Bypass -File update_ip.ps1 && cd smartspace_admin && flutter build apk --debug",
