@@ -291,13 +291,13 @@ class _ConversationItemState extends State<ConversationItem>
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary,
+                                  color: theme.colorScheme.error,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Text(
                                   '${conv.unreadCount}',
                                   style: TextStyle(
-                                    color: theme.colorScheme.onPrimary,
+                                    color: theme.colorScheme.onError,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),

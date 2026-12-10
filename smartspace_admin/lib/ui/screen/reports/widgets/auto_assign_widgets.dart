@@ -16,6 +16,7 @@ class SmartRecommendationPanel extends ConsumerWidget {
   final ValueChanged<StaffCandidateScoreModel> onSelectCandidate;
   final ValueChanged<StaffCandidateScoreModel> onAssignNow;
   final VoidCallback onAutoAssign;
+  final VoidCallback? onAssignCategory;
 
   const SmartRecommendationPanel({
     super.key,
@@ -25,7 +26,21 @@ class SmartRecommendationPanel extends ConsumerWidget {
     required this.onSelectCandidate,
     required this.onAssignNow,
     required this.onAutoAssign,
+    this.onAssignCategory,
   });
+
+  Widget _buildAssignCategoryButton(AppLocalizations l10n) {
+    return FilledButton.icon(
+      onPressed: isSubmitting ? null : onAssignCategory,
+      icon: const Icon(Icons.category_outlined, size: 16),
+      label: Text(l10n.reportAssignCategoryButton),
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,6 +49,9 @@ class SmartRecommendationPanel extends ConsumerWidget {
     final cs = theme.colorScheme;
     final semantic = AppSemanticColors.of(context);
     final recsAsync = ref.watch(reportRecommendationsProvider(report.id));
+    final isPending = report.status.toUpperCase() == 'PENDING';
+    final hasNoCategory =
+        report.categoryId == null || report.categoryId!.trim().isEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -101,15 +119,29 @@ class SmartRecommendationPanel extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-            error: (_, _) =>
-                _FallbackBox(message: l10n.autoAssignLoadFailed, isError: true),
+            error: (_, _) => _FallbackBox(
+              message: l10n.autoAssignLoadFailed,
+              isError: true,
+              action: (isPending && hasNoCategory && onAssignCategory != null)
+                  ? _buildAssignCategoryButton(l10n)
+                  : null,
+            ),
             data: (recs) {
               if (recs.candidates.isEmpty) {
+                final isNoCategoryFallback =
+                    recs.fallbackReason == 'auto_assign.fallback.no_category' ||
+                    recs.fallbackReason == 'NO_CATEGORY';
                 return _FallbackBox(
                   message:
                       recs.fallbackMessage ??
                       l10n.autoAssignNoCandidatesDefault,
                   isError: false,
+                  action:
+                      (isPending &&
+                          (hasNoCategory || isNoCategoryFallback) &&
+                          onAssignCategory != null)
+                      ? _buildAssignCategoryButton(l10n)
+                      : null,
                 );
               }
               return Column(
@@ -871,7 +903,13 @@ class _SnapshotRow extends StatelessWidget {
 class _FallbackBox extends StatelessWidget {
   final String message;
   final bool isError;
-  const _FallbackBox({required this.message, required this.isError});
+  final Widget? action;
+
+  const _FallbackBox({
+    required this.message,
+    required this.isError,
+    this.action,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -886,22 +924,31 @@ class _FallbackBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
-            size: 18,
-            color: color,
+          Row(
+            children: [
+              Icon(
+                isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+                size: 18,
+                color: color,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: cs.onSurface),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: cs.onSurface),
-            ),
-          ),
+          if (action != null) ...[
+            const SizedBox(height: 10),
+            action!,
+          ],
         ],
       ),
     );

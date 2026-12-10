@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_shared/util/location_service.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 
 import 'staff_location_map_mobile.dart'
     if (dart.library.html) 'staff_location_map_web.dart'
     as platform_picker;
+import 'staff_location_map_types.dart';
 
 Future<({double lat, double lng})?> showStaffLocationPickerDialog(
   BuildContext context, {
@@ -12,6 +14,7 @@ Future<({double lat, double lng})?> showStaffLocationPickerDialog(
 }) {
   return showDialog<({double lat, double lng})>(
     context: context,
+    barrierDismissible: true,
     builder: (_) => _StaffLocationPickerDialog(
       initialLat: initialLat ?? 10.8231,
       initialLng: initialLng ?? 106.6297,
@@ -37,110 +40,299 @@ class _StaffLocationPickerDialogState
     extends State<_StaffLocationPickerDialog> {
   late double _lat = widget.initialLat;
   late double _lng = widget.initialLng;
+  bool _locating = false;
+  String? _gpsError;
+  int _moveSeq = 0;
+  final ValueNotifier<StaffMapMoveRequest?> _moveRequest = ValueNotifier(null);
+
+  @override
+  void dispose() {
+    _moveRequest.dispose();
+    super.dispose();
+  }
+
+  Future<void> _locateMe(AppLocalizations l10n) async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _gpsError = null;
+    });
+    final pos = await locationService.getCurrentPosition();
+    if (!mounted) return;
+    if (pos == null) {
+      setState(() {
+        _locating = false;
+        _gpsError = l10n.staffLocationGpsFailed;
+      });
+      return;
+    }
+    _moveSeq++;
+    setState(() {
+      _locating = false;
+      _lat = pos.latitude;
+      _lng = pos.longitude;
+    });
+    _moveRequest.value = (
+      lat: pos.latitude,
+      lng: pos.longitude,
+      zoom: 16.0,
+      seq: _moveSeq,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final screenSize = MediaQuery.sizeOf(context);
-    final width = screenSize.width < 680 ? screenSize.width - 32 : 640.0;
-    final mapHeight = screenSize.height < 640 ? 280.0 : 380.0;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      insetPadding: const EdgeInsets.all(6),
+      backgroundColor: cs.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: SizedBox(
-        width: width,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+          children: [
+            // Compact header
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                border: Border(bottom: BorderSide(color: theme.dividerColor)),
+              ),
+              child: Row(
                 children: [
-                  Icon(Icons.location_on_outlined, color: cs.primary),
+                  Icon(Icons.location_on_outlined, size: 20, color: cs.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       l10n.staffLocationPickerTitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: l10n.cancel,
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                l10n.staffLocationPickerHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  height: mapHeight,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: theme.dividerColor),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: platform_picker.buildStaffLocationMap(
-                    context: context,
-                    initialLat: _lat,
-                    initialLng: _lng,
-                    onPicked: (lat, lng) {
-                      setState(() {
-                        _lat = lat;
-                        _lng = lng;
-                      });
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.dividerColor),
-                ),
-                child: Text(
-                  '${l10n.staffBaseLatitudeLabel}: ${_lat.toStringAsFixed(6)}   ·   ${l10n.staffBaseLongitudeLabel}: ${_lng.toStringAsFixed(6)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+            ),
+
+            // Edge-to-edge Mapbox canvas
+            Expanded(
+              child: Stack(
                 children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l10n.cancel),
+                  Positioned.fill(
+                    child: platform_picker.buildStaffLocationMap(
+                      context: context,
+                      initialLat: widget.initialLat,
+                      initialLng: widget.initialLng,
+                      moveRequest: _moveRequest,
+                      onPicked: (lat, lng) {
+                        if (!mounted) return;
+                        if (_lat != lat || _lng != lng || _gpsError != null) {
+                          setState(() {
+                            _lat = lat;
+                            _lng = lng;
+                            _gpsError = null;
+                          });
+                        }
+                      },
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  FilledButton.icon(
-                    onPressed: () =>
-                        Navigator.pop(context, (lat: _lat, lng: _lng)),
-                    icon: const Icon(Icons.check, size: 18),
-                    label: Text(l10n.staffLocationConfirm),
+
+                  // Compact floating hint pill
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    right: 56,
+                    child: IgnorePointer(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.surface.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: theme.dividerColor),
+                          ),
+                          child: Text(
+                            l10n.staffLocationPickerHint,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: cs.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Inline GPS failure message
+                  if (_gpsError != null)
+                    Positioned(
+                      left: 10,
+                      right: 72,
+                      bottom: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: cs.error.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          _gpsError!,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: cs.onErrorContainer,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Mandatory My Location floating button (48x48dp touch target)
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Tooltip(
+                      message: l10n.staffLocateMyPosition,
+                      child: Material(
+                        color: cs.surface,
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: theme.dividerColor),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: _locating ? null : () => _locateMe(l10n),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Center(
+                              child: _locating
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: cs.primary,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.my_location,
+                                      color: cs.primary,
+                                      size: 22,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+
+            // Compact bottom bar with live local coordinates & OK/Cancel
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                border: Border(top: BorderSide(color: theme.dividerColor)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: theme.dividerColor),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.my_location_outlined,
+                          size: 15,
+                          color: cs.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${l10n.staffBaseLatitudeLabel}: ${_lat.toStringAsFixed(6)}   ·   ${l10n.staffBaseLongitudeLabel}: ${_lng.toStringAsFixed(6)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(l10n.cancel),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () =>
+                              Navigator.pop(context, (lat: _lat, lng: _lng)),
+                          icon: const Icon(Icons.check, size: 18),
+                          label: Text(l10n.staffLocationPickerOk),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

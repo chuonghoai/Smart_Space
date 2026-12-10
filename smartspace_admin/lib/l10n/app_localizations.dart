@@ -6392,6 +6392,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the map'**
   String get sosCannotOpenMap;
+
+  /// No description provided for @missingStaffLocationBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} staff members haven\'t set a representative location'**
+  String missingStaffLocationBannerTitle(int count);
+
+  /// No description provided for @missingStaffLocationBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add representative coordinates to improve smart report dispatch'**
+  String get missingStaffLocationBannerSubtitle;
+
+  /// No description provided for @staffListMissingLocationAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} staff members haven\'t configured a representative location'**
+  String staffListMissingLocationAlert(int count);
+
+  /// No description provided for @staffLocationUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Representative location not assigned'**
+  String get staffLocationUnassigned;
+
+  /// No description provided for @staffLocationPickerOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get staffLocationPickerOk;
+
+  /// No description provided for @staffLocateMyPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'My location'**
+  String get staffLocateMyPosition;
+
+  /// No description provided for @reportAssignCategoryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Category Manually'**
+  String get reportAssignCategoryButton;
+
+  /// No description provided for @reportAssignCategoryModalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Report Category'**
+  String get reportAssignCategoryModalTitle;
+
+  /// No description provided for @reportAssignCategoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get reportAssignCategoryConfirm;
+
+  /// No description provided for @reportAssignCategorySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Category assigned and smart dispatch re-evaluated'**
+  String get reportAssignCategorySuccess;
+
+  /// No description provided for @reportAssignCategoryAutoAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Category assigned and automatically dispatched to staff'**
+  String get reportAssignCategoryAutoAssigned;
+
+  /// No description provided for @reportAssignCategoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to assign category'**
+  String get reportAssignCategoryFailed;
+
+  /// No description provided for @reportAssignCategoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No active report categories available'**
+  String get reportAssignCategoryEmpty;
 }
 
 class _AppLocalizationsDelegate

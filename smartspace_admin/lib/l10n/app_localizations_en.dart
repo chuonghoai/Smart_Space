@@ -3495,4 +3495,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosCannotOpenMap => 'Could not open the map';
+
+  @override
+  String missingStaffLocationBannerTitle(int count) {
+    return '$count staff members haven\'t set a representative location';
+  }
+
+  @override
+  String get missingStaffLocationBannerSubtitle =>
+      'Add representative coordinates to improve smart report dispatch';
+
+  @override
+  String staffListMissingLocationAlert(int count) {
+    return '$count staff members haven\'t configured a representative location';
+  }
+
+  @override
+  String get staffLocationUnassigned => 'Representative location not assigned';
+
+  @override
+  String get staffLocationPickerOk => 'OK';
+
+  @override
+  String get staffLocateMyPosition => 'My location';
+
+  @override
+  String get reportAssignCategoryButton => 'Assign Category Manually';
+
+  @override
+  String get reportAssignCategoryModalTitle => 'Select Report Category';
+
+  @override
+  String get reportAssignCategoryConfirm => 'Confirm';
+
+  @override
+  String get reportAssignCategorySuccess =>
+      'Category assigned and smart dispatch re-evaluated';
+
+  @override
+  String get reportAssignCategoryAutoAssigned =>
+      'Category assigned and automatically dispatched to staff';
+
+  @override
+  String get reportAssignCategoryFailed => 'Failed to assign category';
+
+  @override
+  String get reportAssignCategoryEmpty =>
+      'No active report categories available';
 }

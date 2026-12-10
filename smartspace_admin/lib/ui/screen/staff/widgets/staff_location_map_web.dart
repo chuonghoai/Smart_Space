@@ -1,22 +1,28 @@
 // ignore: avoid_web_libraries_in_flutter
 import 'dart:async';
 import 'dart:convert';
+// ignore: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:html' as html;
 import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
+
+import 'staff_location_map_types.dart';
 
 Widget buildStaffLocationMap({
   required BuildContext context,
   required double initialLat,
   required double initialLng,
+  required ValueListenable<StaffMapMoveRequest?> moveRequest,
   required void Function(double lat, double lng) onPicked,
 }) {
   return _WebStaffLocationMap(
     initialLat: initialLat,
     initialLng: initialLng,
+    moveRequest: moveRequest,
     onPicked: onPicked,
   );
 }
@@ -24,11 +30,13 @@ Widget buildStaffLocationMap({
 class _WebStaffLocationMap extends StatefulWidget {
   final double initialLat;
   final double initialLng;
+  final ValueListenable<StaffMapMoveRequest?> moveRequest;
   final void Function(double lat, double lng) onPicked;
 
   const _WebStaffLocationMap({
     required this.initialLat,
     required this.initialLng,
+    required this.moveRequest,
     required this.onPicked,
   });
 
@@ -42,6 +50,7 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
   StreamSubscription<html.MessageEvent>? _sub;
   bool _registered = false;
   bool _ready = false;
+  int _lastHandledSeq = -1;
   late String _token;
 
   @override
@@ -50,6 +59,7 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
     _token = dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '';
     _viewId = 'staff-loc-picker-${identityHashCode(this)}';
     _sub = html.window.onMessage.listen(_onMessage);
+    widget.moveRequest.addListener(_onMoveRequested);
   }
 
   @override
@@ -62,22 +72,24 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
   }
 
   @override
-  void didUpdateWidget(covariant _WebStaffLocationMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialLat != widget.initialLat ||
-        oldWidget.initialLng != widget.initialLng) {
-      _pushCenter(widget.initialLat, widget.initialLng);
-    }
-  }
-
-  @override
   void dispose() {
+    widget.moveRequest.removeListener(_onMoveRequested);
     _sub?.cancel();
     super.dispose();
   }
 
+  void _onMoveRequested() {
+    final req = widget.moveRequest.value;
+    if (req == null || req.seq == _lastHandledSeq || !mounted) return;
+    _lastHandledSeq = req.seq;
+    widget.onPicked(req.lat, req.lng);
+    _pushCenter(req.lat, req.lng, zoom: req.zoom);
+  }
+
   void _registerView() {
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
     final primaryHex =
         '#${(primary.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
@@ -87,6 +99,9 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
       'lat': widget.initialLat,
       'lng': widget.initialLng,
       'color': primaryHex,
+      'style': isDark
+          ? 'mapbox://styles/mapbox/dark-v11'
+          : 'mapbox://styles/mapbox/streets-v12',
     });
 
     ui_web.platformViewRegistry.registerViewFactory(_viewId, (int viewId) {
@@ -108,6 +123,10 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
       if (data is! Map<String, dynamic> || data['channel'] != _viewId) return;
       if (data['type'] == 'ready') {
         _ready = true;
+        final req = widget.moveRequest.value;
+        if (req != null && req.seq != _lastHandledSeq) {
+          _onMoveRequested();
+        }
       } else if (data['type'] == 'picked') {
         final lat = (data['lat'] as num?)?.toDouble();
         final lng = (data['lng'] as num?)?.toDouble();
@@ -118,7 +137,7 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
     } catch (_) {}
   }
 
-  void _pushCenter(double lat, double lng) {
+  void _pushCenter(double lat, double lng, {double? zoom}) {
     final win = _iframe?.contentWindow;
     if (!_ready || win == null) return;
     win.postMessage(
@@ -127,6 +146,7 @@ class _WebStaffLocationMapState extends State<_WebStaffLocationMap> {
         'type': 'set_pin',
         'lat': lat,
         'lng': lng,
+        'zoom': ?zoom,
       }),
       '*',
     );
@@ -153,18 +173,20 @@ function post(m) { m.channel = cfg.channel; window.parent.postMessage(JSON.strin
 mapboxgl.accessToken = cfg.token;
 var map = new mapboxgl.Map({
   container: 'map',
-  style: 'mapbox://styles/mapbox/streets-v12',
+  style: cfg.style,
   center: [cfg.lng, cfg.lat],
-  zoom: 13
+  zoom: 15
 });
 map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 var marker = new mapboxgl.Marker({ color: cfg.color, draggable: true })
   .setLngLat([cfg.lng, cfg.lat])
   .addTo(map);
-marker.on('dragend', function() {
+function emitMarkerPos() {
   var p = marker.getLngLat();
   post({ type: 'picked', lat: p.lat, lng: p.lng });
-});
+}
+marker.on('drag', emitMarkerPos);
+marker.on('dragend', emitMarkerPos);
 map.on('click', function(e) {
   marker.setLngLat(e.lngLat);
   post({ type: 'picked', lat: e.lngLat.lat, lng: e.lngLat.lng });
@@ -177,7 +199,7 @@ window.addEventListener('message', function(ev) {
     if (msg.channel !== cfg.channel) return;
     if (msg.type === 'set_pin') {
       marker.setLngLat([msg.lng, msg.lat]);
-      map.flyTo({ center: [msg.lng, msg.lat], zoom: Math.max(map.getZoom(), 14) });
+      map.flyTo({ center: [msg.lng, msg.lat], zoom: msg.zoom || Math.max(map.getZoom(), 15) });
     }
   } catch (e) {}
 });

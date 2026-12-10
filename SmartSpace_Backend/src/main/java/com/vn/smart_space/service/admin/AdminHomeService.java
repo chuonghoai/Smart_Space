@@ -15,6 +15,7 @@ import com.vn.smart_space.repository.ReportRepository;
 import com.vn.smart_space.repository.UserRepository;
 import com.vn.smart_space.service.report.ReportServiceImpl;
 import com.vn.smart_space.utils.AnalyticsStatHelper;
+import com.vn.smart_space.utils.GeoUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -159,7 +160,11 @@ public class AdminHomeService {
             }
         }
 
-        List<User> activeStaffs = userRepository.findByRole(ERole.staff).stream()
+        List<User> allStaffs = userRepository.findByRole(ERole.staff);
+        long missingBaseLocationStaffCount = allStaffs.stream()
+                .filter(u -> !GeoUtils.isValidCoordinate(u.getBaseLatitude(), u.getBaseLongitude()))
+                .count();
+        List<User> activeStaffs = allStaffs.stream()
                 .filter(u -> u.getStatus() != EUserStatus.blocked)
                 .collect(Collectors.toList());
         double totalWeight = 0.0;
@@ -191,6 +196,7 @@ public class AdminHomeService {
                 .pendingAtRiskCount(pendingAtRisk)
                 .processingAtRiskCount(processingAtRisk)
                 .overloadedStaffCount(overloadedStaffCount)
+                .missingBaseLocationStaffCount(missingBaseLocationStaffCount)
                 .pendingOver24hCount(pendingOver24h)
                 .pulse7Days(pulse7Days)
                 .build();

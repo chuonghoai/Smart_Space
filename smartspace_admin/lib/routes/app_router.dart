@@ -113,6 +113,7 @@ final appRouter = GoRouter(
         initialStaffId: state.uri.queryParameters['staffId'],
         initialStaff:
             state.extra is StaffModel ? state.extra as StaffModel : null,
+        scrollToList: state.uri.queryParameters['scrollToList'] == 'true',
       ),
     ),
     GoRoute(

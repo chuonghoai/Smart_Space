@@ -1744,5 +1744,32 @@
       "time": {}
     }
   },
-  "sosCannotOpenMap": "Could not open the map"
+  "sosCannotOpenMap": "Could not open the map",
+  "missingStaffLocationBannerTitle": "{count} staff members haven't set a representative location",
+  "@missingStaffLocationBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missingStaffLocationBannerSubtitle": "Add representative coordinates to improve smart report dispatch",
+  "staffListMissingLocationAlert": "{count} staff members haven't configured a representative location",
+  "@staffListMissingLocationAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "staffLocationUnassigned": "Representative location not assigned",
+  "staffLocationPickerOk": "OK",
+  "staffLocateMyPosition": "My location",
+  "reportAssignCategoryButton": "Assign Category Manually",
+  "reportAssignCategoryModalTitle": "Select Report Category",
+  "reportAssignCategoryConfirm": "Confirm",
+  "reportAssignCategorySuccess": "Category assigned and smart dispatch re-evaluated",
+  "reportAssignCategoryAutoAssigned": "Category assigned and automatically dispatched to staff",
+  "reportAssignCategoryFailed": "Failed to assign category",
+  "reportAssignCategoryEmpty": "No active report categories available"
 }

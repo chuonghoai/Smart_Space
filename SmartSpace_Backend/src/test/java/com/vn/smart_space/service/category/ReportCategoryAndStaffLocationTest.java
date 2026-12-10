@@ -9,6 +9,7 @@ import com.vn.smart_space.dto.request.admin.CreateStaffRequest;
 import com.vn.smart_space.dto.request.admin.UpdateStaffRequest;
 import com.vn.smart_space.dto.request.report.ReportCreateRequest;
 import com.vn.smart_space.dto.request.staff.UpdateStaffBaseLocationRequest;
+import com.vn.smart_space.dto.response.admin.StaffListResponse;
 import com.vn.smart_space.dto.response.admin.StaffResponse;
 import com.vn.smart_space.dto.response.category.CategoryResponse;
 import com.vn.smart_space.dto.response.report.ReportDetailResponse;
@@ -41,6 +42,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.MessageSource;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -347,5 +350,50 @@ class ReportCategoryAndStaffLocationTest {
                 () -> reportService.updateReport("rep-edit-1", req, "client-1"));
         assertEquals("category.inactive", ex.getMessage());
         verify(reportRepository, never()).save(any());
+    }
+
+    @Test
+    void getStaffsPagedCountsMissingBaseLocationAcrossAllStaffIndependentOfFilters() {
+        User validFiltered = User.builder()
+                .fullName("Staff Valid")
+                .email("valid@test.com")
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .baseLatitude(10.78)
+                .baseLongitude(106.70)
+                .build();
+        validFiltered.setId("s-1");
+
+        User missingActive = User.builder()
+                .fullName("Staff Missing")
+                .email("missing@test.com")
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .build();
+        missingActive.setId("s-2");
+
+        User missingBlockedOtherPos = User.builder()
+                .fullName("Other Blocked")
+                .email("blocked@test.com")
+                .role(ERole.staff)
+                .status(EUserStatus.blocked)
+                .baseLatitude(null)
+                .baseLongitude(106.7)
+                .build();
+        missingBlockedOtherPos.setId("s-3");
+
+        when(userRepository.findStaffs(eq(ERole.staff), eq(EUserStatus.active), eq("pos-1"), eq("Valid"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(validFiltered)));
+        when(userRepository.findByRole(ERole.staff))
+                .thenReturn(List.of(validFiltered, missingActive, missingBlockedOtherPos));
+        when(userRepository.countByRole(ERole.staff)).thenReturn(3L);
+        when(userRepository.countByRoleAndStatus(ERole.staff, EUserStatus.active)).thenReturn(2L);
+        when(userRepository.countByRoleAndStatus(ERole.staff, EUserStatus.blocked)).thenReturn(1L);
+
+        StaffListResponse response = staffService.getStaffsPaged(1, 10, "Valid", "active", "pos-1");
+
+        assertEquals(1, response.getStaffs().getContent().size());
+        assertEquals(3L, response.getSummary().getTotal());
+        assertEquals(2L, response.getSummary().getMissingBaseLocationCount());
     }
 }

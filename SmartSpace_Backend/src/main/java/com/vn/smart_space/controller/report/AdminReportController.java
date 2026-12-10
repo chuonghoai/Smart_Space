@@ -18,9 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.vn.smart_space.dto.ApiResponse;
 import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
+import com.vn.smart_space.dto.request.report.AssignReportCategoryRequest;
 import com.vn.smart_space.service.report.IReportService;
 import com.vn.smart_space.dto.response.report.ReportDensityStatusResponse;
 import com.vn.smart_space.service.report.IReportDensityService;
+
+import jakarta.validation.Valid;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -98,6 +101,17 @@ public class AdminReportController {
         String adminId = jwt != null ? jwt.getClaimAsString("userId") : null;
         return ResponseEntity.ok(
                 ApiResponse.success("auto_assign.trigger.success", reportService.autoAssignReport(id, adminId)));
+    }
+
+    @PatchMapping("/{id}/category")
+    @PreAuthorize("hasRole('admin')")
+    public ResponseEntity<ApiResponse> assignReportCategory(
+            @PathVariable String id,
+            @Valid @RequestBody AssignReportCategoryRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        String adminId = jwt != null ? jwt.getClaimAsString("userId") : null;
+        return ResponseEntity.ok(ApiResponse.success("report.category.assign.success",
+                reportService.assignCategoryToPendingReport(id, request.getCategoryId(), adminId)));
     }
 
     @GetMapping("/statistics")

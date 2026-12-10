@@ -144,7 +144,8 @@ public class StaffServiceImpl implements IStaffService {
                 LocalDateTime now = LocalDateTime.now();
                 List<Report> activeProcessing = reportRepository.findActiveReportsWithStaff(
                                 List.of(EReportStatus.processing));
-                List<User> allActiveStaffs = userRepository.findByRole(ERole.staff).stream()
+                List<User> allStaffUsers = userRepository.findByRole(ERole.staff);
+                List<User> allActiveStaffs = allStaffUsers.stream()
                                 .filter(u -> u.getStatus() != EUserStatus.blocked)
                                 .collect(Collectors.toList());
                 if (allActiveStaffs.isEmpty()) {
@@ -181,12 +182,16 @@ public class StaffServiceImpl implements IStaffService {
                 long blockedStaffs = userRepository.countByRoleAndStatus(ERole.staff, EUserStatus.blocked);
 
                 long totalProcessing = reportRepository.countByStatus(EReportStatus.processing);
+                long missingBaseLocationCount = allStaffUsers.stream()
+                                .filter(u -> !GeoUtils.isValidCoordinate(u.getBaseLatitude(), u.getBaseLongitude()))
+                                .count();
 
                 StaffSummaryResponse summary = StaffSummaryResponse.builder()
                                 .total(totalStaffs)
                                 .active(activeStaffs)
                                 .blocked(blockedStaffs)
                                 .totalProcessing(totalProcessing)
+                                .missingBaseLocationCount(missingBaseLocationCount)
                                 .build();
 
                 // 8. Return combined response
