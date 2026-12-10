@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
-import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.AbstractEnvironment;
 import org.springframework.core.io.ClassPathResource;
 
 import java.util.List;
@@ -197,17 +197,18 @@ class DatabaseConfigTest {
         List<PropertySource<?>> defaultSources = loader.load("application", new ClassPathResource("application.yaml"));
         List<PropertySource<?>> localSources = loader.load("application-local", new ClassPathResource("application-local.yaml"));
 
-        StandardEnvironment env = new StandardEnvironment();
-        env.getPropertySources().addLast(new MapPropertySource("mockEnv", Map.of(
-                "DB_CONNECTION", "mysql://cloudUser:cloudPass@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/smart_space",
-                "DB_PASSWORD", "localPass123"
-        )));
+        // Dùng AbstractEnvironment trống để không rò rỉ biến môi trường OS (như DB_PASSWORD trên CI)
+        AbstractEnvironment env = new AbstractEnvironment() {};
         for (PropertySource<?> ps : localSources) {
-            env.getPropertySources().addFirst(ps);
+            env.getPropertySources().addLast(ps);
         }
         for (PropertySource<?> ps : defaultSources) {
             env.getPropertySources().addLast(ps);
         }
+        env.getPropertySources().addLast(new MapPropertySource("mockEnv", Map.of(
+                "DB_CONNECTION", "mysql://cloudUser:cloudPass@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/smart_space",
+                "DB_PASSWORD", "localPass123"
+        )));
 
         assertEquals(
                 "jdbc:mysql://localhost:3306/smart_space?createDatabaseIfNotExist=true",
