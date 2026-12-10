@@ -42,13 +42,11 @@ import com.vn.smart_space.utils.PhoneNumberUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * SOS của cư dân: báo toàn bộ admin và các liên hệ khẩn cấp đã đồng ý,
  * nhận vị trí định kỳ cho tới khi người gửi an toàn hoặc admin kết thúc.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -93,11 +91,6 @@ public class SosServiceImpl implements ISosService {
 
         List<EmergencyContact> contacts = contactRepository.findByOwnerAndStatus(userId,
                 EEmergencyContactStatus.ACCEPTED);
-        List<String> smsTargets = smsPhones(contacts);
-        if (!smsTargets.isEmpty() && !rateLimitService.tryConsumeSmsQuota(userId)) {
-            log.info("[SOS] Daily SMS quota reached for user={}, skipping SMS delivery", userId);
-            smsTargets = List.of();
-        }
         LocalDateTime now = LocalDateTime.now();
         SosAlert sos = SosAlert.builder()
                 .user(user)
@@ -113,7 +106,7 @@ public class SosServiceImpl implements ISosService {
         savePoint(sos, now);
 
         SosAlertResponse response = toResponse(sos, false);
-        notifier.notifyStarted(response, user, admins(), appContacts(contacts), smsTargets);
+        notifier.notifyStarted(response, user, admins(), appContacts(contacts));
         return response;
     }
 
@@ -309,10 +302,9 @@ public class SosServiceImpl implements ISosService {
                 EEmergencyContactStatus.ACCEPTED);
         List<User> activeAdmins = admins();
         List<User> linkedContacts = appContacts(contacts);
-        List<String> smsTargets = rateLimitService.isWithinSmsQuota(senderId) ? smsPhones(contacts) : List.of();
         SosAlertResponse response = toResponse(sos, false);
         notifier.notifyResolved(response, sos.getUser(), outcome, byAdmin, activeAdmins, linkedContacts,
-                smsTargets, watcherIds(senderId, activeAdmins, linkedContacts));
+                watcherIds(senderId, activeAdmins, linkedContacts));
         return response;
     }
 
@@ -326,14 +318,6 @@ public class SosServiceImpl implements ISosService {
         return contacts.stream()
                 .filter(c -> c.getConsentChannel() == EEmergencyContactConsent.APP && c.getLinkedUser() != null)
                 .map(EmergencyContact::getLinkedUser)
-                .toList();
-    }
-
-    /** Liên hệ không có tài khoản: chỉ liên lạc được bằng SMS. */
-    private static List<String> smsPhones(List<EmergencyContact> contacts) {
-        return contacts.stream()
-                .filter(c -> c.getConsentChannel() == EEmergencyContactConsent.SELF_DECLARED)
-                .map(EmergencyContact::getPhone)
                 .toList();
     }
 

@@ -64,7 +64,7 @@ class SosServiceImplTest {
     SosServiceImpl service;
 
     @Test
-    void startNotifiesActiveAdminsAppContactsByPushAndPhoneContactsBySms() {
+    void startNotifiesActiveAdminsAndAppContactsWithoutSms() {
         User owner = user("owner", ERole.client, EUserStatus.active);
         User linked = user("linked", ERole.client, EUserStatus.active);
         User admin = user("admin", ERole.admin, EUserStatus.active);
@@ -75,7 +75,6 @@ class SosServiceImplTest {
         when(userRepository.findByIdForUpdate("owner")).thenReturn(Optional.of(owner));
         when(sosRepository.findByUserAndStatuses(eq("owner"), anyCollection())).thenReturn(List.of());
         when(rateLimitService.getRemainingCooldownSeconds("owner")).thenReturn(0L);
-        when(rateLimitService.tryConsumeSmsQuota("owner")).thenReturn(true);
         when(contactRepository.findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED))
                 .thenReturn(List.of(appContact, phoneContact));
         when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin, lockedAdmin));
@@ -96,12 +95,9 @@ class SosServiceImplTest {
         ArgumentCaptor<List<User>> admins = ArgumentCaptor.forClass(List.class);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<User>> appContacts = ArgumentCaptor.forClass(List.class);
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<String>> phones = ArgumentCaptor.forClass(List.class);
-        verify(notifier).notifyStarted(any(), eq(owner), admins.capture(), appContacts.capture(), phones.capture());
+        verify(notifier).notifyStarted(any(), eq(owner), admins.capture(), appContacts.capture());
         assertEquals(List.of(admin), admins.getValue());
         assertEquals(List.of(linked), appContacts.getValue());
-        assertEquals(List.of("84900000002"), phones.getValue());
     }
 
     @Test
@@ -120,7 +116,7 @@ class SosServiceImplTest {
 
         assertEquals("sos-1", response.getId());
         assertEquals(10.5, open.getLatitude());
-        verify(notifier, never()).notifyStarted(any(), any(), anyList(), anyList(), anyList());
+        verify(notifier, never()).notifyStarted(any(), any(), anyList(), anyList());
         verify(notifier).notifyLocation(any(), anyCollection());
     }
 
@@ -205,7 +201,7 @@ class SosServiceImplTest {
         verify(contactRepository, times(1)).findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED);
         verify(rateLimitService).recordCooldown("owner", ESosResolution.FALSE_ALARM);
         verify(notifier).notifyResolved(any(), eq(owner), eq("false_alarm"), eq(true), anyList(), anyList(),
-                anyList(), anyCollection());
+                anyCollection());
     }
 
     @Test
@@ -223,19 +219,16 @@ class SosServiceImplTest {
     }
 
     @Test
-    void startSuppressesSmsWhenDailyQuotaExceededButStillNotifiesAppAndAdmins() {
+    void startWithOnlySelfDeclaredContactsStillCreatesSosAndNotifiesAdmins() {
         User owner = user("owner", ERole.client, EUserStatus.active);
-        User linked = user("linked", ERole.client, EUserStatus.active);
         User admin = user("admin", ERole.admin, EUserStatus.active);
-        EmergencyContact appContact = contact(owner, linked, EEmergencyContactConsent.APP, "84900000001");
         EmergencyContact phoneContact = contact(owner, null, EEmergencyContactConsent.SELF_DECLARED, "84900000002");
 
         when(userRepository.findByIdForUpdate("owner")).thenReturn(Optional.of(owner));
         when(sosRepository.findByUserAndStatuses(eq("owner"), anyCollection())).thenReturn(List.of());
         when(rateLimitService.getRemainingCooldownSeconds("owner")).thenReturn(0L);
-        when(rateLimitService.tryConsumeSmsQuota("owner")).thenReturn(false);
         when(contactRepository.findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED))
-                .thenReturn(List.of(appContact, phoneContact));
+                .thenReturn(List.of(phoneContact));
         when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));
         when(sosRepository.saveAndFlush(any(SosAlert.class))).thenAnswer(inv -> {
             SosAlert saved = inv.getArgument(0);
@@ -243,12 +236,12 @@ class SosServiceImplTest {
             return saved;
         });
 
-        service.start("owner", startRequest());
+        SosAlertResponse response = service.start("owner", startRequest());
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<String>> phones = ArgumentCaptor.forClass(List.class);
-        verify(notifier).notifyStarted(any(), eq(owner), eq(List.of(admin)), eq(List.of(linked)), phones.capture());
-        assertTrue(phones.getValue().isEmpty());
+        assertEquals("sos-2", response.getId());
+        assertEquals("ACTIVE", response.getStatus());
+        assertEquals(1, response.getNotifiedContacts());
+        verify(notifier).notifyStarted(any(), eq(owner), eq(List.of(admin)), eq(List.of()));
     }
 
     @Test
