@@ -56,10 +56,13 @@ Hệ thống skills/rules đầy đủ nằm tại `.agents/`. Xem chi tiết: [
 |---|---|
 | `smp-newFeature` | Phân tích requirement → Implementation Plan cho tính năng mới |
 | `smp-fixbug` | Truy vết root cause → Plan sửa bug an toàn |
+| `smp-optimize` | Thay đổi cơ chế, nghiệp vụ chức năng hiện có đồng bộ đa layer |
 | `smp-analyzeTask` | Phân tích scope, rủi ro, tác động (không sửa code) |
 | `smp-review-code` | Review branch so với `dev` |
 | `smp-reviewPR` | Review toàn diện + Merge PR (cần user approve) |
 | `smp-reviewSecurityPerformance` | Đánh giá bảo mật & hiệu năng |
+| `smp-commit` | Phân tích diff, rà soát bảo mật, selective commit & push (trừ `main`) |
+| `smp-mergeFromDev` | Fetch & merge `origin/dev` vào branch hiện tại an toàn |
 | `smp-createPR` | Push code và tạo Pull Request |
 | `smp-createTestCase` | Tạo test cases từ code thực tế |
 | `smp-newTesting` | Integration test backend & cấu hình `testapi.ps1` |

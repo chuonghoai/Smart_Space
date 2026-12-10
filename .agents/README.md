@@ -32,13 +32,16 @@ Mọi thay đổi do AI Agent thực hiện phải tuân thủ các tài liệu 
     ├── find-skills/                        # Khám phá và cài đặt skill từ skills.sh
     ├── smp-analyzeTask/                    # Phân tích scope, rủi ro, tác động của task
     ├── smp-cleanup/                        # Quét và dọn dẹp file rác trong workspace
+    ├── smp-commit/                         # Phân tích diff, kiểm tra bảo mật, selective commit & push
     ├── smp-createPR/                       # Chuẩn bị và tạo Pull Request
     ├── smp-createTestCase/                 # Đọc code thực tế và tạo Test Cases
     ├── smp-fixbug/                         # Truy vết root cause và lập kế hoạch sửa bug
+    ├── smp-mergeFromDev/                   # Đồng bộ code mới nhất từ origin/dev an toàn
     ├── smp-newFeature/                     # Phân tích yêu cầu và lập kế hoạch tính năng mới
     ├── smp-newTestCase/                    # Tạo/chuẩn hóa test case (SMP-XXX), tài liệu & danh sách tập trung
     ├── smp-newTesting/                     # Quy chuẩn viết Integration Test Backend & testapi.ps1
     ├── smp-newWeeklyReport/                # Tự động hóa audit codebase & lập 4 file báo cáo tiến độ tuần
+    ├── smp-optimize/                       # Điều chỉnh cơ chế/nghiệp vụ chức năng hiện có đồng bộ đa layer
     ├── smp-review-code/                    # Review code branch hiện tại so với dev
     ├── smp-reviewPR/                       # Tổng hợp: Review toàn diện và Merge PR
     └── smp-reviewSecurityPerformance/      # Đánh giá an toàn, bảo mật và hiệu năng
@@ -63,10 +66,13 @@ Các quy tắc trong `.agents/rules/` được phân loại rõ ràng theo cơ c
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | `/smp-newFeature` | Phân tích và lập kế hoạch tính năng mới | Mô tả tính năng | Có (khi user cho phép) | Không | **Có** (cho Implementation Plan) |
 | `/smp-fixbug` | Phân tích root cause và lập kế hoạch sửa bug | Mô tả lỗi | Có (khi user cho phép) | Không | **Có** (cho Implementation Plan) |
+| `/smp-optimize` | Điều chỉnh cơ chế, nghiệp vụ, quy tắc xử lý chức năng hiện có đồng bộ đa layer | Yêu cầu điều chỉnh | Có (khi user cho phép) | Không | **Có** (khi thiếu thông tin hoặc plan lớn/đụng contract) |
 | `/smp-analyzeTask` | Phân tích scope, rủi ro và tác động kiến trúc/UI | Mô tả task | Không | Không | Không |
 | `/smp-review-code` | Review branch hiện tại so với `dev` (Functional, Arch, Quality, Design) | Branch name / Không | Không | Không | Không |
 | `/smp-reviewPR` | **Tổng hợp:** Review toàn diện và Merge PR | Branch name | Không | Có (merge, xóa branch) | **CÓ** (trước khi Merge) |
 | `/smp-reviewSecurityPerformance` | Đánh giá an toàn, bảo mật và hiệu năng | Branch name | Không | Không | Không |
+| `/smp-commit` | Phân tích diff, rà soát secret, selective staging, Conventional Commit & push an toàn (trừ `main`) | Không (tự đọc diff) | Không | Có (commit, push) | **Có** (nếu scope mơ hồ hoặc chưa có upstream `-u`) |
+| `/smp-mergeFromDev` | Fetch và merge code mới nhất từ `origin/dev` vào branch hiện tại an toàn | Không | Có (chỉ khi user đồng ý xử lý conflict) | Có (merge local, không push) | **Có** (trước khi xử lý merge conflict) |
 | `/smp-createPR` | Push code và tạo Pull Request lên remote | Không | Không | Có (push) | Không (chỉ tạo PR) |
 | `/smp-createTestCase` | Đọc code thực tế để tạo Test Cases | Không / Mô tả | Không | Không | Không |
 | `/smp-newTestCase` | Tạo/chuẩn hóa test case thực thi, cấp mã `SMP-XXX` & đồng bộ tài liệu | Yêu cầu kiểm thử / File test | Có (code test & docs) | Không | **Có** (nếu thiếu thông tin) |
@@ -129,6 +135,24 @@ Skill `design-taste-frontend` là bộ tiêu chuẩn thiết kế frontend chố
     ├── Shared Architecture Rules
     ├── Shared UI & Localization Rules (Always-on)
     └── design-taste-frontend (Chỉ áp dụng cục bộ trong phạm vi bug, không tự ý redesign)
+
+/smp-optimize
+    ├── Shared Workflow
+    ├── Shared Architecture Rules
+    ├── Shared UI & Localization Rules (Always-on)
+    ├── Shared Reporting Rules
+    ├── design-taste-frontend (Chỉ áp dụng cục bộ trong phạm vi UI thay đổi, không tự ý redesign)
+    └── layer-trace-checklist.md (Ma trận truy vết Flutter/mobile_shared/Backend & Completion Report)
+
+/smp-commit
+    ├── Shared Git Rules
+    ├── Shared Reporting Rules
+    └── Shared Workflow
+
+/smp-mergeFromDev
+    ├── Shared Git Rules
+    ├── Shared Reporting Rules
+    └── Shared Workflow
 ```
 
 ---
@@ -141,6 +165,8 @@ Agent **KHÔNG ĐƯỢC** tự ý thực hiện các hành động sau nếu ch�
 3. **Xóa file:** Trong quá trình dọn dẹp (`/smp-cleanup`), nếu không chắc chắn 100% là file rác thì phải hỏi ý kiến user.
 4. **Bypass Architecture:** Bất kỳ giải pháp nào đi ngược lại hoặc vượt ra ngoài tài liệu kiến trúc chuẩn đều phải xin phép trước.
 5. **Cài đặt Skill mới:** Khi dùng `find-skills` để bổ sung skill, phải hỏi ý kiến user trước khi chạy lệnh cài đặt (`npx skills add`).
+6. **Xử lý Merge Conflict (`/smp-mergeFromDev`):** Khi merge `origin/dev` phát hiện conflict, phải dừng lại, báo cáo chi tiết và chỉ được giải quyết conflict khi user đồng ý rõ ràng.
+7. **Commit scope mơ hồ hoặc push tạo upstream (`/smp-commit`):** Phải hỏi xác nhận khi phát hiện thay đổi ngoài phạm vi công việc hoặc khi branch chưa có upstream trước khi chạy `git push -u`.
 
 ---
 
