@@ -8,10 +8,13 @@ import com.vn.smart_space.dto.request.admin.CategoryRequest;
 import com.vn.smart_space.dto.request.admin.CreateStaffRequest;
 import com.vn.smart_space.dto.request.admin.UpdateStaffRequest;
 import com.vn.smart_space.dto.request.report.ReportCreateRequest;
+import com.vn.smart_space.dto.request.staff.UpdateStaffBaseLocationRequest;
 import com.vn.smart_space.dto.response.admin.StaffResponse;
 import com.vn.smart_space.dto.response.category.CategoryResponse;
 import com.vn.smart_space.dto.response.report.ReportDetailResponse;
+import com.vn.smart_space.dto.response.user.UserResponse;
 import com.vn.smart_space.exception.BadRequestException;
+import com.vn.smart_space.mapper.UserMapper;
 import com.vn.smart_space.model.Position;
 import com.vn.smart_space.model.Report;
 import com.vn.smart_space.model.ReportCategory;
@@ -69,6 +72,7 @@ class ReportCategoryAndStaffLocationTest {
     @Mock IConversationService conversationService;
     @Mock IAutoAssignService autoAssignService;
     @Mock ApplicationEventPublisher eventPublisher;
+    @Mock UserMapper userMapper;
 
     @InjectMocks ReportCategoryServiceImpl categoryService;
     @InjectMocks StaffServiceImpl staffService;
@@ -166,6 +170,84 @@ class ReportCategoryAndStaffLocationTest {
         assertNull(cleared.getBaseLatitude());
         assertNull(cleared.getBaseLongitude());
         assertNull(cleared.getBaseAddress());
+    }
+
+    @Test
+    void updateOwnBaseLocationSavesAndClearsForStaff() {
+        User staff = User.builder()
+                .fullName("Staff B")
+                .email("b@test.com")
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .language("vi")
+                .build();
+        staff.setId("staff-2");
+
+        when(userRepository.findById("staff-2")).thenReturn(Optional.of(staff));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userMapper.toUserResponse(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            return UserResponse.builder()
+                    .id(u.getId())
+                    .fullName(u.getFullName())
+                    .email(u.getEmail())
+                    .role(u.getRole())
+                    .baseLatitude(u.getBaseLatitude())
+                    .baseLongitude(u.getBaseLongitude())
+                    .baseAddress(u.getBaseAddress())
+                    .build();
+        });
+
+        UserResponse updated = staffService.updateOwnBaseLocation(
+                "staff-2",
+                new UpdateStaffBaseLocationRequest(10.8231, 106.6297, "  Quận 3, TP.HCM  ", false));
+
+        assertEquals(10.8231, updated.getBaseLatitude());
+        assertEquals(106.6297, updated.getBaseLongitude());
+        assertEquals("Quận 3, TP.HCM", updated.getBaseAddress());
+        verify(activityHistoryRepository, times(1)).save(any());
+
+        UserResponse cleared = staffService.updateOwnBaseLocation(
+                "staff-2",
+                new UpdateStaffBaseLocationRequest(null, null, null, true));
+
+        assertNull(cleared.getBaseLatitude());
+        assertNull(cleared.getBaseLongitude());
+        assertNull(cleared.getBaseAddress());
+    }
+
+    @Test
+    void updateOwnBaseLocationRejectsInvalidOrNonStaffRequests() {
+        User staff = User.builder()
+                .fullName("Staff B")
+                .email("b@test.com")
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .build();
+        staff.setId("staff-2");
+
+        when(userRepository.findById("staff-2")).thenReturn(Optional.of(staff));
+
+        assertThrows(BadRequestException.class, () -> staffService.updateOwnBaseLocation(
+                "staff-2",
+                new UpdateStaffBaseLocationRequest(null, null, "District 1", false)));
+
+        assertThrows(BadRequestException.class, () -> staffService.updateOwnBaseLocation(
+                "staff-2",
+                new UpdateStaffBaseLocationRequest(10.8, null, "District 1", false)));
+
+        assertThrows(BadRequestException.class, () -> staffService.updateOwnBaseLocation(
+                "staff-2",
+                new UpdateStaffBaseLocationRequest(95.0, 106.7, "District 1", false)));
+
+        User client = User.builder().email("c@test.com").role(ERole.client).build();
+        client.setId("client-1");
+        when(userRepository.findById("client-1")).thenReturn(Optional.of(client));
+
+        BadRequestException roleEx = assertThrows(BadRequestException.class, () -> staffService.updateOwnBaseLocation(
+                "client-1",
+                new UpdateStaffBaseLocationRequest(10.8, 106.7, "District 1", false)));
+        assertEquals("staff.not_staff", roleEx.getMessage());
     }
 
     @Test

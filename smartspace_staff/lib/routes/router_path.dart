@@ -10,6 +10,7 @@ class RouterPath {
   static String get changePassword => RouteName.changePassword.path;
   static String get editProfile => RouteName.editProfile.path;
   static String get manageDevices => RouteName.manageDevices.path;
+  static String get baseLocation => RouteName.baseLocation.path;
   static String get reportDetail => RouteName.reportDetail.path;
   static String reportDetailWithId(String id) =>
       RouteName.reportDetail.path.replaceAll(':id', id);

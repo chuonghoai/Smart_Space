@@ -3,10 +3,12 @@ package com.vn.smart_space.service.staff;
 import com.vn.smart_space.dto.request.admin.CreateStaffRequest;
 import com.vn.smart_space.dto.request.admin.UpdateStaffRequest;
 import com.vn.smart_space.dto.request.admin.UpdateStaffStatusRequest;
+import com.vn.smart_space.dto.request.staff.UpdateStaffBaseLocationRequest;
 import com.vn.smart_space.dto.response.admin.StaffListResponse;
 import com.vn.smart_space.dto.response.admin.StaffResponse;
 import com.vn.smart_space.dto.response.admin.StaffStatisticsResponse;
 import com.vn.smart_space.dto.response.admin.StaffTrendResponse;
+import com.vn.smart_space.dto.response.user.UserResponse;
 import java.util.List;
 
 public interface IStaffService {
@@ -19,6 +21,8 @@ public interface IStaffService {
     StaffResponse createStaff(CreateStaffRequest request, String adminId);
 
     StaffResponse updateStaff(String staffId, UpdateStaffRequest request, String adminId);
+
+    UserResponse updateOwnBaseLocation(String staffId, UpdateStaffBaseLocationRequest request);
 
     default StaffStatisticsResponse getStatistics() {
         return getStatistics(null, null);

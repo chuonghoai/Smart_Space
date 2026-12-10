@@ -180,9 +180,13 @@ class Sidebar extends ConsumerWidget {
                   _SidebarItem(
                     icon: Icons.settings_outlined,
                     label: l10n.settings,
-                    onTap: () {
+                    onTap: () async {
+                      final router = GoRouter.of(context);
+                      final homeNotifier =
+                          ref.read(homeControllerProvider.notifier);
                       Navigator.pop(context);
-                      context.push(RouterPath.settings);
+                      await router.push(RouterPath.settings);
+                      await homeNotifier.refreshUser();
                     },
                   ),
                   _SidebarItem(

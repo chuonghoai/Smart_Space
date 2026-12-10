@@ -1272,12 +1272,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get baseStationCoordinatesLabel => 'Tọa độ đại diện';
 
   @override
-  String get baseStationNotConfigured =>
-      'Chưa được quản trị viên thiết lập vị trí trực';
+  String get baseStationNotConfigured => 'Chưa thiết lập vị trí phụ trách';
 
   @override
   String get baseStationReadOnlyHint =>
-      'Thông tin chức vụ và vị trí trực do Quản trị viên điều phối trên hệ thống.';
+      'Chức vụ chuyên môn do Quản trị viên phân công. Bạn có thể tự cập nhật vị trí phụ trách trong phần Cài đặt.';
 
   @override
   String get callFreeVoiceDesc => 'Gọi thoại miễn phí qua internet';
@@ -1285,4 +1284,88 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get callPermissionDenied =>
       'Không khả dụng cuộc gọi thoại cho hội thoại này';
+
+  @override
+  String get routeBaseLocation => 'Vị trí phụ trách';
+
+  @override
+  String get missingBaseLocationBannerTitle => 'Chưa có vị trí phụ trách';
+
+  @override
+  String get missingBaseLocationBannerDesc =>
+      'Bổ sung khu vực và tọa độ phụ trách để hệ thống phân công phản ánh gần bạn hơn.';
+
+  @override
+  String get missingBaseLocationBannerAction => 'Bổ sung ngay';
+
+  @override
+  String get staffBaseLocationScreenTitle => 'Vị trí phụ trách';
+
+  @override
+  String get staffBaseLocationScreenDesc =>
+      'Thiết lập khu vực và tọa độ làm việc đại diện để hỗ trợ phân công xử lý phản ánh thông minh.';
+
+  @override
+  String get staffBaseAddressLabel => 'Địa chỉ / Khu vực phụ trách';
+
+  @override
+  String get staffBaseAddressHint =>
+      'VD: Quận 1, TP. Hồ Chí Minh hoặc Trạm trực khu A';
+
+  @override
+  String get staffBaseLatitudeLabel => 'Vĩ độ (Lat)';
+
+  @override
+  String get staffBaseLongitudeLabel => 'Kinh độ (Lon)';
+
+  @override
+  String get staffPickLocationOnMap => 'Chọn trên bản đồ';
+
+  @override
+  String get staffUseCurrentGps => 'GPS hiện tại';
+
+  @override
+  String get staffClearLocation => 'Xóa tọa độ';
+
+  @override
+  String get staffLocationPairRequired => 'Cần nhập đủ cả vĩ độ và kinh độ';
+
+  @override
+  String get staffLocationInvalidLat =>
+      'Vĩ độ phải nằm trong khoảng -90 đến 90';
+
+  @override
+  String get staffLocationInvalidLng =>
+      'Kinh độ phải nằm trong khoảng -180 đến 180';
+
+  @override
+  String get staffLocationPickerTitle => 'Chọn vị trí phụ trách';
+
+  @override
+  String get staffLocationPickerHint =>
+      'Di chuyển bản đồ hoặc chạm vào điểm muốn chọn';
+
+  @override
+  String get staffLocationPickerOk => 'OK';
+
+  @override
+  String get staffLocationWebNoToken =>
+      'Chưa cấu hình MAPBOX_ACCESS_TOKEN. Vui lòng nhập tọa độ thủ công.';
+
+  @override
+  String get staffLocationGpsFailed =>
+      'Không lấy được vị trí GPS hiện tại. Hãy kiểm tra quyền truy cập vị trí.';
+
+  @override
+  String get staffLocationUpdateSuccess => 'Đã cập nhật vị trí phụ trách';
+
+  @override
+  String get staffLocationUpdateFailed => 'Cập nhật vị trí phụ trách thất bại';
+
+  @override
+  String get staffLocationEditAction => 'Chỉnh sửa';
+
+  @override
+  String get staffLocationRequiredToSave =>
+      'Vui lòng chọn hoặc nhập tọa độ vị trí phụ trách';
 }

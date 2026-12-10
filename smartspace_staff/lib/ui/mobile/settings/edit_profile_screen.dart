@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:smartspace_staff/l10n/app_localizations.dart';
+import 'package:smartspace_staff/routes/router_path.dart';
 import 'package:smartspace_staff/ui/mobile/settings/edit_profile_controller.dart';
 import 'package:smartspace_staff/ui/shared/image/app_network_image.dart';
 
@@ -418,11 +420,29 @@ class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            l10n.baseStationAddressLabel,
-            style: textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.baseStationAddressLabel,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  await context.push(RouterPath.baseLocation);
+                  await _controller.loadUser();
+                },
+                icon: const Icon(Icons.edit_location_alt_outlined, size: 16),
+                label: Text(l10n.staffLocationEditAction),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 2),
           if (hasBase) ...[

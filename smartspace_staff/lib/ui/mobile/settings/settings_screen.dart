@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_shared/core/localization/locale_provider.dart';
+import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
 import 'package:mobile_shared/core/theme/theme_provider.dart';
 import 'package:smartspace_staff/l10n/app_localizations.dart';
 import 'package:smartspace_staff/routes/router_path.dart';
@@ -276,6 +277,8 @@ class _MobileSettingsScreenState extends State<MobileSettingsScreen> {
   Widget _buildBaseLocationSection(ThemeData theme, AppLocalizations l10n) {
     final user = _controller.user;
     final cs = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final hasBase = user?.hasBaseLocation ?? false;
     final address = (user?.baseAddress != null &&
             user!.baseAddress!.trim().isNotEmpty)
@@ -285,83 +288,110 @@ class _MobileSettingsScreenState extends State<MobileSettingsScreen> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: cs.outlineVariant.withValues(alpha: 0.65),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.my_location_outlined,
-                  size: 16,
-                  color: cs.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.assignedBaseLocationSection,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.lock_outline,
-                  size: 14,
-                  color: cs.onSurfaceVariant,
-                ),
-              ],
+      child: Material(
+        color: cs.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () async {
+            await context.push(RouterPath.baseLocation);
+            await _controller.loadUser();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: hasBase
+                    ? cs.outlineVariant.withValues(alpha: 0.65)
+                    : semantic.warning.withValues(alpha: isDark ? 0.55 : 0.45),
+              ),
             ),
-            const SizedBox(height: 10),
-            if (hasBase) ...[
-              if (address != null) ...[
-                Text(
-                  address,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: cs.onSurface,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-              ],
-              if (coords != null)
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
                   children: [
-                    Text(
-                      '${l10n.baseStationCoordinatesLabel}: ',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
+                    Icon(
+                      hasBase
+                          ? Icons.my_location_outlined
+                          : Icons.warning_amber_rounded,
+                      size: 16,
+                      color: hasBase ? cs.primary : semantic.warning,
                     ),
-                    Flexible(
+                    const SizedBox(width: 8),
+                    Expanded(
                       child: Text(
-                        coords,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        l10n.assignedBaseLocationSection,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
                           color: cs.onSurface,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.staffLocationEditAction,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: cs.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-            ] else
-              Text(
-                l10n.baseStationNotConfigured,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-          ],
+                const SizedBox(height: 10),
+                if (hasBase) ...[
+                  if (address != null) ...[
+                    Text(
+                      address,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurface,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  if (coords != null)
+                    Row(
+                      children: [
+                        Text(
+                          '${l10n.baseStationCoordinatesLabel}: ',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            coords,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.onSurface,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ] else
+                  Text(
+                    l10n.baseStationNotConfigured,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

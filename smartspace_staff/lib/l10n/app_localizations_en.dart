@@ -1286,11 +1286,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get baseStationNotConfigured =>
-      'Representative station not configured by administrator';
+      'Representative location not configured';
 
   @override
   String get baseStationReadOnlyHint =>
-      'Position and representative station are managed by the system administrator.';
+      'Assigned position is managed by the administrator. You can customize your representative location in Settings.';
 
   @override
   String get callFreeVoiceDesc => 'Free internet voice call';
@@ -1298,4 +1298,88 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get callPermissionDenied =>
       'Voice call unavailable for this conversation';
+
+  @override
+  String get routeBaseLocation => 'Assigned Location';
+
+  @override
+  String get missingBaseLocationBannerTitle => 'Assigned location not set';
+
+  @override
+  String get missingBaseLocationBannerDesc =>
+      'Add your assigned area and coordinates so smart dispatch can assign nearby reports to you.';
+
+  @override
+  String get missingBaseLocationBannerAction => 'Set up now';
+
+  @override
+  String get staffBaseLocationScreenTitle => 'Representative Location';
+
+  @override
+  String get staffBaseLocationScreenDesc =>
+      'Set your representative area and coordinates to support smart report assignment.';
+
+  @override
+  String get staffBaseAddressLabel => 'Representative Address / Area';
+
+  @override
+  String get staffBaseAddressHint => 'e.g. District 1, HCMC or Station A';
+
+  @override
+  String get staffBaseLatitudeLabel => 'Latitude';
+
+  @override
+  String get staffBaseLongitudeLabel => 'Longitude';
+
+  @override
+  String get staffPickLocationOnMap => 'Pick on Map';
+
+  @override
+  String get staffUseCurrentGps => 'Current GPS';
+
+  @override
+  String get staffClearLocation => 'Clear Location';
+
+  @override
+  String get staffLocationPairRequired =>
+      'Both latitude and longitude are required';
+
+  @override
+  String get staffLocationInvalidLat => 'Latitude must be between -90 and 90';
+
+  @override
+  String get staffLocationInvalidLng =>
+      'Longitude must be between -180 and 180';
+
+  @override
+  String get staffLocationPickerTitle => 'Pick Representative Location';
+
+  @override
+  String get staffLocationPickerHint =>
+      'Pan the map or tap a point to select location';
+
+  @override
+  String get staffLocationPickerOk => 'OK';
+
+  @override
+  String get staffLocationWebNoToken =>
+      'MAPBOX_ACCESS_TOKEN is not configured. Please enter coordinates manually.';
+
+  @override
+  String get staffLocationGpsFailed =>
+      'Could not obtain current GPS position. Please check location permissions.';
+
+  @override
+  String get staffLocationUpdateSuccess => 'Representative location updated';
+
+  @override
+  String get staffLocationUpdateFailed =>
+      'Failed to update representative location';
+
+  @override
+  String get staffLocationEditAction => 'Edit';
+
+  @override
+  String get staffLocationRequiredToSave =>
+      'Please pick or enter representative coordinates';
 }

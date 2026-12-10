@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile_shared/features/auth/services/auth_service.dart';
 import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_staff/features/notifications/providers/notification_provider.dart';
 import 'package:smartspace_staff/features/reports/models/report_model.dart';
@@ -58,8 +59,14 @@ class HomeController extends StateNotifier<HomeState> {
   final Ref ref;
   Timer? _gpsTimer;
 
-  HomeController(this.ref) : super(HomeState()) {
-    _init();
+  HomeController(
+    this.ref, {
+    HomeState? initialState,
+    bool autoInit = true,
+  }) : super(initialState ?? HomeState()) {
+    if (autoInit) {
+      _init();
+    }
   }
 
   Future<void> _init() async {
@@ -136,9 +143,18 @@ class HomeController extends StateNotifier<HomeState> {
     await _fetchData();
   }
 
+  Future<void> refreshUser() async {
+    final user = await userStorageService.getUser();
+    if (mounted && user != null) {
+      state = state.copyWith(user: user);
+    }
+  }
+
   Future<void> _fetchData() async {
     try {
-      final user = await userStorageService.getUser();
+      final cachedUser = await userStorageService.getUser();
+      final freshUser = await authService.getMe();
+      final user = freshUser ?? cachedUser;
 
       // Fetch assigned reports with limit 6 per requirement
       final reportsResponse = await reportService.getStaffAssignedReports(
