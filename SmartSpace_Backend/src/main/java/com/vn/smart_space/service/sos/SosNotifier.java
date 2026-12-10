@@ -23,14 +23,12 @@ import com.vn.smart_space.dto.response.sos.SosRealtimeEvent;
 import com.vn.smart_space.model.User;
 import com.vn.smart_space.service.notification.IFCMService;
 import com.vn.smart_space.service.notification.INotificationService;
-import com.vn.smart_space.service.sms.ISmsService;
 
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Thông báo SOS (type {@code SOS_ALERT}): push + in-app + WebSocket cho người
- * có tài khoản,
- * SMS cho liên hệ không có tài khoản, và sự kiện realtime qua /user/queue/sos.
+ * Thông báo SOS (type {@code SOS_ALERT}): push + in-app + WebSocket cho admin và
+ * liên hệ có tài khoản, và sự kiện realtime qua /user/queue/sos.
  * Người nhận được chụp lại trong transaction; việc gửi chạy sau commit trên
  * executor riêng.
  */
@@ -57,38 +55,32 @@ public class SosNotifier {
     private final IFCMService fcmService;
     private final INotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
-    private final ISmsService smsService;
     private final ObjectMapper objectMapper;
     private final TaskExecutor executor;
 
     public SosNotifier(MessageSource messageSource, IFCMService fcmService,
             INotificationService notificationService, SimpMessagingTemplate messagingTemplate,
-            ISmsService smsService, ObjectMapper objectMapper,
+            ObjectMapper objectMapper,
             @Qualifier(NotificationExecutorConfig.SOS_NOTIFICATION_EXECUTOR) TaskExecutor executor) {
         this.messageSource = messageSource;
         this.fcmService = fcmService;
         this.notificationService = notificationService;
         this.messagingTemplate = messagingTemplate;
-        this.smsService = smsService;
         this.objectMapper = objectMapper;
         this.executor = executor;
     }
 
     /** SOS mới: báo toàn bộ admin và các liên hệ đã đồng ý. */
-    public void notifyStarted(SosAlertResponse sos, User sender, List<User> admins, List<User> appContacts,
-            List<String> smsPhones) {
+    public void notifyStarted(SosAlertResponse sos, User sender, List<User> admins, List<User> appContacts) {
         String name = displayName(sender);
         List<Recipient> adminRecipients = admins.stream().map(Recipient::of).toList();
         List<Recipient> contactRecipients = appContacts.stream().map(Recipient::of).toList();
-        Locale senderLocale = localeOf(sender);
-        String smsContent = msg("sms.sos.alert", new Object[] { name, mapsUrl(sos), phoneOrDash(sos) }, senderLocale);
 
         afterCommit(() -> {
             adminRecipients.forEach(r -> push(r, "notification.sos.new.title", "notification.sos.new.message",
                     new Object[] { name }, sos.getId()));
             contactRecipients.forEach(r -> push(r, "notification.sos.contact.title",
                     "notification.sos.contact.message", new Object[] { name }, sos.getId()));
-            smsPhones.forEach(phone -> sendSms(phone, smsContent));
             realtime(ids(adminRecipients, contactRecipients), EVENT_STARTED, sos);
         });
     }
@@ -116,12 +108,11 @@ public class SosNotifier {
      * Người gửi chỉ được báo khi do admin kết thúc.
      */
     public void notifyResolved(SosAlertResponse sos, User sender, String outcome, boolean notifySender,
-            List<User> admins, List<User> appContacts, List<String> smsPhones, Collection<String> watcherIds) {
+            List<User> admins, List<User> appContacts, Collection<String> watcherIds) {
         String name = displayName(sender);
         Recipient senderRecipient = Recipient.of(sender);
         List<Recipient> others = Stream.concat(admins.stream(), appContacts.stream())
                 .map(Recipient::of).toList();
-        String smsContent = msg("sms.sos.resolved", new Object[] { name }, localeOf(sender));
         List<String> ids = List.copyOf(watcherIds);
         String titleKey = "notification.sos.resolved." + outcome + ".title";
         String messageKey = "notification.sos.resolved." + outcome + ".message";
@@ -132,7 +123,6 @@ public class SosNotifier {
                 push(senderRecipient, "notification.sos.closed.title", "notification.sos.closed.message",
                         null, sos.getId());
             }
-            smsPhones.forEach(phone -> sendSms(phone, smsContent));
             realtime(ids, EVENT_RESOLVED, sos);
         });
     }
@@ -155,14 +145,6 @@ public class SosNotifier {
                         new NotificationRequest(title, message, Map.of("type", TYPE, "payload", payload)));
             } catch (Exception e) {
                 log.warn("[SOS] Failed to notify user {} about {}: {}", recipient.id(), sosId, e.getMessage());
-            }
-        });
-    }
-
-    private void sendSms(String phone, String content) {
-        executor.execute(() -> {
-            if (!smsService.send(phone, content)) {
-                log.warn("[SOS] SMS was not delivered to a contact");
             }
         });
     }
@@ -199,16 +181,6 @@ public class SosNotifier {
 
     private static List<String> ids(List<Recipient> first, List<Recipient> second) {
         return Stream.concat(first.stream(), second.stream()).map(Recipient::id).distinct().toList();
-    }
-
-    static String mapsUrl(SosAlertResponse sos) {
-        return String.format(Locale.ROOT, "https://maps.google.com/?q=%.6f,%.6f", sos.getLatitude(),
-                sos.getLongitude());
-    }
-
-    private static String phoneOrDash(SosAlertResponse sos) {
-        String phone = sos.getUser() != null ? sos.getUser().getPhone() : null;
-        return phone == null || phone.isBlank() ? "-" : phone;
     }
 
     static Locale localeOf(User user) {
