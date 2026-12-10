@@ -81,6 +81,16 @@ const ROOT_CONFIG_PATTERNS = [
   /^[^/]+\.(ps1|sh)$/i,
 ];
 
+const IGNORED_ROOT_SCRIPTS = new Set([
+  'buildapkdebug.ps1',
+  'buildapkrelease.ps1',
+  'installapkdebug.ps1',
+  'installapkrelease.ps1',
+  'update_ip.ps1',
+]);
+
+const ALL_TARGETS = ['backend', 'admin', 'staff', 'client'];
+
 /**
  * Normalizes a repository-relative path using forward slashes and stripping leading `./`.
  * @param {string} rawPath
@@ -131,15 +141,51 @@ export function classifyFile(rawPath) {
     }
   }
 
-  // Rule 5: Root-level config & build/test scripts
+  // Rule 5: Local-only Windows APK/IP helper scripts at root
+  if (!p.includes('/') && IGNORED_ROOT_SCRIPTS.has(p.toLowerCase())) {
+    return { path: p, trigger: false, category: 'local-script' };
+  }
+
+  // Rule 6: Root-level config & build/test scripts
   if (!p.includes('/')) {
     if (ROOT_CONFIG_EXACT.has(p) || ROOT_CONFIG_PATTERNS.some((re) => re.test(p))) {
       return { path: p, trigger: true, category: 'root-config' };
     }
   }
 
-  // Rule 6: Default ignore for other non-allowlisted root files/assets
+  // Rule 7: Default ignore for other non-allowlisted root files/assets
   return { path: p, trigger: false, category: 'non-trigger' };
+}
+
+/**
+ * Resolves which test targets are impacted by a single triggering file.
+ * @param {{ path: string, category: string }} item
+ * @returns {string[]}
+ */
+export function getImpactedTargets(item) {
+  const { path: p, category } = item;
+  switch (category) {
+    case 'app-shared':
+      return ['admin', 'staff', 'client'];
+    case 'app-admin':
+      return ['admin'];
+    case 'app-staff':
+      return ['staff'];
+    case 'app-client':
+      return ['client'];
+    case 'automation-tests':
+      if (p.startsWith('playwright/backend/')) return ['backend'];
+      if (p.startsWith('playwright/admin/')) return ['admin'];
+      if (p.startsWith('playwright/staff/')) return ['staff'];
+      if (p.startsWith('playwright/client/')) return ['client'];
+      return ALL_TARGETS;
+    case 'app-backend':
+    case 'ci-cd':
+    case 'deploy-config':
+    case 'root-config':
+    default:
+      return ALL_TARGETS;
+  }
 }
 
 /**
@@ -167,11 +213,20 @@ export function evaluateChangedFiles(files) {
 
   const triggered = [];
   const ignored = [];
+  const targets = {
+    backend: false,
+    admin: false,
+    staff: false,
+    client: false,
+  };
 
   for (const filePath of uniquePaths) {
     const result = classifyFile(filePath);
     if (result.trigger) {
       triggered.push(result);
+      for (const t of getImpactedTargets(result)) {
+        targets[t] = true;
+      }
     } else if (result.category !== 'empty') {
       ignored.push(result);
     }
@@ -190,6 +245,7 @@ export function evaluateChangedFiles(files) {
 
   return {
     runTests,
+    targets,
     triggered,
     ignored,
     changedCount: uniquePaths.length,
@@ -358,6 +414,7 @@ export function runCli(env = process.env, cwd = process.cwd()) {
   if (gitResult.failSafe) {
     evaluation = {
       runTests: true,
+      targets: { backend: true, admin: true, staff: true, client: true },
       triggered: [],
       ignored: [],
       changedCount: 0,
@@ -370,6 +427,10 @@ export function runCli(env = process.env, cwd = process.cwd()) {
 
   const outputs = {
     run_tests: evaluation.runTests ? 'true' : 'false',
+    run_backend: evaluation.targets.backend ? 'true' : 'false',
+    run_admin: evaluation.targets.admin ? 'true' : 'false',
+    run_staff: evaluation.targets.staff ? 'true' : 'false',
+    run_client: evaluation.targets.client ? 'true' : 'false',
     reason: sanitizeOutputValue(evaluation.reason),
     changed_count: String(evaluation.changedCount),
     trigger_count: String(evaluation.triggerCount),
@@ -380,11 +441,13 @@ export function runCli(env = process.env, cwd = process.cwd()) {
     fs.appendFileSync(env.GITHUB_OUTPUT, `${lines.join('\n')}\n`, 'utf8');
   }
 
+  const targetMatrixStr = `backend=${outputs.run_backend}, admin=${outputs.run_admin}, staff=${outputs.run_staff}, client=${outputs.run_client}`;
   const summaryLines = [
     '### Path Filtering Decision',
     `- **Event:** \`${sanitizeOutputValue(env.GITHUB_EVENT_NAME || 'local')}\``,
     `- **Range:** \`${sanitizeOutputValue(gitResult.range)}\``,
     `- **Decision:** \`run_tests=${outputs.run_tests}\``,
+    `- **Targets:** ${targetMatrixStr}`,
     `- **Reason:** ${outputs.reason}`,
     '',
   ];
@@ -406,7 +469,7 @@ export function runCli(env = process.env, cwd = process.cwd()) {
   }
 
   console.log(
-    `[detect-changes] event=${env.GITHUB_EVENT_NAME || 'local'} range=${gitResult.range} run_tests=${outputs.run_tests} changed=${outputs.changed_count} trigger=${outputs.trigger_count} reason="${outputs.reason}"`,
+    `[detect-changes] event=${env.GITHUB_EVENT_NAME || 'local'} range=${gitResult.range} run_tests=${outputs.run_tests} targets=(${targetMatrixStr}) changed=${outputs.changed_count} trigger=${outputs.trigger_count} reason="${outputs.reason}"`,
   );
 
   return { gitResult, evaluation, outputs };

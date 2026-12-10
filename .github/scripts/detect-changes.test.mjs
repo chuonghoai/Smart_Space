@@ -209,7 +209,6 @@ describe('Phase 3 - 14 Mandatory Scenarios & Repository-Specific Rules', () => {
       'deploy/Caddyfile',
       'runAllTests.ps1',
       'testapi.ps1',
-      'buildApkRelease.ps1',
       'Makefile',
       'Dockerfile',
       'vitest.config.ts',
@@ -232,6 +231,12 @@ describe('Phase 3 - 14 Mandatory Scenarios & Repository-Specific Rules', () => {
       'SmartSpace_Backend/README.md',
       'smartspace_admin/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md',
       'mobile_shared/CHANGELOG.md',
+      'buildApkRelease.ps1',
+      'buildApkDebug.ps1',
+      'installApkRelease.ps1',
+      'installApkDebug.ps1',
+      'update_ip.ps1',
+      'scripts/help.mjs',
     ];
     for (const file of mustSkip) {
       assert.equal(classifyFile(file).trigger, false, `Expected trigger=false for ${file}`);
@@ -420,10 +425,78 @@ describe('Real Git Repository Integration (PR, Push, Rename, Delete, Unicode, Fa
     );
 
     assert.equal(res.outputs.run_tests, 'false');
+    assert.equal(res.outputs.run_backend, 'false');
+    assert.equal(res.outputs.run_admin, 'false');
+    assert.equal(res.outputs.run_staff, 'false');
+    assert.equal(res.outputs.run_client, 'false');
     const outText = fs.readFileSync(outPath, 'utf8');
     assert.match(outText, /^run_tests=false$/m);
+    assert.match(outText, /^run_backend=false$/m);
     const sumText = fs.readFileSync(sumPath, 'utf8');
     assert.match(sumText, /run_tests=false/);
+  });
+
+  it('Per-service target matrix routes changes accurately and fail-safe enables all 4 targets', () => {
+    assert.deepEqual(
+      evaluateChangedFiles(['smartspace_admin/lib/main.dart', 'playwright/admin/admin-web.spec.ts']).targets,
+      { backend: false, admin: true, staff: false, client: false },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['smartspace_staff/lib/main.dart', 'playwright/staff/staff-web.spec.ts']).targets,
+      { backend: false, admin: false, staff: true, client: false },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['smartspace_client/lib/main.dart', 'playwright/client/client-web.spec.ts']).targets,
+      { backend: false, admin: false, staff: false, client: true },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['mobile_shared/lib/core/theme/app_colors.dart']).targets,
+      { backend: false, admin: true, staff: true, client: true },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['playwright/backend/auth-api.spec.ts']).targets,
+      { backend: true, admin: false, staff: false, client: false },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['SmartSpace_Backend/src/main/java/com/vn/smart_space/SmartSpaceApplication.java']).targets,
+      { backend: true, admin: true, staff: true, client: true },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['.github/workflows/playwright-automation.yml']).targets,
+      { backend: true, admin: true, staff: true, client: true },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['package.json']).targets,
+      { backend: true, admin: true, staff: true, client: true },
+    );
+    assert.deepEqual(
+      evaluateChangedFiles(['playwright/helpers/service-manager.mjs']).targets,
+      { backend: true, admin: true, staff: true, client: true },
+    );
+
+    const repo = createSeededGitRepo();
+    const headSha = git(repo, 'rev-parse', 'HEAD');
+    const ioDir = makeTempDir('smartspace-gh-failsafe-');
+    const outPath = path.join(ioDir, 'output.txt');
+    const sumPath = path.join(ioDir, 'summary.md');
+    fs.writeFileSync(outPath, '', 'utf8');
+    fs.writeFileSync(sumPath, '', 'utf8');
+
+    const failSafeRes = runCli(
+      {
+        GITHUB_EVENT_NAME: 'push',
+        PUSH_BEFORE_SHA: '0000000000000000000000000000000000000000',
+        GITHUB_SHA: headSha,
+        GITHUB_OUTPUT: outPath,
+        GITHUB_STEP_SUMMARY: sumPath,
+      },
+      repo,
+    );
+    assert.equal(failSafeRes.outputs.run_tests, 'true');
+    assert.equal(failSafeRes.outputs.run_backend, 'true');
+    assert.equal(failSafeRes.outputs.run_admin, 'true');
+    assert.equal(failSafeRes.outputs.run_staff, 'true');
+    assert.equal(failSafeRes.outputs.run_client, 'true');
   });
 });
 
@@ -501,5 +574,41 @@ describe('summarize-ci.mjs Skipped & Failure Status Handling', () => {
     });
     assert.equal(res.status, 1);
     assert.match(res.summary, /Lỗi Path Filtering/);
+  });
+
+  it('Exits 0 on selective run when filtered jobs are skipped intentionally', () => {
+    const res = runSummarize({
+      RES_DETECT_CHANGES: 'success',
+      RES_BUILD_BACKEND: 'success',
+      RUN_TESTS: 'true',
+      RUN_BACKEND: 'false',
+      RUN_ADMIN: 'true',
+      RUN_STAFF: 'false',
+      RUN_CLIENT: 'false',
+      RES_BACKEND: 'skipped',
+      RES_ADMIN: 'success',
+      RES_STAFF: 'skipped',
+      RES_CLIENT: 'skipped',
+    });
+    assert.equal(res.status, 0);
+    assert.match(res.summary, /skipped \(filtered\)/);
+  });
+
+  it('Exits 1 when build-backend fails while run_tests=true', () => {
+    const res = runSummarize({
+      RES_DETECT_CHANGES: 'success',
+      RES_BUILD_BACKEND: 'failure',
+      RUN_TESTS: 'true',
+      RUN_BACKEND: 'true',
+      RUN_ADMIN: 'true',
+      RUN_STAFF: 'true',
+      RUN_CLIENT: 'true',
+      RES_BACKEND: 'skipped',
+      RES_ADMIN: 'skipped',
+      RES_STAFF: 'skipped',
+      RES_CLIENT: 'skipped',
+    });
+    assert.equal(res.status, 1);
+    assert.match(res.summary, /Lỗi Build Backend JAR/);
   });
 });

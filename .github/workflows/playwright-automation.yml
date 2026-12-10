@@ -32,16 +32,20 @@ env:
 jobs:
   detect-changes:
     name: Detect Changed Paths
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       run_tests: ${{ steps.filter.outputs.run_tests }}
+      run_backend: ${{ steps.filter.outputs.run_backend }}
+      run_admin: ${{ steps.filter.outputs.run_admin }}
+      run_staff: ${{ steps.filter.outputs.run_staff }}
+      run_client: ${{ steps.filter.outputs.run_client }}
       reason: ${{ steps.filter.outputs.reason }}
       changed_count: ${{ steps.filter.outputs.changed_count }}
       trigger_count: ${{ steps.filter.outputs.trigger_count }}
     steps:
       - name: Checkout repository history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -57,11 +61,47 @@ jobs:
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
         run: node .github/scripts/detect-changes.mjs
 
-  backend-test:
-    name: Backend Test (Native + Playwright)
+  build-backend:
+    name: Build Backend JAR
     needs: detect-changes
     if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v7
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build Backend JAR
+        timeout-minutes: 10
+        run: cd SmartSpace_Backend && mvn -B package -DskipTests -Dfile.encoding=UTF-8
+
+      - name: Verify JAR does not bundle Firebase secret
+        run: |
+          if jar tf SmartSpace_Backend/target/SmartSpace-0.0.1-SNAPSHOT.jar | grep -q "firebase-adminsdk"; then
+            echo "::error::Backend JAR unexpectedly contains Firebase service account credentials!"
+            exit 1
+          fi
+
+      - name: Upload Backend JAR artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-jar
+          path: SmartSpace_Backend/target/SmartSpace-0.0.1-SNAPSHOT.jar
+          retention-days: 1
+          if-no-files-found: error
+
+  backend-test:
+    name: Backend Test (Native + Playwright)
+    needs: [detect-changes, build-backend]
+    if: ${{ needs.build-backend.result == 'success' && needs.detect-changes.outputs.run_backend == 'true' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
       mysql:
@@ -87,64 +127,52 @@ jobs:
           --health-retries=5
     steps:
       - name: Checkout exact commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
-      - name: Install Node dependencies & Playwright Chromium
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - name: Install Node dependencies (API tests only, skip Chromium)
+        timeout-minutes: 5
+        uses: ./.github/actions/setup-playwright-browser
+        with:
+          install-chromium: 'false'
 
-      - name: Resolve CI Test Credentials & Signer Key
-        env:
-          SEC_PW_ADMIN_EMAIL: ${{ secrets.PW_ADMIN_EMAIL }}
-          SEC_PW_ADMIN_PASSWORD: ${{ secrets.PW_ADMIN_PASSWORD }}
-          SEC_PW_STAFF_EMAIL: ${{ secrets.PW_STAFF_EMAIL }}
-          SEC_PW_STAFF_PASSWORD: ${{ secrets.PW_STAFF_PASSWORD }}
-          SEC_PW_CLIENT_EMAIL: ${{ secrets.PW_CLIENT_EMAIL }}
-          SEC_PW_CLIENT_PASSWORD: ${{ secrets.PW_CLIENT_PASSWORD }}
-          SEC_JWT_SIGNER_KEY: ${{ secrets.JWT_SIGNER_KEY }}
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const dataInit = fs.readFileSync("SmartSpace_Backend/src/main/java/com/vn/smart_space/configuration/DataInitializer.java", "utf8");
-            for (const m of dataInit.matchAll(/@Value\("\$\{(PW_[A-Z_]+):([^}]+)\}"\)/g)) {
-              const key = m[1];
-              const val = (process.env["SEC_" + key] || "").trim() || m[2].trim();
-              if (key.includes("PASSWORD")) console.log("::add-mask::" + val);
-              fs.appendFileSync(process.env.GITHUB_ENV, `${key}=${val}\n`);
-            }
-            const ctrlTest = fs.readFileSync("SmartSpace_Backend/src/test/java/com/vn/smart_space/controller/admin/AccountLockRequestManagementTest.java", "utf8");
-            const skMatch = ctrlTest.match(/SIGNER_KEY\s*=\s*"([^"]+)"/);
-            const jwtKey = (process.env.SEC_JWT_SIGNER_KEY || "").trim() || (skMatch ? skMatch[1] : "");
-            if (!jwtKey) throw new Error("Không xác định được JWT_SIGNER_KEY cho CI.");
-            console.log("::add-mask::" + jwtKey);
-            fs.appendFileSync(process.env.GITHUB_ENV, `JWT_SIGNER_KEY=${jwtKey}\n`);
-          '
+      - name: Resolve CI Test Credentials & Firebase Secret
+        uses: ./.github/actions/resolve-ci-credentials
+        with:
+          pw-admin-email: ${{ secrets.PW_ADMIN_EMAIL }}
+          pw-admin-password: ${{ secrets.PW_ADMIN_PASSWORD }}
+          pw-staff-email: ${{ secrets.PW_STAFF_EMAIL }}
+          pw-staff-password: ${{ secrets.PW_STAFF_PASSWORD }}
+          pw-client-email: ${{ secrets.PW_CLIENT_EMAIL }}
+          pw-client-password: ${{ secrets.PW_CLIENT_PASSWORD }}
+          jwt-signer-key: ${{ secrets.JWT_SIGNER_KEY }}
+          resolve-jwt-key: 'true'
+          firebase-service-account-json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
-      - name: Prepare Backend Firebase service account
-        env:
-          FIREBASE_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -z "$FIREBASE_JSON" ]; then
-            echo "::error::Thiếu GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON để khởi chạy Spring Boot Backend."
-            exit 1
-          fi
-          printf '%s' "$FIREBASE_JSON" > SmartSpace_Backend/src/main/resources/smart-space-36687-firebase-adminsdk-fbsvc-5c08d9199a.json
+      - name: Download Backend JAR
+        timeout-minutes: 3
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: SmartSpace_Backend/target
+
+      - name: Verify Backend JAR exists
+        run: test -f SmartSpace_Backend/target/SmartSpace-0.0.1-SNAPSHOT.jar
 
       - name: Ensure MySQL client CLI is available
+        timeout-minutes: 3
         run: |
           if ! command -v mysql >/dev/null 2>&1; then
             sudo apt-get update -qq
@@ -163,6 +191,7 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME || 'ci-placeholder' }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || 'ci-placeholder' }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || 'ci-placeholder' }}
+          PW_REBUILD_BACKEND: 'false'
         run: |
           mkdir -p native-results/backend/surefire-unit native-results/backend/surefire-controller native-results/backend/surefire-app
 
@@ -206,9 +235,7 @@ jobs:
           set -e
           cp SmartSpace_Backend/target/surefire-reports/TEST-*.xml native-results/backend/surefire-unit/ 2>/dev/null || true
 
-          echo "=== Build Backend JAR & Seed Ephemeral MySQL ==="
-          (cd SmartSpace_Backend && mvn package -DskipTests -Dfile.encoding=UTF-8)
-
+          echo "=== Boot Pre-built Backend JAR & Seed Ephemeral MySQL ==="
           # Khởi chạy lần 1 để Hibernate tự tạo schema bảng trước khi import seed_data.sql
           (cd SmartSpace_Backend && java -Xmx512m -Dfile.encoding=UTF-8 -jar target/SmartSpace-0.0.1-SNAPSHOT.jar --server.port=8989) > native-results/backend/backend.log 2>&1 &
           BE_PID=$!
@@ -295,7 +322,7 @@ jobs:
           fi
 
       - name: Upload Backend Test Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-playwright-report
@@ -308,9 +335,9 @@ jobs:
 
   admin-test:
     name: Admin Test (Native + Playwright)
-    needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
-    runs-on: ubuntu-latest
+    needs: [detect-changes, build-backend]
+    if: ${{ needs.build-backend.result == 'success' && needs.detect-changes.outputs.run_admin == 'true' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
       mysql:
@@ -336,61 +363,55 @@ jobs:
           --health-retries=5
     steps:
       - name: Checkout exact commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
 
       - name: Setup Flutter
+        timeout-minutes: 5
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
-      - name: Install Node dependencies & Playwright Chromium
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - name: Install Node dependencies & Cached Playwright Chromium
+        timeout-minutes: 6
+        uses: ./.github/actions/setup-playwright-browser
+        with:
+          install-chromium: 'true'
 
-      - name: Resolve CI Test Credentials
-        env:
-          SEC_PW_ADMIN_EMAIL: ${{ secrets.PW_ADMIN_EMAIL }}
-          SEC_PW_ADMIN_PASSWORD: ${{ secrets.PW_ADMIN_PASSWORD }}
-          SEC_PW_STAFF_EMAIL: ${{ secrets.PW_STAFF_EMAIL }}
-          SEC_PW_STAFF_PASSWORD: ${{ secrets.PW_STAFF_PASSWORD }}
-          SEC_PW_CLIENT_EMAIL: ${{ secrets.PW_CLIENT_EMAIL }}
-          SEC_PW_CLIENT_PASSWORD: ${{ secrets.PW_CLIENT_PASSWORD }}
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const dataInit = fs.readFileSync("SmartSpace_Backend/src/main/java/com/vn/smart_space/configuration/DataInitializer.java", "utf8");
-            for (const m of dataInit.matchAll(/@Value\("\$\{(PW_[A-Z_]+):([^}]+)\}"\)/g)) {
-              const key = m[1];
-              const val = (process.env["SEC_" + key] || "").trim() || m[2].trim();
-              if (key.includes("PASSWORD")) console.log("::add-mask::" + val);
-              fs.appendFileSync(process.env.GITHUB_ENV, `${key}=${val}\n`);
-            }
-          '
+      - name: Resolve CI Test Credentials & Firebase Secret
+        uses: ./.github/actions/resolve-ci-credentials
+        with:
+          pw-admin-email: ${{ secrets.PW_ADMIN_EMAIL }}
+          pw-admin-password: ${{ secrets.PW_ADMIN_PASSWORD }}
+          pw-staff-email: ${{ secrets.PW_STAFF_EMAIL }}
+          pw-staff-password: ${{ secrets.PW_STAFF_PASSWORD }}
+          pw-client-email: ${{ secrets.PW_CLIENT_EMAIL }}
+          pw-client-password: ${{ secrets.PW_CLIENT_PASSWORD }}
+          resolve-jwt-key: 'false'
+          firebase-service-account-json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
-      - name: Prepare Backend secrets & Flutter dependencies
-        env:
-          FIREBASE_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Download Backend JAR
+        timeout-minutes: 3
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: SmartSpace_Backend/target
+
+      - name: Prepare Flutter environment & dependencies
+        timeout-minutes: 5
         run: |
-          if [ -z "$FIREBASE_JSON" ]; then
-            echo "::error::Thiếu GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON để khởi chạy Spring Boot Backend."
-            exit 1
-          fi
-          printf '%s' "$FIREBASE_JSON" > SmartSpace_Backend/src/main/resources/smart-space-36687-firebase-adminsdk-fbsvc-5c08d9199a.json
           [ -f smartspace_admin/.env ] || printf 'GOOGLE_CLIENT_ID=\nMAPBOX_ACCESS_TOKEN=\n' > smartspace_admin/.env
           (cd mobile_shared && flutter pub get)
           cd smartspace_admin && flutter pub get
@@ -408,7 +429,7 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME || 'ci-placeholder' }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || 'ci-placeholder' }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || 'ci-placeholder' }}
-          PW_REBUILD_BACKEND: 'true'
+          PW_REBUILD_BACKEND: 'false'
           PW_REBUILD_WEB: 'true'
         run: |
           mkdir -p native-results/admin
@@ -428,7 +449,7 @@ jobs:
           fi
 
       - name: Upload Admin Test Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: admin-playwright-report
@@ -441,9 +462,9 @@ jobs:
 
   staff-test:
     name: Staff Test (Native + Playwright)
-    needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
-    runs-on: ubuntu-latest
+    needs: [detect-changes, build-backend]
+    if: ${{ needs.build-backend.result == 'success' && needs.detect-changes.outputs.run_staff == 'true' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
       mysql:
@@ -469,61 +490,55 @@ jobs:
           --health-retries=5
     steps:
       - name: Checkout exact commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
 
       - name: Setup Flutter
+        timeout-minutes: 5
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
-      - name: Install Node dependencies & Playwright Chromium
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - name: Install Node dependencies & Cached Playwright Chromium
+        timeout-minutes: 6
+        uses: ./.github/actions/setup-playwright-browser
+        with:
+          install-chromium: 'true'
 
-      - name: Resolve CI Test Credentials
-        env:
-          SEC_PW_ADMIN_EMAIL: ${{ secrets.PW_ADMIN_EMAIL }}
-          SEC_PW_ADMIN_PASSWORD: ${{ secrets.PW_ADMIN_PASSWORD }}
-          SEC_PW_STAFF_EMAIL: ${{ secrets.PW_STAFF_EMAIL }}
-          SEC_PW_STAFF_PASSWORD: ${{ secrets.PW_STAFF_PASSWORD }}
-          SEC_PW_CLIENT_EMAIL: ${{ secrets.PW_CLIENT_EMAIL }}
-          SEC_PW_CLIENT_PASSWORD: ${{ secrets.PW_CLIENT_PASSWORD }}
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const dataInit = fs.readFileSync("SmartSpace_Backend/src/main/java/com/vn/smart_space/configuration/DataInitializer.java", "utf8");
-            for (const m of dataInit.matchAll(/@Value\("\$\{(PW_[A-Z_]+):([^}]+)\}"\)/g)) {
-              const key = m[1];
-              const val = (process.env["SEC_" + key] || "").trim() || m[2].trim();
-              if (key.includes("PASSWORD")) console.log("::add-mask::" + val);
-              fs.appendFileSync(process.env.GITHUB_ENV, `${key}=${val}\n`);
-            }
-          '
+      - name: Resolve CI Test Credentials & Firebase Secret
+        uses: ./.github/actions/resolve-ci-credentials
+        with:
+          pw-admin-email: ${{ secrets.PW_ADMIN_EMAIL }}
+          pw-admin-password: ${{ secrets.PW_ADMIN_PASSWORD }}
+          pw-staff-email: ${{ secrets.PW_STAFF_EMAIL }}
+          pw-staff-password: ${{ secrets.PW_STAFF_PASSWORD }}
+          pw-client-email: ${{ secrets.PW_CLIENT_EMAIL }}
+          pw-client-password: ${{ secrets.PW_CLIENT_PASSWORD }}
+          resolve-jwt-key: 'false'
+          firebase-service-account-json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
-      - name: Prepare Backend secrets & Flutter dependencies
-        env:
-          FIREBASE_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Download Backend JAR
+        timeout-minutes: 3
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: SmartSpace_Backend/target
+
+      - name: Prepare Flutter environment & dependencies
+        timeout-minutes: 5
         run: |
-          if [ -z "$FIREBASE_JSON" ]; then
-            echo "::error::Thiếu GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON để khởi chạy Spring Boot Backend."
-            exit 1
-          fi
-          printf '%s' "$FIREBASE_JSON" > SmartSpace_Backend/src/main/resources/smart-space-36687-firebase-adminsdk-fbsvc-5c08d9199a.json
           [ -f smartspace_staff/.env ] || printf 'GOOGLE_CLIENT_ID=\nMAPBOX_ACCESS_TOKEN=\n' > smartspace_staff/.env
           (cd mobile_shared && flutter pub get)
           cd smartspace_staff && flutter pub get
@@ -541,7 +556,7 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME || 'ci-placeholder' }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || 'ci-placeholder' }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || 'ci-placeholder' }}
-          PW_REBUILD_BACKEND: 'true'
+          PW_REBUILD_BACKEND: 'false'
           PW_REBUILD_WEB: 'true'
         run: |
           mkdir -p native-results/staff
@@ -561,7 +576,7 @@ jobs:
           fi
 
       - name: Upload Staff Test Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: staff-playwright-report
@@ -574,9 +589,9 @@ jobs:
 
   client-test:
     name: Client & Shared Test (Native + Playwright)
-    needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
-    runs-on: ubuntu-latest
+    needs: [detect-changes, build-backend]
+    if: ${{ needs.build-backend.result == 'success' && needs.detect-changes.outputs.run_client == 'true' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
       mysql:
@@ -602,61 +617,55 @@ jobs:
           --health-retries=5
     steps:
       - name: Checkout exact commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
 
       - name: Setup Flutter
+        timeout-minutes: 5
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
-      - name: Install Node dependencies & Playwright Chromium
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - name: Install Node dependencies & Cached Playwright Chromium
+        timeout-minutes: 6
+        uses: ./.github/actions/setup-playwright-browser
+        with:
+          install-chromium: 'true'
 
-      - name: Resolve CI Test Credentials
-        env:
-          SEC_PW_ADMIN_EMAIL: ${{ secrets.PW_ADMIN_EMAIL }}
-          SEC_PW_ADMIN_PASSWORD: ${{ secrets.PW_ADMIN_PASSWORD }}
-          SEC_PW_STAFF_EMAIL: ${{ secrets.PW_STAFF_EMAIL }}
-          SEC_PW_STAFF_PASSWORD: ${{ secrets.PW_STAFF_PASSWORD }}
-          SEC_PW_CLIENT_EMAIL: ${{ secrets.PW_CLIENT_EMAIL }}
-          SEC_PW_CLIENT_PASSWORD: ${{ secrets.PW_CLIENT_PASSWORD }}
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const dataInit = fs.readFileSync("SmartSpace_Backend/src/main/java/com/vn/smart_space/configuration/DataInitializer.java", "utf8");
-            for (const m of dataInit.matchAll(/@Value\("\$\{(PW_[A-Z_]+):([^}]+)\}"\)/g)) {
-              const key = m[1];
-              const val = (process.env["SEC_" + key] || "").trim() || m[2].trim();
-              if (key.includes("PASSWORD")) console.log("::add-mask::" + val);
-              fs.appendFileSync(process.env.GITHUB_ENV, `${key}=${val}\n`);
-            }
-          '
+      - name: Resolve CI Test Credentials & Firebase Secret
+        uses: ./.github/actions/resolve-ci-credentials
+        with:
+          pw-admin-email: ${{ secrets.PW_ADMIN_EMAIL }}
+          pw-admin-password: ${{ secrets.PW_ADMIN_PASSWORD }}
+          pw-staff-email: ${{ secrets.PW_STAFF_EMAIL }}
+          pw-staff-password: ${{ secrets.PW_STAFF_PASSWORD }}
+          pw-client-email: ${{ secrets.PW_CLIENT_EMAIL }}
+          pw-client-password: ${{ secrets.PW_CLIENT_PASSWORD }}
+          resolve-jwt-key: 'false'
+          firebase-service-account-json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
-      - name: Prepare Backend secrets & Flutter dependencies
-        env:
-          FIREBASE_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Download Backend JAR
+        timeout-minutes: 3
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: SmartSpace_Backend/target
+
+      - name: Prepare Flutter environment & dependencies
+        timeout-minutes: 5
         run: |
-          if [ -z "$FIREBASE_JSON" ]; then
-            echo "::error::Thiếu GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON để khởi chạy Spring Boot Backend."
-            exit 1
-          fi
-          printf '%s' "$FIREBASE_JSON" > SmartSpace_Backend/src/main/resources/smart-space-36687-firebase-adminsdk-fbsvc-5c08d9199a.json
           [ -f smartspace_client/.env ] || printf 'GOOGLE_CLIENT_ID=\nMAPBOX_ACCESS_TOKEN=\n' > smartspace_client/.env
           (cd mobile_shared && flutter pub get)
           cd smartspace_client && flutter pub get
@@ -674,7 +683,7 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME || 'ci-placeholder' }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || 'ci-placeholder' }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || 'ci-placeholder' }}
-          PW_REBUILD_BACKEND: 'true'
+          PW_REBUILD_BACKEND: 'false'
           PW_REBUILD_WEB: 'true'
         run: |
           mkdir -p native-results/client
@@ -697,7 +706,7 @@ jobs:
           fi
 
       - name: Upload Client Test Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: client-playwright-report
@@ -712,48 +721,49 @@ jobs:
     name: Final Summary
     needs:
       - detect-changes
+      - build-backend
       - backend-test
       - admin-test
       - staff-test
       - client-test
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout exact commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
       - name: Download Backend Report
-        uses: actions/download-artifact@v4
-        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
+        uses: actions/download-artifact@v8
+        if: ${{ needs.detect-changes.outputs.run_backend == 'true' }}
         continue-on-error: true
         with:
           name: backend-playwright-report
           path: artifacts/backend
 
       - name: Download Admin Report
-        uses: actions/download-artifact@v4
-        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
+        uses: actions/download-artifact@v8
+        if: ${{ needs.detect-changes.outputs.run_admin == 'true' }}
         continue-on-error: true
         with:
           name: admin-playwright-report
           path: artifacts/admin
 
       - name: Download Staff Report
-        uses: actions/download-artifact@v4
-        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
+        uses: actions/download-artifact@v8
+        if: ${{ needs.detect-changes.outputs.run_staff == 'true' }}
         continue-on-error: true
         with:
           name: staff-playwright-report
           path: artifacts/staff
 
       - name: Download Client Report
-        uses: actions/download-artifact@v4
-        if: ${{ needs.detect-changes.outputs.run_tests == 'true' }}
+        uses: actions/download-artifact@v8
+        if: ${{ needs.detect-changes.outputs.run_client == 'true' }}
         continue-on-error: true
         with:
           name: client-playwright-report
@@ -762,7 +772,12 @@ jobs:
       - name: Generate Final Summary Table
         env:
           RES_DETECT_CHANGES: ${{ needs.detect-changes.result }}
+          RES_BUILD_BACKEND: ${{ needs.build-backend.result }}
           RUN_TESTS: ${{ needs.detect-changes.outputs.run_tests }}
+          RUN_BACKEND: ${{ needs.detect-changes.outputs.run_backend }}
+          RUN_ADMIN: ${{ needs.detect-changes.outputs.run_admin }}
+          RUN_STAFF: ${{ needs.detect-changes.outputs.run_staff }}
+          RUN_CLIENT: ${{ needs.detect-changes.outputs.run_client }}
           FILTER_REASON: ${{ needs.detect-changes.outputs.reason }}
           RES_BACKEND: ${{ needs.backend-test.result }}
           RES_ADMIN: ${{ needs.admin-test.result }}

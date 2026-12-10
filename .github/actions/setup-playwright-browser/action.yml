@@ -1,0 +1,45 @@
+name: 'Install Node Dependencies & Cached Playwright Chromium'
+description: 'Run npm ci and optionally install/cache Chromium headless shell without unnecessary apt-get downloads.'
+
+inputs:
+  install-chromium:
+    required: false
+    default: 'true'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Node dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Cache Playwright Chromium browser
+      if: ${{ inputs.install-chromium == 'true' }}
+      id: pw-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-chromium-shell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+    - name: Install Playwright Chromium Headless Shell & Verify Shared Libs
+      if: ${{ inputs.install-chromium == 'true' }}
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+      run: |
+        if [ "$CACHE_HIT" != "true" ]; then
+          npx playwright install chromium --only-shell
+        fi
+        BIN="$(find "$HOME/.cache/ms-playwright" -type f \( -name 'chrome-headless-shell' -o -name 'headless_shell' \) -print -quit || true)"
+        if [ -z "$BIN" ]; then
+          echo "Playwright headless shell binary not found in cache; reinstalling..."
+          npx playwright install chromium --only-shell
+          BIN="$(find "$HOME/.cache/ms-playwright" -type f \( -name 'chrome-headless-shell' -o -name 'headless_shell' \) -print -quit || true)"
+        fi
+        if [ -n "$BIN" ] && ldd "$BIN" 2>/dev/null | grep -q "not found"; then
+          echo "Missing shared libraries detected for $BIN:"
+          ldd "$BIN" | grep "not found" || true
+          timeout 180 npx playwright install-deps chromium
+        else
+          echo "All Chromium headless shell shared libraries are satisfied (skipping apt-get)."
+        fi
