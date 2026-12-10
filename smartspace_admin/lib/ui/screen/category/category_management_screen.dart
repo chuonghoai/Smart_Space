@@ -205,7 +205,6 @@ class _CategoryTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final semantic = AppSemanticColors.of(context);
     final locale = Localizations.localeOf(context);
     final sevColor = categorySeverityColor(context, category.defaultSeverity);
 
@@ -307,13 +306,7 @@ class _CategoryTile extends StatelessWidget {
                       ),
                     ),
                   if (category.positions.isEmpty)
-                    Text(
-                      l10n.categoryNoPositionsMapped,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: semantic.warning,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    )
+                    const CategoryUnmappedPositionsBadge()
                   else
                     for (final pos in category.positions)
                       PositionChip(name: pos.name),

@@ -439,7 +439,7 @@ class _MobileBaseLocationScreenState
                                     ),
                                   ),
                                   if (hasAnyLocation)
-                                    TextButton.icon(
+                                    OutlinedButton.icon(
                                       onPressed: isBusy ? null : _clearLocation,
                                       icon: Icon(
                                         Icons.clear,
@@ -450,8 +450,13 @@ class _MobileBaseLocationScreenState
                                         l10n.staffClearLocation,
                                         style: TextStyle(color: cs.error),
                                       ),
-                                      style: TextButton.styleFrom(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: cs.error,
+                                        side: BorderSide(color: cs.error),
                                         minimumSize: const Size(0, 48),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
                                       ),
                                     ),
                                 ],

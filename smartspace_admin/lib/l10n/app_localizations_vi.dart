@@ -3492,4 +3492,51 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sosCannotOpenMap => 'Không mở được bản đồ';
+
+  @override
+  String missingStaffLocationBannerTitle(int count) {
+    return 'Có $count nhân viên chưa cài đặt vị trí phụ trách';
+  }
+
+  @override
+  String get missingStaffLocationBannerSubtitle =>
+      'Bổ sung tọa độ phụ trách để tối ưu phân công phản ánh thông minh';
+
+  @override
+  String staffListMissingLocationAlert(int count) {
+    return 'Có $count nhân viên chưa thiết lập vị trí phụ trách';
+  }
+
+  @override
+  String get staffLocationUnassigned => 'Chưa gán vị trí phụ trách';
+
+  @override
+  String get staffLocationPickerOk => 'OK';
+
+  @override
+  String get staffLocateMyPosition => 'Vị trí của tôi';
+
+  @override
+  String get reportAssignCategoryButton => 'Gán danh mục thủ công';
+
+  @override
+  String get reportAssignCategoryModalTitle => 'Chọn danh mục cho phản ánh';
+
+  @override
+  String get reportAssignCategoryConfirm => 'Xác nhận';
+
+  @override
+  String get reportAssignCategorySuccess =>
+      'Đã gán danh mục và chạy lại phân công thông minh';
+
+  @override
+  String get reportAssignCategoryAutoAssigned =>
+      'Đã gán danh mục và tự động phân công nhân viên xử lý';
+
+  @override
+  String get reportAssignCategoryFailed => 'Gán danh mục thất bại';
+
+  @override
+  String get reportAssignCategoryEmpty =>
+      'Chưa có danh mục phản ánh đang hoạt động';
 }

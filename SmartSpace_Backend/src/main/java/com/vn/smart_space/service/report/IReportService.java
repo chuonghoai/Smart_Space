@@ -54,6 +54,8 @@ public interface IReportService {
 
         ReportDetailResponse autoAssignReport(String reportId, String adminId);
 
+        ReportDetailResponse assignCategoryToPendingReport(String reportId, String categoryId, String adminId);
+
         /** Chạy phân công AUTO / ASSIST cho phản ánh vừa tạo (gọi sau khi phản ánh đã commit). */
         void autoAssignOnReportCreated(String reportId);
 

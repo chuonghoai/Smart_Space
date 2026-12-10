@@ -1,17 +1,22 @@
-import 'dart:convert';
-
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
+
+import 'staff_location_map_types.dart';
 
 Widget buildStaffLocationMap({
   required BuildContext context,
   required double initialLat,
   required double initialLng,
+  required ValueListenable<StaffMapMoveRequest?> moveRequest,
   required void Function(double lat, double lng) onPicked,
 }) {
   return _MobileStaffLocationMap(
     initialLat: initialLat,
     initialLng: initialLng,
+    moveRequest: moveRequest,
     onPicked: onPicked,
   );
 }
@@ -19,11 +24,13 @@ Widget buildStaffLocationMap({
 class _MobileStaffLocationMap extends StatefulWidget {
   final double initialLat;
   final double initialLng;
+  final ValueListenable<StaffMapMoveRequest?> moveRequest;
   final void Function(double lat, double lng) onPicked;
 
   const _MobileStaffLocationMap({
     required this.initialLat,
     required this.initialLng,
+    required this.moveRequest,
     required this.onPicked,
   });
 
@@ -33,109 +40,167 @@ class _MobileStaffLocationMap extends StatefulWidget {
 }
 
 class _MobileStaffLocationMapState extends State<_MobileStaffLocationMap> {
-  static const _sourceId = 'staff-base-pin-source';
-  static const _layerId = 'staff-base-pin-layer';
-
   MapboxMap? _mapboxMap;
-  bool _styleReady = false;
-  late double _lat;
-  late double _lng;
+  int _lastHandledSeq = -1;
 
   @override
   void initState() {
     super.initState();
-    _lat = widget.initialLat;
-    _lng = widget.initialLng;
+    widget.moveRequest.addListener(_onMoveRequested);
   }
 
   @override
-  void didUpdateWidget(covariant _MobileStaffLocationMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialLat != widget.initialLat ||
-        oldWidget.initialLng != widget.initialLng) {
-      _lat = widget.initialLat;
-      _lng = widget.initialLng;
-      _updatePin();
-    }
+  void dispose() {
+    widget.moveRequest.removeListener(_onMoveRequested);
+    super.dispose();
   }
 
-  String _geoJson(double lat, double lng) => jsonEncode({
-        'type': 'FeatureCollection',
-        'features': [
-          {
-            'type': 'Feature',
-            'geometry': {
-              'type': 'Point',
-              'coordinates': [lng, lat],
-            },
-            'properties': <String, Object?>{},
-          },
-        ],
-      });
+  Future<void> _onMoveRequested() async {
+    final req = widget.moveRequest.value;
+    final map = _mapboxMap;
+    if (req == null || req.seq == _lastHandledSeq || map == null || !mounted) {
+      return;
+    }
+    _lastHandledSeq = req.seq;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    widget.onPicked(req.lat, req.lng);
+    await map.flyTo(
+      CameraOptions(
+        center: Point(coordinates: Position(req.lng, req.lat)),
+        zoom: req.zoom ?? 16.0,
+      ),
+      MapAnimationOptions(duration: reduceMotion ? 0 : 600),
+    );
+  }
 
-  void _onMapCreated(MapboxMap mapboxMap) async {
+  Future<void> _onMapCreated(MapboxMap mapboxMap) async {
     _mapboxMap = mapboxMap;
+
     mapboxMap.addInteraction(
-      TapInteraction.onMap((gestureContext) {
+      TapInteraction.onMap((gestureContext) async {
         final coords = gestureContext.point.coordinates;
         final lat = coords.lat.toDouble();
         final lng = coords.lng.toDouble();
-        setState(() {
-          _lat = lat;
-          _lng = lng;
-        });
-        _updatePin();
+        if (!mounted) return;
         widget.onPicked(lat, lng);
+        final reduceMotion = MediaQuery.of(context).disableAnimations;
+        await mapboxMap.easeTo(
+          CameraOptions(center: Point(coordinates: Position(lng, lat))),
+          MapAnimationOptions(duration: reduceMotion ? 0 : 300),
+        );
       }, stopPropagation: false),
     );
+
     await mapboxMap.setCamera(
       CameraOptions(
-        center: Point(coordinates: Position(_lng, _lat)),
-        zoom: 13.0,
+        center: Point(
+          coordinates: Position(widget.initialLng, widget.initialLat),
+        ),
+        zoom: 15.0,
+        pitch: 0.0,
+        bearing: 0.0,
       ),
     );
+
+    await _enableLocationPuck(mapboxMap);
+    await _onMoveRequested();
   }
 
-  void _onStyleLoaded(StyleLoadedEventData _) async {
+  Future<void> _enableLocationPuck(MapboxMap map) async {
+    if (!mounted) return;
+    final info = AppSemanticColors.of(context).info;
+    try {
+      await map.location.updateSettings(
+        LocationComponentSettings(
+          enabled: true,
+          pulsingEnabled: true,
+          pulsingColor: info.toARGB32(),
+          pulsingMaxRadius: 28.0,
+          showAccuracyRing: true,
+          accuracyRingColor: info.withValues(alpha: 0.15).toARGB32(),
+          accuracyRingBorderColor: info.withValues(alpha: 0.3).toARGB32(),
+        ),
+      );
+    } catch (_) {
+      // Ignore if location permission is not granted yet.
+    }
+  }
+
+  void _onCameraChanged(CameraChangedEventData eventData) {
+    if (!mounted) return;
+    final coords = eventData.cameraState.center.coordinates;
+    widget.onPicked(coords.lat.toDouble(), coords.lng.toDouble());
+  }
+
+  Future<void> _onMapIdle(MapIdleEventData _) async {
     final map = _mapboxMap;
     if (map == null || !mounted) return;
-    final cs = Theme.of(context).colorScheme;
-    final style = map.style;
-    if (!await style.styleSourceExists(_sourceId)) {
-      await style.addSource(GeoJsonSource(
-        id: _sourceId,
-        data: _geoJson(_lat, _lng),
-      ));
-    }
-    if (!await style.styleLayerExists(_layerId)) {
-      await style.addLayer(CircleLayer(
-        id: _layerId,
-        sourceId: _sourceId,
-        circleRadius: 10.0,
-        circleColor: cs.primary.toARGB32(),
-        circleStrokeWidth: 3.0,
-        circleStrokeColor: cs.surface.toARGB32(),
-      ));
-    }
-    _styleReady = true;
-  }
-
-  Future<void> _updatePin() async {
-    final map = _mapboxMap;
-    if (map == null || !_styleReady) return;
-    await map.style.setStyleSourceProperty(
-      _sourceId,
-      'data',
-      _geoJson(_lat, _lng),
-    );
+    try {
+      final cam = await map.getCameraState();
+      if (!mounted) return;
+      final coords = cam.center.coordinates;
+      widget.onPicked(coords.lat.toDouble(), coords.lng.toDouble());
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
-    return MapWidget(
-      onMapCreated: _onMapCreated,
-      onStyleLoadedListener: _onStyleLoaded,
-      styleUri: MapboxStyles.STANDARD,
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        MapWidget(
+          onMapCreated: _onMapCreated,
+          onCameraChangeListener: _onCameraChanged,
+          onMapIdleListener: _onMapIdle,
+          styleUri: isDark ? MapboxStyles.DARK : MapboxStyles.STANDARD,
+          gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+            Factory<EagerGestureRecognizer>(() => EagerGestureRecognizer()),
+          },
+        ),
+        IgnorePointer(
+          child: Transform.translate(
+            offset: const Offset(0, -18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: cs.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: cs.surface, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: cs.shadow.withValues(alpha: 0.28),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.location_on,
+                    size: 22,
+                    color: cs.onPrimary,
+                  ),
+                ),
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(top: 2),
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(alpha: 0.45),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

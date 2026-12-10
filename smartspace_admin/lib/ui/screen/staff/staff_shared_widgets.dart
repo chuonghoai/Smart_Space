@@ -86,8 +86,9 @@ class StaffCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         PositionChip(name: staff.positionName!),
                       ],
-                      if (staff.formattedBaseLocation != null) ...[
-                        const SizedBox(height: 4),
+                      const SizedBox(height: 4),
+                      if (staff.hasBaseLocation &&
+                          staff.formattedBaseLocation != null)
                         Row(
                           children: [
                             Icon(
@@ -107,8 +108,31 @@ class StaffCard extends StatelessWidget {
                               ),
                             ),
                           ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_off_outlined,
+                              size: 13,
+                              color: theme.colorScheme.error,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.staffLocationUnassigned,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
                       if (staff.processingCount > 0) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -128,6 +152,54 @@ class StaffCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Banner cảnh báo số lượng nhân viên chưa thiết lập vị trí phụ trách.
+class StaffMissingLocationAlertBanner extends StatelessWidget {
+  final int missingCount;
+
+  const StaffMissingLocationAlertBanner({
+    super.key,
+    required this.missingCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (missingCount <= 0) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final warning = AppSemanticColors.of(context).warning;
+    final l10n = AppLocalizations.of(context)!;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(warning.withValues(alpha: 0.12), cs.surface),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: warning.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: warning,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              l10n.staffListMissingLocationAlert(missingCount),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: cs.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1075,12 +1147,19 @@ class _StaffFormState extends State<_StaffForm> {
                 ),
               ),
               if (hasAnyLocation)
-                TextButton.icon(
+                OutlinedButton.icon(
                   onPressed: _isLoading ? null : _clearLocation,
                   icon: Icon(Icons.clear, size: 18, color: cs.error),
                   label: Text(
                     l10n.staffClearLocation,
                     style: TextStyle(color: cs.error),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: cs.error,
+                    side: BorderSide(color: cs.error),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                 ),
             ],

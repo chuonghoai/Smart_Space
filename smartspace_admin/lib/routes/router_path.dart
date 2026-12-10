@@ -14,6 +14,10 @@ class RouterPath {
   static String get editProfile => RouteName.editProfile.path;
   static String get changePassword => RouteName.changePassword.path;
   static String get staffManagement => RouteName.staffManagement.path;
+  static String staffManagementScrollToList() => Uri(
+        path: RouteName.staffManagement.path,
+        queryParameters: const {'scrollToList': 'true'},
+      ).toString();
   static String get userManagement => RouteName.userManagement.path;
   static String get positionManagement => RouteName.positionManagement.path;
   static String get categoryManagement => RouteName.categoryManagement.path;

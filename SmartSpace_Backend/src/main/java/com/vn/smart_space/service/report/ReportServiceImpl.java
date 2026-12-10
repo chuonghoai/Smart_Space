@@ -856,6 +856,70 @@ public class ReportServiceImpl implements IReportService {
 
     @Override
     @Transactional
+    public ReportDetailResponse assignCategoryToPendingReport(String reportId, String categoryId, String adminId) {
+        AutoAssignConfig config = autoAssignService.lockDispatchConfig();
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
+        if (report.getStatus() != EReportStatus.pending) {
+            throw new BadRequestException("report.category.only_pending");
+        }
+        if (categoryId == null || categoryId.isBlank()) {
+            throw new ResourceNotFoundException("category.not_found");
+        }
+        ReportCategory category = reportCategoryRepository.findById(categoryId.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("category.not_found"));
+        if (!Boolean.TRUE.equals(category.getIsActive())) {
+            throw new BadRequestException("category.inactive");
+        }
+
+        report.setCategory(category);
+        Report savedWithCategory = reportRepository.save(report);
+        if (savedWithCategory != null) {
+            report = savedWithCategory;
+        }
+
+        User admin = adminId != null ? userRepository.findById(adminId).orElse(null) : null;
+        String adminName = admin != null && admin.getFullName() != null && !admin.getFullName().isBlank()
+                ? admin.getFullName().trim()
+                : (admin != null && admin.getEmail() != null ? admin.getEmail().trim() : "Admin");
+        String categoryLabel = category.getNameVi() != null && !category.getNameVi().isBlank()
+                ? category.getNameVi().trim()
+                : category.getCode();
+        String reportTitle = report.getTitle() != null && !report.getTitle().isBlank()
+                ? report.getTitle().trim()
+                : "Phản ánh";
+        activityHistoryRepository.save(ActivityHistory.builder()
+                .actor(admin)
+                .i18nKey("activity.report.category_assigned|" + adminName + "|" + categoryLabel + "|" + reportTitle)
+                .targetId(report.getId())
+                .build());
+
+        AutoAssignDispatchResult result = autoAssignService.evaluateOnReportCreated(report, config);
+        if (result.isAssigned() && result.getSelectedStaff() != null) {
+            report = executeAssign(
+                    report,
+                    result.getSelectedStaff(),
+                    report.getSeverity(),
+                    EAssignmentSource.AUTO,
+                    null,
+                    result.getDecisionLog());
+        } else {
+            if (result.getDecisionLog() != null) {
+                report.setDecisionLogId(result.getDecisionLog().getId());
+                Report savedDecision = reportRepository.save(report);
+                if (savedDecision != null) {
+                    report = savedDecision;
+                }
+            }
+            if (result.getFallbackReason() != null && result.getMode() == EAutoAssignMode.AUTO) {
+                notifyAdminsAutoAssignFallback(report, result.getFallbackReason());
+            }
+        }
+        return toAdminDetail(report);
+    }
+
+    @Override
+    @Transactional
     public ReportDetailResponse assignReport(
             String reportId,
             ReportAssignRequest request,

@@ -1579,5 +1579,32 @@
       "time": {}
     }
   },
-  "sosCannotOpenMap": "Không mở được bản đồ"
+  "sosCannotOpenMap": "Không mở được bản đồ",
+  "missingStaffLocationBannerTitle": "Có {count} nhân viên chưa cài đặt vị trí phụ trách",
+  "@missingStaffLocationBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missingStaffLocationBannerSubtitle": "Bổ sung tọa độ phụ trách để tối ưu phân công phản ánh thông minh",
+  "staffListMissingLocationAlert": "Có {count} nhân viên chưa thiết lập vị trí phụ trách",
+  "@staffListMissingLocationAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "staffLocationUnassigned": "Chưa gán vị trí phụ trách",
+  "staffLocationPickerOk": "OK",
+  "staffLocateMyPosition": "Vị trí của tôi",
+  "reportAssignCategoryButton": "Gán danh mục thủ công",
+  "reportAssignCategoryModalTitle": "Chọn danh mục cho phản ánh",
+  "reportAssignCategoryConfirm": "Xác nhận",
+  "reportAssignCategorySuccess": "Đã gán danh mục và chạy lại phân công thông minh",
+  "reportAssignCategoryAutoAssigned": "Đã gán danh mục và tự động phân công nhân viên xử lý",
+  "reportAssignCategoryFailed": "Gán danh mục thất bại",
+  "reportAssignCategoryEmpty": "Chưa có danh mục phản ánh đang hoạt động"
 }
