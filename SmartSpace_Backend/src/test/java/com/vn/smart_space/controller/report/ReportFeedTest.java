@@ -20,9 +20,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -117,16 +119,18 @@ public class ReportFeedTest {
     void testFeed_SearchMatchesReportContentOnly() throws Exception {
         JsonNode all = content(get("/reports/feed?size=1&page=1"));
         assumeTrue(all.size() > 0, "Can it nhat 1 phan anh trong Bang tin");
-        String title = all.get(0).get("title").asText();
-        String keyword = title.length() > 4 ? title.substring(0, 4) : title;
+        String title = all.get(0).get("title").asText().trim();
+        String keyword = (title.length() > 4 ? title.substring(0, 4) : title).trim();
+        assumeTrue(!keyword.isEmpty(), "Can it nhat 1 tu khoa hop le tu tieu de");
 
         JsonNode results = content(get("/reports/feed?size=20&page=1&search="
                 + URLEncoder.encode(keyword, StandardCharsets.UTF_8)));
         assertTrue(results.size() > 0, "Tu khoa lay tu tieu de phai co ket qua");
-        String needle = keyword.toLowerCase();
+        String needle = normalizeForSearch(keyword);
         for (JsonNode item : results) {
-            String haystack = (item.path("title").asText("") + " " + item.path("description").asText("") + " "
-                    + item.path("address").asText("")).toLowerCase();
+            String haystack = normalizeForSearch(
+                    item.path("title").asText("") + " " + item.path("description").asText("") + " "
+                            + item.path("address").asText(""));
             assertTrue(haystack.contains(needle), "Ket qua khong chua tu khoa '" + keyword + "': " + item);
         }
     }
@@ -177,5 +181,17 @@ public class ReportFeedTest {
 
     private static JsonNode content(String body) throws Exception {
         return new ObjectMapper().readTree(body).path("data").path("content");
+    }
+
+    /** Chuẩn hóa tương đương collation utf8mb4_0900_ai_ci (không phân biệt hoa/thường và dấu tiếng Việt). */
+    private static String normalizeForSearch(String text) {
+        if (text == null) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(text.trim(), Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'd')
+                .toLowerCase(Locale.ROOT);
     }
 }

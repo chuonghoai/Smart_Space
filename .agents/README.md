@@ -72,7 +72,7 @@ Các quy tắc trong `.agents/rules/` được phân loại rõ ràng theo cơ c
 | `/smp-reviewPR` | **Tổng hợp:** Review toàn diện và Merge PR | Branch name | Không | Có (merge, xóa branch) | **CÓ** (trước khi Merge) |
 | `/smp-reviewSecurityPerformance` | Đánh giá an toàn, bảo mật và hiệu năng | Branch name | Không | Không | Không |
 | `/smp-commit` | Phân tích diff, rà soát secret, selective staging, Conventional Commit & push an toàn (trừ `main`) | Không (tự đọc diff) | Không | Có (commit, push) | **Có** (nếu scope mơ hồ hoặc chưa có upstream `-u`) |
-| `/smp-mergeFromDev` | Fetch và merge code mới nhất từ `origin/dev` vào branch hiện tại an toàn | Không | Có (chỉ khi user đồng ý xử lý conflict) | Có (merge local, không push) | **Có** (trước khi xử lý merge conflict) |
+| `/smp-mergeFromDev` | Fetch và merge code mới nhất từ `origin/dev` vào branch hiện tại an toàn (tự động `git stash` / `git stash pop` nếu có thay đổi chưa commit) | Không | Có (chỉ khi user đồng ý sửa conflict) | Có (merge local, stash/pop, không push) | **Có** (khi có conflict: hỏi tự sửa hay nhờ AI sửa) |
 | `/smp-createPR` | Push code và tạo Pull Request lên remote | Không | Không | Có (push) | Không (chỉ tạo PR) |
 | `/smp-createTestCase` | Đọc code thực tế để tạo Test Cases | Không / Mô tả | Không | Không | Không |
 | `/smp-newTestCase` | Tạo/chuẩn hóa test case thực thi, cấp mã `SMP-XXX` & đồng bộ tài liệu | Yêu cầu kiểm thử / File test | Có (code test & docs) | Không | **Có** (nếu thiếu thông tin) |
@@ -165,7 +165,7 @@ Agent **KHÔNG ĐƯỢC** tự ý thực hiện các hành động sau nếu ch�
 3. **Xóa file:** Trong quá trình dọn dẹp (`/smp-cleanup`), nếu không chắc chắn 100% là file rác thì phải hỏi ý kiến user.
 4. **Bypass Architecture:** Bất kỳ giải pháp nào đi ngược lại hoặc vượt ra ngoài tài liệu kiến trúc chuẩn đều phải xin phép trước.
 5. **Cài đặt Skill mới:** Khi dùng `find-skills` để bổ sung skill, phải hỏi ý kiến user trước khi chạy lệnh cài đặt (`npx skills add`).
-6. **Xử lý Merge Conflict (`/smp-mergeFromDev`):** Khi merge `origin/dev` phát hiện conflict, phải dừng lại, báo cáo chi tiết và chỉ được giải quyết conflict khi user đồng ý rõ ràng.
+6. **Xử lý Git Conflict (`/smp-mergeFromDev`):** Khi merge `origin/dev` hoặc khôi phục `git stash pop` phát hiện conflict, phải dừng lại, cảnh báo chi tiết và hỏi người dùng muốn tự sửa hay nhờ AI sửa luôn trước khi xử lý.
 7. **Commit scope mơ hồ hoặc push tạo upstream (`/smp-commit`):** Phải hỏi xác nhận khi phát hiện thay đổi ngoài phạm vi công việc hoặc khi branch chưa có upstream trước khi chạy `git push -u`.
 
 ---
