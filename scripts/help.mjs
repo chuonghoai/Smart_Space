@@ -32,10 +32,10 @@ const scriptDescriptions = {
   'perf:bench': 'Chay k6/Node performance benchmark cho Backend API (performance/run-perf-benchmark.mjs).',
 
   'backend:build': 'Dong goi file JAR SmartSpace_Backend bang Maven (clean package -DskipTests).',
-  'client:build': 'Cap nhat LAN IP va build APK Release cho smartspace_client (buildApkRelease.ps1).',
-  'admin:build': 'Cap nhat LAN IP va build APK Release cho smartspace_admin (buildApkRelease.ps1).',
-  'staff:build': 'Cap nhat LAN IP va build APK Release cho smartspace_staff (buildApkRelease.ps1).',
-  'build:release': 'Su dung API_URL la backend deploy va build APK Release cho ca 3 app Flutter (client, admin, staff).',
+  'client:build': 'Cap nhat LAN IP, hoi chon backend (Local/AWS EC2) va build APK Release cho smartspace_client.',
+  'admin:build': 'Cap nhat LAN IP, hoi chon backend (Local/AWS EC2) va build APK Release cho smartspace_admin.',
+  'staff:build': 'Cap nhat LAN IP, hoi chon backend (Local/AWS EC2) va build APK Release cho smartspace_staff.',
+  'build:release': 'Cap nhat LAN IP, hoi chon backend Local ([IP_LAN]:[PORT]) hoac AWS EC2 (https://smartspace-project.duckdns.org/) va build APK Release cho ca 3 app Flutter.',
 
   'client:build:debug': 'Cap nhat LAN IP va build APK Debug cho smartspace_client (buildApkDebug.ps1).',
   'admin:build:debug': 'Cap nhat LAN IP va build APK Debug cho smartspace_admin (buildApkDebug.ps1).',

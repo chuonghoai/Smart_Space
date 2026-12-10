@@ -8,7 +8,12 @@ param(
     [string]$TargetApp = "all",
 
     [Parameter(Position = 1)]
-    [string]$ExtraArgs = ""
+    [string]$ExtraArgs = "",
+
+    [ValidateSet("", "local", "aws", "ec2", "prod")]
+    [string]$BackendTarget = "",
+
+    [switch]$DryRun
 )
 
 # Thiet lap UTF-8 cho console output
@@ -86,12 +91,77 @@ function Resolve-SelectedApps([array]$apps, [string]$target) {
     return @($selected)
 }
 
-# Ham doc API_URL tu file .env.prod o root du an
-function Get-ProdApiUrl([string]$envFilePath) {
+# Ham doc IP LAN tu mobile_shared\assets\local.json (tu dong chay update_ip.ps1 neu thieu)
+function Try-GetLocalLanIp([string]$rootDir) {
+    $localJsonPath = Join-Path $rootDir "mobile_shared\assets\local.json"
+    $updateIpScript = Join-Path $rootDir "update_ip.ps1"
+
+    function Read-LanIpFromFile([string]$path) {
+        if (-not (Test-Path $path)) { return $null }
+        try {
+            $json = Get-Content -Path $path -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($null -ne $json -and -not [string]::IsNullOrWhiteSpace($json.lanIp)) {
+                return $json.lanIp.Trim()
+            }
+        } catch {
+            return $null
+        }
+        return $null
+    }
+
+    $lanIp = Read-LanIpFromFile $localJsonPath
+    if ([string]::IsNullOrWhiteSpace($lanIp) -and (Test-Path $updateIpScript)) {
+        Write-Host "[INFO] Chua co IP trong '$localJsonPath', dang chay update_ip.ps1..." -ForegroundColor Yellow
+        try {
+            & $updateIpScript
+            if ($LASTEXITCODE -eq 0) {
+                $lanIp = Read-LanIpFromFile $localJsonPath
+            }
+        } catch {
+            # Xu ly kiem tra IP neu nguoi dung chon che do Local
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($lanIp) -or $lanIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$') {
+        return $null
+    }
+
+    return $lanIp
+}
+
+# Ham doc PORT tu file .env cua tung app (mac dinh 8989 neu khong co)
+function Get-AppPort([string]$appPath) {
+    $envPath = Join-Path $appPath ".env"
+    if (Test-Path $envPath) {
+        $lines = Get-Content -Path $envPath -Encoding UTF8
+        foreach ($line in $lines) {
+            $trimmed = $line.Trim()
+            if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith("#")) {
+                continue
+            }
+            if ($trimmed -match '^\s*PORT\s*=\s*(.*)$') {
+                $val = $matches[1].Trim()
+                if (($val.StartsWith('"') -and $val.EndsWith('"') -and $val.Length -ge 2) -or
+                    ($val.StartsWith("'") -and $val.EndsWith("'") -and $val.Length -ge 2)) {
+                    $val = $val.Substring(1, $val.Length - 2).Trim()
+                }
+                if ($val -match '^\d+$') {
+                    return $val
+                }
+            }
+        }
+    }
+    return "8989"
+}
+
+# Ham doc API_URL AWS EC2 tu file .env.prod o root du an (mac dinh https://smartspace-project.duckdns.org)
+function Get-AwsApiUrl([string]$envFilePath) {
+    $defaultAwsUrl = "https://smartspace-project.duckdns.org"
     if (-not (Test-Path $envFilePath)) {
-        Write-Host "[LOI NGHIEM TRONG] Khong tim thay file cau hinh production: $envFilePath" -ForegroundColor Red
-        Write-Host "Vui long tao file .env.prod tai thu muc goc du an voi dong: API_URL=https://..." -ForegroundColor Yellow
-        exit 1
+        return @{
+            Url    = $defaultAwsUrl
+            Source = "mac dinh (khong tim thay .env.prod)"
+        }
     }
 
     $rawApiUrl = $null
@@ -113,17 +183,124 @@ function Get-ProdApiUrl([string]$envFilePath) {
     }
 
     if ([string]::IsNullOrWhiteSpace($rawApiUrl) -or $rawApiUrl -eq "..." -or $rawApiUrl -notmatch '^https?://') {
-        Write-Host "[LOI NGHIEM TRONG] Gia tri API_URL trong '$envFilePath' chua hop le (gia tri hien tai: '$rawApiUrl')." -ForegroundColor Red
-        Write-Host "Vui long cap nhat API_URL trong .env.prod thanh URL thuc te bat dau bang http:// hoac https:// (vi du: API_URL=https://api.example.com)." -ForegroundColor Yellow
-        exit 1
+        return @{
+            Url    = $defaultAwsUrl
+            Source = "mac dinh (API_URL trong .env.prod chua hop le)"
+        }
     }
 
-    return $rawApiUrl.TrimEnd('/')
+    return @{
+        Url    = $rawApiUrl.TrimEnd('/')
+        Source = "doc tu .env.prod"
+    }
+}
+
+# Ham hoi developer chon backend (Local hoac AWS EC2)
+function Select-BackendTarget(
+    [string]$extraArgsValue,
+    [string]$backendTargetParam,
+    [string]$selectedNamesText,
+    [string]$localPreviewText,
+    [string]$awsUrlValue
+) {
+    if ($extraArgsValue -match '--dart-define(?:=|\s+)API_URL=') {
+        return "custom"
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($backendTargetParam)) {
+        switch ($backendTargetParam.Trim().ToLower()) {
+            "local" { return "local" }
+            { $_ -in @("aws", "ec2", "prod") } { return "aws" }
+        }
+    }
+
+    Write-Host ""
+    Write-Host "================================================================================" -ForegroundColor Cyan
+    Write-Host "  CHON BACKEND CHO BAN BUILD APK RELEASE ($selectedNamesText)" -ForegroundColor Yellow -BackgroundColor Black
+    Write-Host "================================================================================" -ForegroundColor Cyan
+    Write-Host "  [1] Backend Local   : $localPreviewText" -ForegroundColor Green
+    Write-Host "  [2] Backend AWS EC2 : $awsUrlValue/" -ForegroundColor Cyan
+    Write-Host "================================================================================" -ForegroundColor Cyan
+
+    while ($true) {
+        $rawChoice = Read-Host "Ban muon su dung backend nao? Nhap 1 (Local) hoac 2 (AWS EC2) [q de huy]"
+        if ($null -eq $rawChoice) {
+            Write-Host "[LOI] Khong nhan duoc du lieu nhap tu terminal (stdin da dong)." -ForegroundColor Red
+            exit 1
+        }
+
+        $choice = $rawChoice.Trim().ToLower()
+        switch ($choice) {
+            { $_ -in @("1", "local") } { return "local" }
+            { $_ -in @("2", "aws", "ec2", "prod") } { return "aws" }
+            { $_ -in @("q", "quit", "exit") } {
+                Write-Host "[HUY] Da huy tien trinh build APK Release theo yeu cau." -ForegroundColor Yellow
+                exit 1
+            }
+            default {
+                Write-Host "[CANH BAO] Lua chon '$rawChoice' khong hop le. Vui long nhap 1 hoac 2 (hoac q de huy)." -ForegroundColor Yellow
+            }
+        }
+    }
 }
 
 $selectedApps = @(Resolve-SelectedApps $allApps $TargetApp)
-$apiUrl = Get-ProdApiUrl $envProdPath
 $selectedNamesText = ($selectedApps | ForEach-Object { $_.Name }) -join ", "
+
+$lanIp = Try-GetLocalLanIp $rootPath
+$localAppUrls = @{}
+$uniquePorts = @()
+foreach ($app in $selectedApps) {
+    $appPath = Join-Path $rootPath $app.Folder
+    $port = Get-AppPort $appPath
+    if ($null -ne $lanIp) {
+        $localAppUrls[$app.Key] = "http://${lanIp}:${port}"
+    }
+    if ($uniquePorts -notcontains $port) {
+        $uniquePorts += $port
+    }
+}
+
+$localPreviewText = if ($null -eq $lanIp) {
+    $portText = if ($uniquePorts.Count -eq 1) { $uniquePorts[0] } else { ($uniquePorts -join "/") }
+    "http://<IP_LAN>:$portText (chua xac dinh duoc IP LAN)"
+} elseif ($uniquePorts.Count -eq 1) {
+    "http://${lanIp}:$($uniquePorts[0])"
+} else {
+    ($selectedApps | ForEach-Object { "$($_.Key)=$($localAppUrls[$_.Key])" }) -join ", "
+}
+
+$awsConfig = Get-AwsApiUrl $envProdPath
+$awsApiUrl = $awsConfig.Url
+$awsSource = $awsConfig.Source
+
+$backendMode = Select-BackendTarget $ExtraArgs $BackendTarget $selectedNamesText $localPreviewText $awsApiUrl
+
+$appApiUrls = @{}
+$backendLabel = ""
+$apiUrlDisplay = ""
+
+if ($backendMode -eq "local") {
+    if ($null -eq $lanIp) {
+        Write-Host "[LOI NGHIEM TRONG] Khong xac dinh duoc dia chi IP LAN hop le cua may tinh." -ForegroundColor Red
+        Write-Host "Vui long kiem tra ket noi mang va chay thu: powershell -ExecutionPolicy Bypass -File update_ip.ps1" -ForegroundColor Yellow
+        exit 1
+    }
+    foreach ($app in $selectedApps) {
+        $appApiUrls[$app.Key] = $localAppUrls[$app.Key]
+    }
+    $backendLabel = "Backend Local ([IP_LAN]:[PORT])"
+    $apiUrlDisplay = "$localPreviewText (IP may tinh tu local.json / .env)"
+} elseif ($backendMode -eq "aws") {
+    foreach ($app in $selectedApps) {
+        $appApiUrls[$app.Key] = $awsApiUrl
+    }
+    $backendLabel = "Backend AWS EC2"
+    $apiUrlDisplay = "$awsApiUrl ($awsSource)"
+} else {
+    $backendLabel = "Custom (truyen qua ExtraArgs)"
+    $apiUrlDisplay = "Su dung co --dart-define=API_URL tu tham so ExtraArgs"
+}
 
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
@@ -132,7 +309,8 @@ Write-Host "====================================================================
 Write-Host "  * Ung dung : $selectedNamesText ($($selectedApps.Count)/$($allApps.Count) app)" -ForegroundColor Gray
 Write-Host "  * Che do   : Chay tuan tu tung ung dung nham tiet kiem RAM" -ForegroundColor Gray
 Write-Host "  * Co che   : Tu dong giam sat tien trinh va Retry toi da 1 lan neu build loi" -ForegroundColor Gray
-Write-Host "  * API_URL  : $apiUrl (doc tu .env.prod)" -ForegroundColor Gray
+Write-Host "  * Backend  : $backendLabel" -ForegroundColor Gray
+Write-Host "  * API_URL  : $apiUrlDisplay" -ForegroundColor Gray
 Write-Host "  * Xuat APK : $apkReleaseDir" -ForegroundColor Gray
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -171,11 +349,24 @@ function Format-FileSize([string]$filePath) {
     return "$mb MB"
 }
 
-# Chuan bi danh sach tham so cho flutter build apk
-$flutterArgs = @("build", "apk", "--dart-define=API_URL=$apiUrl")
+# Chuan bi danh sach tham so chung cho flutter build apk
+$extraTokens = @()
 if (-not [string]::IsNullOrWhiteSpace($ExtraArgs)) {
-    $extraTokens = $ExtraArgs -split '\s+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-    $flutterArgs += $extraTokens
+    $extraTokens = @($ExtraArgs -split '\s+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+}
+
+if ($DryRun) {
+    Write-Host "[DRY-RUN] Kiem tra cau hinh build APK Release (khong thuc thi flutter build):" -ForegroundColor Yellow
+    foreach ($app in $selectedApps) {
+        $dryArgs = if ($backendMode -eq "custom") {
+            @("build", "apk") + $extraTokens
+        } else {
+            @("build", "apk", "--dart-define=API_URL=$($appApiUrls[$app.Key])") + $extraTokens
+        }
+        Write-Host "  - $($app.Name) ($($app.Folder)): flutter $($dryArgs -join ' ')" -ForegroundColor Gray
+    }
+    Write-Host ""
+    exit 0
 }
 
 # 3. Tien hanh build tuan tu tung ung dung duoc chon
@@ -187,6 +378,11 @@ $currentIndex = 0
 foreach ($app in $selectedApps) {
     $currentIndex++
     $appPath = Join-Path $rootPath $app.Folder
+    $flutterArgs = if ($backendMode -eq "custom") {
+        @("build", "apk") + $extraTokens
+    } else {
+        @("build", "apk", "--dart-define=API_URL=$($appApiUrls[$app.Key])") + $extraTokens
+    }
     
     Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
     Write-Host "[$currentIndex/$totalCount] BAT DAU TIEN TRINH BUILD: $($app.Name) ($($app.Folder))" -ForegroundColor Cyan
@@ -347,6 +543,7 @@ foreach ($res in $results) {
 }
 
 Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "Backend da chon: $backendLabel | API_URL: $apiUrlDisplay" -ForegroundColor Cyan
 Write-Host "Tong thoi gian toan bo tien trinh: $(Format-Duration $totalWatch.Elapsed)" -ForegroundColor Cyan
 
 if ($builtResults.Count -gt 0) {
