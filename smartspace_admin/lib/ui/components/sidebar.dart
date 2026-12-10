@@ -147,13 +147,13 @@ class Sidebar extends ConsumerWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
+                              color: theme.colorScheme.error,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               chatUnreadCount > 99 ? '99+' : chatUnreadCount.toString(),
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onPrimary,
+                                color: theme.colorScheme.onError,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
