@@ -2,6 +2,7 @@ package com.vn.smart_space.configuration;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +30,7 @@ public class DataInitializer implements CommandLineRunner {
     private final ReportCategoryRepository reportCategoryRepository;
     private final AutoAssignConfigRepository autoAssignConfigRepository;
     private final PasswordEncoder passwordEncoder;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${PW_ADMIN_EMAIL:admin@gmail.com}")
     private String defaultAdminEmail;

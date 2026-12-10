@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Page;
@@ -61,7 +63,7 @@ public class ChatMessageService implements IChatMessageService {
     private final IConversationService conversationService;
     private final ICommunicationPermissionService communicationPermissionService;
 
-    private static final Map<String, IdempotentRecord> IDEMPOTENT_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, IdempotentRecord> IDEMPOTENT_CACHE = new ConcurrentHashMap<>();
 
     private record IdempotentRecord(ChatMessageResponse response, LocalDateTime expiresAt) {}
 
@@ -396,7 +398,7 @@ public class ChatMessageService implements IChatMessageService {
 
             NotificationRequest fcmRequest = new NotificationRequest(senderDisplayName, body, data);
             final String recipientId = recipient.getId();
-            java.util.concurrent.CompletableFuture.runAsync(() -> {
+            CompletableFuture.runAsync(() -> {
                 try {
                     fcmService.sendToUser(recipientId, fcmRequest);
                 } catch (Exception ex) {

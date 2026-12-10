@@ -7,6 +7,7 @@ import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
 import com.vn.smart_space.dto.request.report.ReportCompleteRequest;
 import com.vn.smart_space.dto.request.report.ReportCreateRequest;
+import com.vn.smart_space.dto.request.report.ReportReviewRequest;
 import com.vn.smart_space.dto.response.admin.AdminMapReportsResponse;
 import com.vn.smart_space.dto.response.admin.AdminSpatialAnalyticsResponse;
 import com.vn.smart_space.dto.response.admin.RecentReportResponse;
@@ -17,6 +18,7 @@ import com.vn.smart_space.dto.response.autoassign.AutoAssignRecommendationRespon
 import com.vn.smart_space.dto.response.report.MapReportsResponse;
 import com.vn.smart_space.dto.response.report.MyReportsSummaryResponse;
 import com.vn.smart_space.dto.response.report.ReportDetailResponse;
+import com.vn.smart_space.dto.response.report.ReportNearbyAlertResponse;
 import com.vn.smart_space.dto.response.report.ReportResponse;
 
 public interface IReportService {
@@ -122,15 +124,15 @@ public interface IReportService {
 
         ReportStatisticsResponse getStaffReportStatistics(String staffId);
 
-        ReportDetailResponse reviewReport(String reportId, com.vn.smart_space.dto.request.report.ReportReviewRequest request, String userId);
+        ReportDetailResponse reviewReport(String reportId, ReportReviewRequest request, String userId);
 
         List<RecentReportResponse> getUnsatisfactoryReports(String tab);
 
-        default com.vn.smart_space.dto.response.report.ReportNearbyAlertResponse checkNearbyReportsAndAlert(Double lat, Double lng, Double radius, String userId) {
+        default ReportNearbyAlertResponse checkNearbyReportsAndAlert(Double lat, Double lng, Double radius, String userId) {
                 return checkNearbyReportsAndAlert(lat, lng, radius, userId, true);
         }
 
-        com.vn.smart_space.dto.response.report.ReportNearbyAlertResponse checkNearbyReportsAndAlert(Double lat, Double lng, Double radius, String userId, Boolean notify);
+        ReportNearbyAlertResponse checkNearbyReportsAndAlert(Double lat, Double lng, Double radius, String userId, Boolean notify);
 
         ReportDetailResponse updateReport(String reportId, ReportCreateRequest request, String userId);
 

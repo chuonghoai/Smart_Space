@@ -16,6 +16,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -62,8 +64,8 @@ public class Conversation {
 
     private LocalDateTime lastMessageTime;
 
-    @jakarta.persistence.ManyToOne(fetch = FetchType.LAZY)
-    @jakarta.persistence.JoinColumn(name = "report_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "report_id")
     private Report report;
 
     @OneToMany(mappedBy = "conversation", fetch = FetchType.LAZY)

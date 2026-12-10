@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -152,7 +153,7 @@ class CallServiceTest {
                 "u-caller", "dev-caller", new InitiateCallRequest("u-receiver", null, null));
         assertEquals(ECallStatus.CONNECTING, initiated.getStatus());
         verify(messagingTemplate).convertAndSendToUser(eq("u-receiver"), eq("/queue/call"), argThat(map ->
-                map instanceof java.util.Map<?, ?> m && "CALL_INCOMING".equals(m.get("eventType"))));
+                map instanceof Map<?, ?> m && "CALL_INCOMING".equals(m.get("eventType"))));
 
         CallSession stored = CallSession.builder()
                 .id("call-123")
@@ -173,7 +174,7 @@ class CallServiceTest {
         CallSessionResponse accepted = callService.acceptCall("u-receiver", "dev-rx", "call-123");
         assertEquals(ECallStatus.ACCEPTED, accepted.getStatus());
         verify(messagingTemplate).convertAndSendToUser(eq("u-receiver"), eq("/queue/call"), argThat(map ->
-                map instanceof java.util.Map<?, ?> m && "CALL_HANDLED_ELSEWHERE".equals(m.get("eventType"))));
+                map instanceof Map<?, ?> m && "CALL_HANDLED_ELSEWHERE".equals(m.get("eventType"))));
 
         // Second device attempting to accept same CallSession must fail
         assertThrows(BadRequestException.class, () ->
@@ -208,7 +209,7 @@ class CallServiceTest {
         assertEquals(ECallStatus.FAILED, ringing.getStatus());
         assertEquals("PEER_DISCONNECTED", ringing.getEndReason());
         verify(messagingTemplate).convertAndSendToUser(eq("u-caller"), eq("/queue/call"), argThat(map ->
-                map instanceof java.util.Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
+                map instanceof Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
     }
 
     @Test
@@ -231,7 +232,7 @@ class CallServiceTest {
         assertEquals(ECallStatus.FAILED, stuckConnecting.getStatus());
         assertEquals("RECEIVER_UNREACHABLE", stuckConnecting.getEndReason());
         verify(messagingTemplate).convertAndSendToUser(eq("u-caller"), eq("/queue/call"), argThat(map ->
-                map instanceof java.util.Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
+                map instanceof Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
     }
 
     @Test
@@ -284,12 +285,12 @@ class CallServiceTest {
         CallSessionResponse cancelled = callService.cancelCall("u-caller", "call-ring");
         assertEquals(ECallStatus.CANCELLED, cancelled.getStatus());
         verify(messagingTemplate).convertAndSendToUser(eq("u-receiver"), eq("/queue/call"), argThat(map ->
-                map instanceof java.util.Map<?, ?> m && "CALL_CANCELLED".equals(m.get("eventType"))));
+                map instanceof Map<?, ?> m && "CALL_CANCELLED".equals(m.get("eventType"))));
 
         ringing.setStatus(ECallStatus.RINGING);
         CallSessionResponse rejected = callService.rejectCall("u-receiver", "call-ring", "BUSY");
         assertEquals(ECallStatus.REJECTED, rejected.getStatus());
         verify(messagingTemplate).convertAndSendToUser(eq("u-caller"), eq("/queue/call"), argThat(map ->
-                map instanceof java.util.Map<?, ?> m && "CALL_REJECTED".equals(m.get("eventType"))));
+                map instanceof Map<?, ?> m && "CALL_REJECTED".equals(m.get("eventType"))));
     }
 }

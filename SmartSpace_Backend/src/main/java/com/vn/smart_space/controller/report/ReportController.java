@@ -1,23 +1,24 @@
 package com.vn.smart_space.controller.report;
 
-import com.vn.smart_space.dto.request.report.ReportCompleteRequest;
-import com.vn.smart_space.dto.request.report.ReportCreateRequest;
-import com.vn.smart_space.dto.request.report.ReportReviewRequest;
-import org.springframework.web.bind.annotation.RequestBody;
+import java.util.List;
 
-import com.vn.smart_space.dto.ApiResponse;
-import com.vn.smart_space.dto.response.report.ReportDetailResponse;
-import com.vn.smart_space.dto.response.report.ReportResponse;
-import com.vn.smart_space.service.report.IReportService;
-import com.vn.smart_space.dto.response.report.ReportDensityResponse;
-import com.vn.smart_space.service.report.IReportDensityService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import com.vn.smart_space.dto.ApiResponse;
+import com.vn.smart_space.dto.request.report.ReportCompleteRequest;
+import com.vn.smart_space.dto.request.report.ReportCreateRequest;
+import com.vn.smart_space.dto.request.report.ReportReviewRequest;
+import com.vn.smart_space.dto.response.report.ReportDensityResponse;
+import com.vn.smart_space.dto.response.report.ReportDetailResponse;
+import com.vn.smart_space.dto.response.report.ReportNearbyAlertResponse;
+import com.vn.smart_space.dto.response.report.ReportResponse;
+import com.vn.smart_space.service.report.IReportDensityService;
+import com.vn.smart_space.service.report.IReportService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/reports")
@@ -66,14 +67,14 @@ public class ReportController {
         if (jwt != null && jwt.hasClaim("userId")) {
             userId = jwt.getClaim("userId").toString();
         }
-        com.vn.smart_space.dto.response.report.ReportNearbyAlertResponse response = 
+        ReportNearbyAlertResponse response = 
                 reportService.checkNearbyReportsAndAlert(lat, lng, radius, userId, notify);
         return ResponseEntity.ok(ApiResponse.success("system.success", response));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse> createReport(
-            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt jwt,
+            @AuthenticationPrincipal Jwt jwt,
             @RequestBody ReportCreateRequest request) {
         String userId = null;
         if (jwt != null && jwt.hasClaim("userId")) {

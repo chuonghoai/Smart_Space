@@ -16,6 +16,7 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,7 +33,7 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "users", uniqueConstraints = {
-        @jakarta.persistence.UniqueConstraint(columnNames = {"email", "role"})
+        @UniqueConstraint(columnNames = {"email", "role"})
 }, indexes = {
         @Index(name = "idx_users_role_created_at", columnList = "role, created_at")
 })

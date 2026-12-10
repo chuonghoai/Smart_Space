@@ -15,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,7 +38,7 @@ public class CreateReportTest {
     private static String loginAsClient(HttpClient client, ObjectMapper mapper) throws Exception {
         String email = envOrDefault("pw.client.email", "PW_CLIENT_EMAIL", "user@gmail.com");
         String password = envOrDefault("pw.client.password", "PW_CLIENT_PASSWORD", "Ad123456!");
-        String loginJson = mapper.writeValueAsString(java.util.Map.of(
+        String loginJson = mapper.writeValueAsString(Map.of(
                 "email", email,
                 "password", password,
                 "deviceId", "test-device-uuid",

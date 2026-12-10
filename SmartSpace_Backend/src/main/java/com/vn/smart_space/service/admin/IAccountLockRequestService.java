@@ -6,6 +6,7 @@ import com.vn.smart_space.dto.request.admin.CreateAccountLockRequest;
 import com.vn.smart_space.dto.request.admin.UnlockUserRequest;
 import com.vn.smart_space.dto.response.admin.AccountLockPendingCountResponse;
 import com.vn.smart_space.dto.response.admin.AccountLockRequestResponse;
+import com.vn.smart_space.model.User;
 
 /**
  * Khóa tài khoản người dùng qua biểu quyết của Hội đồng quản trị: một admin đề xuất (kèm lý do +
@@ -19,7 +20,7 @@ public interface IAccountLockRequestService {
      * Vì sao chưa thể đề xuất khóa [target]: not_active | already_pending | not_enough_admins; null = được phép.
      * Chỉ để hiển thị — {@link #create} vẫn tự kiểm tra lại dưới khóa dòng.
      */
-    String proposalBlockedReason(com.vn.smart_space.model.User target);
+    String proposalBlockedReason(User target);
 
     /** [status]: awaiting_mine | pending | resolved | all (mặc định all). */
     PageResponse<AccountLockRequestResponse> list(String status, int page, int size, String adminId);

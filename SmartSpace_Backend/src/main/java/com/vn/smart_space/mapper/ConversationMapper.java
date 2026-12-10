@@ -1,5 +1,6 @@
 package com.vn.smart_space.mapper;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import com.vn.smart_space.consts.EConversationType;
@@ -112,7 +113,7 @@ public final class ConversationMapper {
                 .orElse(0);
 
         // Get partner last read timestamp
-        java.time.LocalDateTime partnerLastReadAt = conversation.getParticipants().stream()
+        LocalDateTime partnerLastReadAt = conversation.getParticipants().stream()
                 .filter(p -> p.getUser() != null && !p.getUser().getId().equals(currentUserId))
                 .findFirst()
                 .map(ConversationParticipant::getLastReadAt)

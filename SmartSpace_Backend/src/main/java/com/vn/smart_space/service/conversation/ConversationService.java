@@ -2,10 +2,15 @@ package com.vn.smart_space.service.conversation;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -327,7 +332,7 @@ public class ConversationService implements IConversationService {
                 );
                 NotificationRequest fcmRequest = new NotificationRequest(title, message.getContent(), data);
                 final String targetUserId = targetUser.getId();
-                java.util.concurrent.CompletableFuture.runAsync(() -> {
+                CompletableFuture.runAsync(() -> {
                     try {
                         fcmService.sendToUser(targetUserId, fcmRequest);
                     } catch (Exception e) {
@@ -424,8 +429,8 @@ public class ConversationService implements IConversationService {
 
         List<ConversationDetailResponse> responses;
         if (isClient) {
-            java.util.Set<String> processedStaffIds = new java.util.HashSet<>();
-            List<ConversationDetailResponse> mergedList = new java.util.ArrayList<>();
+            Set<String> processedStaffIds = new HashSet<>();
+            List<ConversationDetailResponse> mergedList = new ArrayList<>();
 
             for (Conversation c : conversationPage.getContent()) {
                 User partner = c.getParticipants().stream()
@@ -539,14 +544,14 @@ public class ConversationService implements IConversationService {
         res.setUnreadCount(identUnread + anonUnread);
 
         // Get the latest read timestamp of the partner across contexts
-        java.time.LocalDateTime pReadIdent = identConv != null ? identConv.getParticipants().stream()
+        LocalDateTime pReadIdent = identConv != null ? identConv.getParticipants().stream()
                 .filter(p -> p.getUser() != null && !p.getUser().getId().equals(clientId))
                 .findFirst().map(ConversationParticipant::getLastReadAt).orElse(null) : null;
-        java.time.LocalDateTime pReadAnon = anonConv != null ? anonConv.getParticipants().stream()
+        LocalDateTime pReadAnon = anonConv != null ? anonConv.getParticipants().stream()
                 .filter(p -> p.getUser() != null && !p.getUser().getId().equals(clientId))
                 .findFirst().map(ConversationParticipant::getLastReadAt).orElse(null) : null;
-        java.time.LocalDateTime maxPartnerRead = java.util.stream.Stream.of(pReadIdent, pReadAnon)
-                .filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder()).orElse(res.getPartnerLastReadAt());
+        LocalDateTime maxPartnerRead = Stream.of(pReadIdent, pReadAnon)
+                .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(res.getPartnerLastReadAt());
         if (maxPartnerRead != null) {
             res.setPartnerLastReadAt(maxPartnerRead);
         }
@@ -613,7 +618,7 @@ public class ConversationService implements IConversationService {
             ConversationParticipant participant = participantOpt.get();
             int currentUnread = participant.getUnreadCount() != null ? participant.getUnreadCount() : 0;
             Conversation conversation = participant.getConversation();
-            java.time.LocalDateTime lastMsgTime = conversation != null ? conversation.getLastMessageTime() : null;
+            LocalDateTime lastMsgTime = conversation != null ? conversation.getLastMessageTime() : null;
             boolean hasNewerMessage = lastMsgTime != null &&
                     (participant.getLastReadAt() == null || participant.getLastReadAt().isBefore(lastMsgTime));
 
@@ -622,7 +627,7 @@ public class ConversationService implements IConversationService {
                 return;
             }
             participant.setUnreadCount(0);
-            participant.setLastReadAt(java.time.LocalDateTime.now());
+            participant.setLastReadAt(LocalDateTime.now());
             conversationParticipantRepository.save(participant);
 
             // Broadcast updated conversation to user's conversation list queue
@@ -852,7 +857,7 @@ public class ConversationService implements IConversationService {
 
         int safePage = Math.max(0, page - 1);
         int safeSize = Math.max(1, Math.min(size, 50));
-        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(safePage, safeSize);
+        Pageable pageable = PageRequest.of(safePage, safeSize);
 
         User currentUser = userRepository.findById(userId).orElse(null);
         User partner = conversation.getParticipants().stream()
@@ -861,7 +866,7 @@ public class ConversationService implements IConversationService {
                 .findFirst()
                 .orElse(null);
 
-        org.springframework.data.domain.Page<Report> reportPage;
+        Page<Report> reportPage;
         if (communicationPermissionService.isAdminClientConversation(conversation)) {
             User clientUser = (currentUser != null && currentUser.getRole() == ERole.client) ? currentUser : partner;
             boolean convAnon = Boolean.TRUE.equals(conversation.getIsAnonymous());

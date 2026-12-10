@@ -29,6 +29,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -106,7 +108,7 @@ public class AdminHomeService {
         List<AnalyticsStatHelper.DurationSample> durationSamples = new ArrayList<>();
         for (Object[] row : reportRepository.findCompletedDurationsSince(EReportStatus.processed, now.minusDays(90))) {
             EReportSeverity sev = row[0] instanceof EReportSeverity s ? s : null;
-            LocalDateTime assignedAt = AnalyticsStatHelper.toLocalDateTime(row[1] instanceof java.util.Date d ? d : null);
+            LocalDateTime assignedAt = AnalyticsStatHelper.toLocalDateTime(row[1] instanceof Date d ? d : null);
             LocalDateTime resolvedAt = row[2] instanceof LocalDateTime ldt ? ldt : null;
             if (sev != null && assignedAt != null && resolvedAt != null && !resolvedAt.isBefore(assignedAt)) {
                 durationSamples.add(new AnalyticsStatHelper.DurationSample(
@@ -261,7 +263,7 @@ public class AdminHomeService {
             if (raw.contains("|")) {
                 String[] parts = raw.split("\\|", -1);
                 String key = parts[0];
-                Object[] args = java.util.Arrays.copyOfRange(parts, 1, parts.length);
+                Object[] args = Arrays.copyOfRange(parts, 1, parts.length);
                 message = messageSource.getMessage(key, args, key, activeLocale);
             } else {
                 int lastSpaceIndex = raw.lastIndexOf(' ');

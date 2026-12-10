@@ -30,6 +30,9 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import com.vn.smart_space.consts.EAccountLockEvidenceType;
 import com.vn.smart_space.consts.EAccountLockRequestStatus;
@@ -582,15 +585,15 @@ class AccountLockRequestServiceImplTest {
         @Test
         @DisplayName("list(awaiting_mine) → truy vấn hàng chờ của chính admin, hạn gần nhất lên trước")
         void listAwaitingMine_usesAwaitingQuery() {
-            ArgumentCaptor<org.springframework.data.domain.Pageable> pageable =
-                    ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+            ArgumentCaptor<Pageable> pageable =
+                    ArgumentCaptor.forClass(Pageable.class);
             when(requestRepository.findAwaitingVote(eq(EAccountLockRequestStatus.pending), eq(VOTER_B),
                     any(LocalDateTime.class), pageable.capture()))
-                    .thenReturn(org.springframework.data.domain.Page.empty());
+                    .thenReturn(Page.empty());
 
             service.list("awaiting_mine", 1, 10, VOTER_B);
 
-            assertEquals(org.springframework.data.domain.Sort.Direction.ASC,
+            assertEquals(Sort.Direction.ASC,
                     pageable.getValue().getSort().getOrderFor("expiresAt").getDirection());
             verify(requestRepository, never()).findByStatusIn(anyCollection(), any());
         }

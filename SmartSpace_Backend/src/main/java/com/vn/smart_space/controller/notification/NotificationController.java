@@ -6,20 +6,21 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vn.smart_space.dto.ApiResponse;
+import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.response.notification.NotificationCountResponse;
 import com.vn.smart_space.dto.response.notification.NotificationResponse;
-import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.service.notification.IFCMService;
 import com.vn.smart_space.service.notification.INotificationService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import lombok.RequiredArgsConstructor;
 
@@ -78,7 +79,7 @@ public class NotificationController {
     }
 
     @PutMapping("/{id}/read")
-    public ResponseEntity<ApiResponse> markAsRead(@org.springframework.web.bind.annotation.PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<ApiResponse> markAsRead(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getClaim("userId").toString();
         notificationService.markAsRead(userId, id);
         return ResponseEntity.ok(ApiResponse.success("system.success", null));
