@@ -76,7 +76,7 @@ public class RbacAndSecurityIntegrationTest {
             assertEquals(403, post("/notifications/test", clientToken).statusCode());
             assertEquals(403, get("/admin/sos", clientToken).statusCode());
             assertEquals(403, get("/admin/auto-assign/config", clientToken).statusCode());
-            assertEquals(403, get("/admin/accounts", clientToken).statusCode());
+            assertEquals(403, get("/admin/admins", clientToken).statusCode());
             assertEquals(403, get("/admin/lock-requests", clientToken).statusCode());
             assertEquals(403, get("/admin/staffs", clientToken).statusCode());
 

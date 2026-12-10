@@ -95,10 +95,14 @@ test.describe('Flutter Staff Web Automation (Playwright)', () => {
       .poll(() => getSemanticText(page), { timeout: 20_000 })
       .toContain('Công việc của tôi');
 
-    await page.getByText('Xem tất cả').first().click();
+    // Nút mở toàn bộ công việc ở mục "Cần bạn xử lý" là TextButton mang nhãn "Tất cả" (khác nút "Xem tất cả →" của mục Tin tức)
+    await page.getByRole('button', { name: 'Tất cả', exact: true }).first().click();
     await expect
-      .poll(() => getSemanticText(page), { timeout: 15_000 })
-      .toContain('Tất cả');
+      .poll(async () => {
+        const text = await getSemanticText(page);
+        return text.includes('Quay lại') && text.includes('Quá hạn') && text.includes('Tất cả');
+      }, { timeout: 15_000 })
+      .toBe(true);
 
     expect(pageErrors, `Lỗi runtime trên browser: ${pageErrors.join('; ')}`).toEqual([]);
   });
