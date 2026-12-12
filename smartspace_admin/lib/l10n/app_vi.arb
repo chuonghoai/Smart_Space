@@ -1606,5 +1606,308 @@
   "reportAssignCategorySuccess": "Đã gán danh mục và chạy lại phân công thông minh",
   "reportAssignCategoryAutoAssigned": "Đã gán danh mục và tự động phân công nhân viên xử lý",
   "reportAssignCategoryFailed": "Gán danh mục thất bại",
-  "reportAssignCategoryEmpty": "Chưa có danh mục phản ánh đang hoạt động"
+  "reportAssignCategoryEmpty": "Chưa có danh mục phản ánh đang hoạt động",
+  "sosFullScreenPermTitle": "Cấp quyền hiển thị cảnh báo SOS toàn màn hình",
+  "sosFullScreenPermMessage": "Cho phép thông báo khẩn cấp toàn màn hình để tín hiệu SOS mới từ người dân bật lên ngay cả khi ứng dụng chạy nền hoặc màn hình đang khóa.",
+  "sosFullScreenPermAction": "Mở cài đặt",
+  "sosUnassignedLabel": "Chưa tiếp nhận",
+  "sosAcceptedByShort": "{name} tiếp nhận",
+  "@sosAcceptedByShort": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosVerificationReal": "SOS thật đã xử lý",
+  "sosVerificationFalseAlarm": "SOS báo nhầm",
+  "sosVerificationPending": "Chưa xác minh",
+  "sosVerifySupplementTitle": "Bổ sung xác minh SOS ({name})",
+  "@sosVerifySupplementTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosVerifyPromptSubtitle": "Chọn 1 phân loại bắt buộc bên dưới để hệ thống ghi nhận kết quả xác minh cho tín hiệu SOS này.",
+  "sosVerifyOptionReal": "SOS đã được xử lý",
+  "sosVerifyOptionRealDesc": "Xác nhận đây là tình huống SOS thật và đã được hỗ trợ xử lý.",
+  "sosVerifyOptionFalse": "SOS báo nhầm",
+  "sosVerifyOptionFalseDesc": "Tín hiệu bấm nhầm hoặc báo giả; được thống kê vào danh sách theo dõi báo nhầm.",
+  "sosVerifyNoteHint": "Nhập mô tả kết quả xử lý hoặc lý do xác minh...",
+  "sosVerifySubmitButton": "Lưu xác minh",
+  "sosVerifySupplementButton": "Bổ sung xác minh",
+  "sosVerifiedToast": "Đã lưu dữ liệu xác minh SOS",
+  "sosHomeActiveBannerTitle": "Có {count} tín hiệu SOS đang hoạt động",
+  "@sosHomeActiveBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosHomeActiveBannerSubtitle": "Nhấn để mở màn hình Tín hiệu SOS và theo dõi xử lý trực tiếp",
+  "sosHomeActiveBannerMore": "+{count} tín hiệu SOS đang mở khác",
+  "@sosHomeActiveBannerMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosHomeUnverifiedBannerTitle": "Có {count} SOS chưa bổ sung xác minh",
+  "@sosHomeUnverifiedBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosHomeUnverifiedBannerSubtitle": "Nhấn để bổ sung phân loại SOS thật hoặc SOS báo nhầm",
+  "sosSidebarRepeatOffenderTooltip": "{count} người dùng tái phạm báo nhầm SOS sau cảnh cáo",
+  "@sosSidebarRepeatOffenderTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosIncomingAlertHeader": "CẢNH BÁO TÍN HIỆU SOS KHẨN CẤP",
+  "sosIncomingAlertSubtitle": "{name} vừa gửi một tín hiệu SOS mới",
+  "@sosIncomingAlertSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosIncomingCoordinatesLabel": "Tọa độ người gửi",
+  "sosIncomingBackHome": "Quay lại trang chủ",
+  "sosIncomingViewDetail": "Xem chi tiết SOS",
+  "sosMapScreenTitle": "Bản đồ vị trí SOS",
+  "sosMapScreenTitleWithUser": "Bản đồ SOS · {name}",
+  "@sosMapScreenTitleWithUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosMapRefreshAdminLocation": "Cập nhật vị trí của tôi",
+  "sosMapLegendUser": "Người gửi SOS",
+  "sosMapLegendAdmin": "Vị trí Admin",
+  "sosMapUserCoordsLabel": "Người gửi",
+  "sosMapAdminCoordsLabel": "Admin",
+  "sosMapFetchingAdminLocation": "Đang lấy vị trí...",
+  "sosMapAdminLocationUnavailable": "Chưa lấy được vị trí",
+  "sosMapDistanceLabel": "Khoảng cách ước tính: {distance}",
+  "@sosMapDistanceLabel": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "sosMapNavigateGoogleMaps": "Chỉ đường bằng Google Maps",
+  "sosTabStatistics": "Thống kê",
+  "sosHistoryFilterAll": "Tất cả đã kết thúc",
+  "sosHistoryFilterUnverified": "Chưa xác minh",
+  "sosHistoryFilterUnverifiedCount": "Chưa xác minh ({count})",
+  "@sosHistoryFilterUnverifiedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosEmptyUnverified": "Tất cả bản ghi SOS đã kết thúc đều đã được xác minh.",
+  "sosLockedByOtherAdminTitle": "Đã có Admin khác tiếp nhận",
+  "sosLockedByOtherAdminDesc": "{name} đang phụ trách tín hiệu SOS này. Chỉ Admin tiếp nhận mới có thể kết thúc.",
+  "@sosLockedByOtherAdminDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosClientReasonNowSafe": "Người dùng xác nhận đã an toàn",
+  "sosClientReasonFalseAlarm": "Người dùng báo bấm nhầm / báo giả",
+  "sosClientReasonOther": "Lý do khác",
+  "sosClientCloseSectionTitle": "Lý do người dùng tự đóng SOS",
+  "sosVerifyNeededCardTitle": "Cần Admin bổ sung xác minh",
+  "sosVerifyNeededCardDesc": "Tín hiệu SOS này đã đóng nhưng chưa có kết quả xác minh từ Admin. Vui lòng bổ sung phân loại SOS thật hoặc báo nhầm.",
+  "sosVerificationSectionTitle": "Kết quả xác minh của Admin",
+  "sosVerifiedByLine": "Xác minh bởi {name} · {time}",
+  "@sosVerifiedByLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sosStatsTimeframe1W": "1 tuần",
+  "sosStatsTimeframe1M": "1 tháng",
+  "sosStatsTimeframe6M": "6 tháng",
+  "sosStatsTimeframe1Y": "1 năm",
+  "sosStatsTimeframeCustom": "Tùy chọn ngày",
+  "sosStatsLoadFailed": "Không tải được dữ liệu thống kê SOS.",
+  "sosStatsTotalCreated": "Tổng tín hiệu SOS",
+  "sosStatsRealCount": "SOS thật",
+  "sosStatsFalseCount": "SOS báo nhầm",
+  "sosStatsUnverifiedCount": "Chưa xác minh",
+  "sosStatsMapTitle": "Bản đồ mật độ tín hiệu SOS",
+  "sosStatsMapSubtitle": "{count} tọa độ SOS trong khoảng thời gian đã chọn",
+  "@sosStatsMapSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosStatsDensityLow": "Thấp",
+  "sosStatsDensityHigh": "Dày đặc",
+  "sosStatsAdminWorkloadTitle": "Số tín hiệu SOS từng Admin đã xử lý",
+  "sosStatsAdminWorkloadSubtitle": "Thống kê khối lượng tiếp nhận và xác minh theo quản trị viên",
+  "sosStatsAdminWorkloadBreakdown": "{realCount} SOS thật · {falseCount} báo nhầm",
+  "@sosStatsAdminWorkloadBreakdown": {
+    "placeholders": {
+      "realCount": {
+        "type": "int"
+      },
+      "falseCount": {
+        "type": "int"
+      }
+    }
+  },
+  "sosStatsNoDataInRange": "Chưa có dữ liệu SOS trong khoảng thời gian này.",
+  "sosStatsRepeatOffendersTitle": "Tái phạm báo nhầm sau khi đã cảnh cáo",
+  "sosStatsRepeatOffendersSubtitle": "Người dùng đã nhận email cảnh cáo nhưng vẫn cố tình gửi SOS báo nhầm",
+  "sosStatsNoRepeatOffenders": "Không có người dùng tái phạm báo nhầm sau cảnh cáo.",
+  "sosStatsFalseOffendersTitle": "Người dùng thường xuyên gửi SOS báo nhầm",
+  "sosStatsFalseOffendersSubtitle": "Nhấn vào từng người dùng để xem chi tiết, gửi email cảnh cáo hoặc xử lý",
+  "sosStatsNoFalseOffenders": "Không có người dùng báo nhầm SOS trong khoảng thời gian này.",
+  "sosStatsRealUsersTitle": "Người dùng thường xuyên gửi SOS thật",
+  "sosStatsRealUsersSubtitle": "Người dân có nhiều tín hiệu SOS được xác minh là thật nhất",
+  "sosStatsNoRealUsers": "Chưa có thống kê người dùng gửi SOS thật trong khoảng thời gian này.",
+  "sosStatsLastSosAt": "Gần nhất: {time}",
+  "@sosStatsLastSosAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sosStatsRealCountShort": "{count} SOS thật",
+  "@sosStatsRealCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderLockedTag": "Đã khóa",
+  "sosOffenderActiveTag": "Hoạt động",
+  "sosOffenderRepeatTag": "Tái phạm",
+  "sosOffenderWarnedTag": "Đã cảnh cáo ({count})",
+  "@sosOffenderWarnedTag": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderRepeatDetailLine": "{repeatCount} lần báo nhầm sau {warningCount} lần cảnh cáo",
+  "@sosOffenderRepeatDetailLine": {
+    "placeholders": {
+      "repeatCount": {
+        "type": "int"
+      },
+      "warningCount": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderFalseCountLabel": "{count} lần SOS báo nhầm đã xác minh",
+  "@sosOffenderFalseCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderFalseCountShort": "{count} báo nhầm",
+  "@sosOffenderFalseCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderLoadFailed": "Không tải được chi tiết người dùng vi phạm.",
+  "sosOffenderMetricFalseAlarms": "Lần báo nhầm",
+  "sosOffenderMetricWarnings": "Lần cảnh cáo",
+  "sosOffenderMetricPostWarning": "Tái phạm sau cảnh cáo",
+  "sosWarnSectionTitle": "Gửi email cảnh cáo",
+  "sosWarnSectionSubtitle": "Gửi thông báo cảnh cáo qua email tới người dùng về hành vi gửi SOS báo nhầm nhiều lần.",
+  "sosWarnNoteLabel": "Nội dung ghi chú cảnh cáo (không bắt buộc)",
+  "sosWarnNoteHint": "Nhập chi tiết cụ thể muốn đính kèm trong email cảnh cáo...",
+  "sosWarnSendButton": "Gửi email cảnh cáo",
+  "sosWarnConfirmTitle": "Xác nhận gửi email cảnh cáo?",
+  "sosWarnConfirmMessage": "Hệ thống sẽ gửi email cảnh cáo chính thức tới {name} ({email}).",
+  "@sosWarnConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sosWarnSentSuccess": "Đã gửi email cảnh cáo tới người dùng",
+  "sosWarnHistoryTitle": "Lịch sử cảnh cáo ({count})",
+  "@sosWarnHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosWarnHistoryEmpty": "Chưa có lần cảnh cáo nào được gửi tới người dùng này.",
+  "sosOffenderFalseAlertsTitle": "Các tín hiệu SOS báo nhầm đã xác minh ({count})",
+  "@sosOffenderFalseAlertsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosDirectLockSectionTitle": "Khóa tài khoản trực tiếp (không cần nghị quyết Hội đồng quản trị)",
+  "sosDirectLockSectionDesc": "Người dùng đã nhận cảnh cáo nhưng vẫn cố tình báo nhầm SOS. Admin có quyền khóa tài khoản ngay lập tức mà không cần quy trình biểu quyết của Hội đồng quản trị.",
+  "sosDirectLockButton": "Khóa tài khoản ngay",
+  "sosDirectLockDialogTitle": "Khóa trực tiếp tài khoản {name}?",
+  "@sosDirectLockDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosDirectLockDialogMessage": "Thao tác này sẽ bỏ qua quy trình nghị quyết Hội đồng quản trị, thu hồi phiên đăng nhập ngay lập tức và gửi email thông báo khóa tài khoản.",
+  "sosDirectLockReasonLabel": "Lý do khóa tài khoản",
+  "sosDirectLockReasonHint": "Mô tả chi tiết hành vi tái phạm báo nhầm SOS sau cảnh cáo...",
+  "sosDirectLockReasonHelper": "Tối thiểu {minLength} ký tự",
+  "@sosDirectLockReasonHelper": {
+    "placeholders": {
+      "minLength": {
+        "type": "int"
+      }
+    }
+  },
+  "sosDirectLockConfirmButton": "Xác nhận khóa ngay",
+  "sosDirectLockSuccess": "Đã khóa trực tiếp tài khoản người dùng"
 }

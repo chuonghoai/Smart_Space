@@ -728,5 +728,74 @@
     "placeholders": {
       "meters": {}
     }
+  },
+  "sosSendNow": "Gửi SOS ngay",
+  "sosLocationRequiredToSend": "Vui lòng bật vị trí thiết bị để gửi tín hiệu SOS.",
+  "sosTurnOnLocation": "Bật vị trí",
+  "sosStatusWaiting": "Đang chờ tiếp nhận",
+  "sosStatusHandling": "Đang được hỗ trợ",
+  "sosStatusResolved": "Đã đóng",
+  "sosAssignedAdminLabel": "Quản trị viên phụ trách",
+  "sosWaitingForAdminShort": "Đã gửi tín hiệu — đang chờ quản trị viên tiếp nhận",
+  "sosCompletedByAdminTitle": "Tín hiệu SOS đã hoàn tất",
+  "sosCompletedByAdminSubtitle": "{name} đã hoàn tất và đóng tín hiệu SOS của bạn.",
+  "@sosCompletedByAdminSubtitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sosAdminNoteLabel": "Ghi chú từ quản trị viên",
+  "sosAdminNoNote": "Không có ghi chú thêm từ quản trị viên.",
+  "sosCloseAndReturnHome": "Đã hiểu",
+  "sosCloseReasonTitle": "Kết thúc tín hiệu SOS",
+  "sosCloseReasonSubtitle": "Vui lòng chọn lý do kết thúc tín hiệu SOS.",
+  "sosCloseReasonSafe": "Client đã an toàn",
+  "sosCloseReasonFalseAlarm": "Client báo động nhầm",
+  "sosCloseReasonOther": "Lý do khác",
+  "sosCloseReasonNoteLabel": "Mô tả thêm (không bắt buộc)",
+  "sosCloseReasonOtherHint": "Nhập lý do cụ thể...",
+  "sosCloseReasonOtherRequired": "Vui lòng nhập lý do trước khi kết thúc SOS.",
+  "sosConfirmEndAction": "Kết thúc SOS",
+  "sosClosedSuccessToast": "Đã kết thúc tín hiệu SOS.",
+  "sosHistory": "Lịch sử SOS",
+  "sosHistoryTabActive": "SOS đang hoạt động",
+  "sosHistoryTabClosed": "Lịch sử đã đóng",
+  "sosHistoryEmptyActive": "Hiện không có tín hiệu SOS nào đang hoạt động.",
+  "sosHistoryEmptyClosed": "Chưa có lịch sử SOS nào đã đóng.",
+  "sosHistoryLoadFailed": "Không tải được lịch sử SOS.",
+  "sosHistoryAwaitingAdmin": "Chờ quản trị viên tiếp nhận",
+  "sosDetailTitle": "Chi tiết SOS",
+  "sosTimelineTitle": "Tiến trình xử lý",
+  "sosTimelineCreated": "Đã gửi tín hiệu SOS",
+  "sosTimelineAcknowledged": "{name} đã tiếp nhận",
+  "@sosTimelineAcknowledged": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sosTimelineResolvedByAdmin": "{name} đã hoàn tất",
+  "@sosTimelineResolvedByAdmin": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sosTimelineResolvedByClient": "Bạn đã kết thúc",
+  "sosClientReasonLabel": "Lý do kết thúc của bạn",
+  "sosVerificationLabel": "Kết quả xác minh",
+  "sosVerificationPending": "Đang chờ quản trị viên xác minh",
+  "sosVerificationReal": "Đã xác minh SOS thật",
+  "sosVerificationFalse": "Đã xác minh báo động nhầm",
+  "sosTrackTitle": "Lịch sử vị trí",
+  "sosEndedAt": "Kết thúc lúc {time}",
+  "@sosEndedAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "sosNotifiedContactsCount": "Đã thông báo {count} liên hệ khẩn cấp",
+  "@sosNotifiedContactsCount": {
+    "placeholders": {
+      "count": {}
+    }
   }
 }

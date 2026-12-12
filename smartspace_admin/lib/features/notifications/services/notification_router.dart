@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 import 'package:smartspace_admin/routes/router_path.dart';
 import 'package:smartspace_admin/features/notifications/models/notification_action.dart';
 import 'package:mobile_shared/core/toast/toast_service.dart';
@@ -55,10 +56,32 @@ class NotificationRouter {
         GoRouter.of(ctx).push(path);
         break;
       case 'SOS_ALERT':
-        final sosId = (action.payload['sosId'] ?? action.payload['id']) as String?;
-        GoRouter.of(ctx).push(
-          sosId != null && sosId.isNotEmpty ? RouterPath.sosDetailWithId(sosId) : RouterPath.sosCenter,
-        );
+        final sosId = (action.payload['sosId'] ?? action.payload['id'])?.toString();
+        final event = action.payload['event']?.toString().toUpperCase() ?? '';
+        final userTapped = action.payload['_userTapped'] == true;
+        if (sosId != null && sosId.isNotEmpty) {
+          if (event == 'STARTED') {
+            final alert = SosIncomingAlertPayload.tryParseActionData({
+              'type': 'SOS_ALERT',
+              'payload': action.payload,
+            });
+            if (alert != null && adminSosAlertService.claimAlertSurface(sosId)) {
+              adminSosAlertService.setEmergencyLockscreenFlags(true);
+              GoRouter.of(ctx).push(
+                RouterPath.sosIncomingWithId(sosId),
+                extra: alert,
+              );
+              break;
+            }
+            if (!userTapped) {
+              // Đã mở màn cảnh báo cho tín hiệu SOS này rồi — bỏ qua sự kiện trùng (WS + FCM)
+              break;
+            }
+          }
+          GoRouter.of(ctx).push(RouterPath.sosDetailWithId(sosId));
+        } else {
+          GoRouter.of(ctx).push(RouterPath.sosCenter);
+        }
         break;
       // Add other feature cases here, e.g. INVOICE_DETAIL, CHAT_MESSAGE
       default:

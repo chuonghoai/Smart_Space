@@ -29,7 +29,9 @@ import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.response.notification.NotificationEvent;
 import com.vn.smart_space.dto.response.sos.SosAlertResponse;
 import com.vn.smart_space.dto.response.sos.SosRealtimeEvent;
+import com.vn.smart_space.dto.response.sos.SosUserResponse;
 import com.vn.smart_space.model.User;
+import com.vn.smart_space.service.mail.IMailService;
 import com.vn.smart_space.service.notification.IFCMService;
 import com.vn.smart_space.service.notification.INotificationService;
 
@@ -44,6 +46,8 @@ class SosNotifierTest {
     INotificationService notificationService;
     @Mock
     SimpMessagingTemplate messagingTemplate;
+    @Mock
+    IMailService mailService;
 
     SosNotifier notifier;
 
@@ -56,6 +60,7 @@ class SosNotifierTest {
                 notificationService,
                 messagingTemplate,
                 new ObjectMapper(),
+                mailService,
                 directExecutor);
     }
 
@@ -65,7 +70,13 @@ class SosNotifierTest {
         User sender = user("sender-1", "Nguyen Van A", "vi");
         User admin = user("admin-1", "Admin", "vi");
         User contact = user("contact-1", "Guardian", "en");
-        SosAlertResponse sos = SosAlertResponse.builder().id("sos-1").status("ACTIVE").build();
+        SosAlertResponse sos = SosAlertResponse.builder()
+                .id("sos-1")
+                .status("ACTIVE")
+                .latitude(10.77)
+                .longitude(106.70)
+                .user(SosUserResponse.builder().id("sender-1").fullName("Nguyen Van A").build())
+                .build();
 
         notifier.notifyStarted(sos, sender, List.of(admin), List.of(contact));
 
@@ -88,7 +99,11 @@ class SosNotifierTest {
         ArgumentCaptor<NotificationRequest> fcmCaptor = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(fcmService).sendToUser(eq("admin-1"), fcmCaptor.capture());
         assertEquals(SosNotifier.TYPE, fcmCaptor.getValue().data().get("type"));
+        assertTrue(fcmCaptor.getValue().highPriority());
+        assertTrue(fcmCaptor.getValue().androidDataOnly());
         assertTrue(fcmCaptor.getValue().data().get("payload").contains("sos-1"));
+        assertTrue(fcmCaptor.getValue().data().get("payload").contains("10.77"));
+        assertTrue(fcmCaptor.getValue().data().get("payload").contains("Nguyen Van A"));
         verify(fcmService).sendToUser(eq("contact-1"), any(NotificationRequest.class));
 
         ArgumentCaptor<SosRealtimeEvent> wsCaptor = ArgumentCaptor.forClass(SosRealtimeEvent.class);

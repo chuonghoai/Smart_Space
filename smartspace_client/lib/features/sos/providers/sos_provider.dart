@@ -9,8 +9,12 @@ import 'package:smartspace_client/features/sos/services/sos_location_tracker.dar
 import 'package:smartspace_client/features/sos/services/sos_service.dart';
 
 class SosState {
-  /// SOS của chính người dùng; giữ lại bản đã kết thúc để màn hình hiện trạng thái cuối.
+  /// SOS đang hoạt động của chính người dùng.
   final SosAlertModel? sos;
+
+  /// SOS vừa được Quản trị viên hoàn tất/đóng (R4) — chờ Home hiển thị hộp thoại thông báo + ghi chú.
+  final SosAlertModel? adminCompletedSos;
+
   final bool isLoaded;
   final bool isStarting;
   final bool isEnding;
@@ -18,6 +22,7 @@ class SosState {
 
   const SosState({
     this.sos,
+    this.adminCompletedSos,
     this.isLoaded = false,
     this.isStarting = false,
     this.isEnding = false,
@@ -29,6 +34,8 @@ class SosState {
   SosState copyWith({
     SosAlertModel? sos,
     bool clearSos = false,
+    SosAlertModel? adminCompletedSos,
+    bool clearAdminCompleted = false,
     bool? isLoaded,
     bool? isStarting,
     bool? isEnding,
@@ -36,6 +43,7 @@ class SosState {
   }) {
     return SosState(
       sos: clearSos ? null : (sos ?? this.sos),
+      adminCompletedSos: clearAdminCompleted ? null : (adminCompletedSos ?? this.adminCompletedSos),
       isLoaded: isLoaded ?? this.isLoaded,
       isStarting: isStarting ?? this.isStarting,
       isEnding: isEnding ?? this.isEnding,
@@ -44,18 +52,26 @@ class SosState {
   }
 }
 
-/// SOS của người dùng hiện tại: gửi tín hiệu, theo dõi vị trí 15 giây, kết thúc khi an toàn.
+/// SOS của người dùng hiện tại: gửi tín hiệu, theo dõi vị trí 15 giây, cập nhật realtime & kết thúc.
 class SosNotifier extends StateNotifier<SosState> {
   final SosService _service;
   final SosLocationTracker _tracker;
   late final StreamSubscription<SosRealtimeEvent> _events;
+  String? _lastHandledCompletedId;
 
   SosNotifier(this._service, this._tracker, SosWsService ws) : super(const SosState()) {
     _events = ws.events.listen(_onRealtime);
   }
 
-  /// Khôi phục SOS đang mở khi mở lại app.
+  static bool _isClosedByAdmin(SosAlertModel sos) {
+    if (sos.isOpen) return false;
+    if (sos.resolution == ESosResolution.safeByUser) return false;
+    return true;
+  }
+
+  /// Khôi phục SOS đang mở khi mở lại app hoặc đồng bộ lại sau khi reconnect.
   Future<void> loadActive() async {
+    final previousOpen = state.hasOpen ? state.sos : null;
     final res = await _service.getActive();
     if (!mounted) return;
     if (!res.success) {
@@ -63,12 +79,31 @@ class SosNotifier extends StateNotifier<SosState> {
       return;
     }
     final active = res.data;
-    if (active != null) {
+    if (active != null && active.isOpen) {
       state = state.copyWith(sos: active, isLoaded: true);
-    } else {
-      if (state.hasOpen) _tracker.stop();
-      state = state.copyWith(clearSos: state.hasOpen, isLoaded: true);
+      return;
     }
+
+    // Không còn SOS mở -> nếu trước đó đang mở thì tải chi tiết để nhận ghi chú hoàn tất của Admin (R4)
+    if (previousOpen != null) {
+      _tracker.stop();
+      final detailRes = await _service.getById(previousOpen.id);
+      if (!mounted) return;
+      final closed = detailRes.success ? detailRes.data : null;
+      if (closed != null && _isClosedByAdmin(closed) && _lastHandledCompletedId != closed.id) {
+        _lastHandledCompletedId = closed.id;
+        state = state.copyWith(
+          clearSos: true,
+          adminCompletedSos: closed,
+          isLoaded: true,
+        );
+        return;
+      }
+      state = state.copyWith(clearSos: true, isLoaded: true);
+      return;
+    }
+
+    state = state.copyWith(clearSos: state.sos != null, isLoaded: true);
   }
 
   Future<ApiResponse<SosAlertModel>> start({
@@ -80,7 +115,13 @@ class SosNotifier extends StateNotifier<SosState> {
     final res = await _service.start(latitude: latitude, longitude: longitude, accuracy: accuracy);
     if (!mounted) return res;
     state = res.success && res.data != null
-        ? state.copyWith(sos: res.data, isStarting: false, isLoaded: true, lastSentAt: DateTime.now())
+        ? state.copyWith(
+            sos: res.data,
+            clearAdminCompleted: true,
+            isStarting: false,
+            isLoaded: true,
+            lastSentAt: DateTime.now(),
+          )
         : state.copyWith(isStarting: false);
     return res;
   }
@@ -95,21 +136,38 @@ class SosNotifier extends StateNotifier<SosState> {
     );
   }
 
-  Future<ApiResponse<SosAlertModel>> markSafe() async {
+  /// Client chủ động kết thúc SOS kèm lý do (R5).
+  Future<ApiResponse<SosAlertModel>> markSafe({
+    required ESosClientCloseReason reasonType,
+    String? reasonNote,
+  }) async {
     final current = state.sos;
     if (current == null) {
       return ApiResponse(success: false, message: '');
     }
     state = state.copyWith(isEnding: true);
-    final res = await _service.markSafe(current.id);
+    final res = await _service.markSafe(
+      current.id,
+      reasonType: reasonType,
+      reasonNote: reasonNote,
+    );
     if (!mounted) return res;
     if (res.success && res.data != null) {
       _tracker.stop();
-      state = state.copyWith(sos: res.data, isEnding: false);
+      _lastHandledCompletedId = res.data!.id;
+      state = state.copyWith(clearSos: true, isEnding: false);
     } else {
       state = state.copyWith(isEnding: false);
     }
     return res;
+  }
+
+  /// Tiêu thụ sự kiện hoàn tất từ Admin sau khi đã hiển thị hộp thoại thông báo trên Home (R4).
+  SosAlertModel? consumeAdminCompletion() {
+    final completed = state.adminCompletedSos;
+    if (completed == null) return null;
+    state = state.copyWith(clearAdminCompleted: true);
+    return completed;
   }
 
   /// Bỏ SOS đã kết thúc khỏi state sau khi người dùng rời màn hình.
@@ -122,16 +180,26 @@ class SosNotifier extends StateNotifier<SosState> {
   /// Đồng bộ SOS của chính mình khi mở từ deep-link / thông báo lúc cold start.
   void syncOwn(SosAlertModel sos) {
     final current = state.sos;
+    if (!sos.isOpen) {
+      _tracker.stop();
+      if (_isClosedByAdmin(sos) && _lastHandledCompletedId != sos.id) {
+        _lastHandledCompletedId = sos.id;
+        state = state.copyWith(clearSos: true, adminCompletedSos: sos, isLoaded: true);
+      } else {
+        state = state.copyWith(clearSos: true, isLoaded: true);
+      }
+      return;
+    }
     state = state.copyWith(
       sos: current != null && current.id == sos.id ? current.mergeRealtime(sos) : sos,
       isLoaded: true,
     );
-    if (!sos.isOpen) _tracker.stop();
   }
 
   /// Dừng theo dõi vị trí và xoá state khi đăng xuất để không rò sang phiên mới.
   void resetOnLogout() {
     _tracker.stop();
+    _lastHandledCompletedId = null;
     state = const SosState();
   }
 
@@ -150,21 +218,39 @@ class SosNotifier extends StateNotifier<SosState> {
     if (!mounted) return;
     if (res.success && res.data != null) {
       _apply(res.data!);
-      state = state.copyWith(lastSentAt: DateTime.now());
+      if (state.hasOpen) {
+        state = state.copyWith(lastSentAt: DateTime.now());
+      }
     } else {
-      // Có thể admin đã kết thúc SOS: đồng bộ lại trạng thái
+      // Có thể admin đã kết thúc SOS: đồng bộ lại trạng thái + tải chi tiết để lấy ghi chú
       await loadActive();
     }
   }
 
   void _onRealtime(SosRealtimeEvent event) {
-    if (event.sos.id == state.sos?.id) _apply(event.sos);
+    if (event.sos.id == state.sos?.id) {
+      _apply(event.sos);
+    }
   }
 
   void _apply(SosAlertModel update) {
     final current = state.sos;
-    state = state.copyWith(sos: current != null ? current.mergeRealtime(update) : update);
-    if (!update.isOpen) _tracker.stop();
+    final merged = current != null ? current.mergeRealtime(update) : update;
+    if (!merged.isOpen) {
+      _tracker.stop();
+      if (_isClosedByAdmin(merged) && _lastHandledCompletedId != merged.id) {
+        _lastHandledCompletedId = merged.id;
+        state = state.copyWith(
+          clearSos: true,
+          adminCompletedSos: merged,
+          isEnding: false,
+        );
+      } else {
+        state = state.copyWith(clearSos: true, isEnding: false);
+      }
+      return;
+    }
+    state = state.copyWith(sos: merged);
   }
 
   @override

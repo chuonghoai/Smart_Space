@@ -1713,4 +1713,151 @@ class AppLocalizationsVi extends AppLocalizations {
   String sosAccuracy(Object meters) {
     return 'Sai số khoảng $meters m';
   }
+
+  @override
+  String get sosSendNow => 'Gửi SOS ngay';
+
+  @override
+  String get sosLocationRequiredToSend =>
+      'Vui lòng bật vị trí thiết bị để gửi tín hiệu SOS.';
+
+  @override
+  String get sosTurnOnLocation => 'Bật vị trí';
+
+  @override
+  String get sosStatusWaiting => 'Đang chờ tiếp nhận';
+
+  @override
+  String get sosStatusHandling => 'Đang được hỗ trợ';
+
+  @override
+  String get sosStatusResolved => 'Đã đóng';
+
+  @override
+  String get sosAssignedAdminLabel => 'Quản trị viên phụ trách';
+
+  @override
+  String get sosWaitingForAdminShort =>
+      'Đã gửi tín hiệu — đang chờ quản trị viên tiếp nhận';
+
+  @override
+  String get sosCompletedByAdminTitle => 'Tín hiệu SOS đã hoàn tất';
+
+  @override
+  String sosCompletedByAdminSubtitle(Object name) {
+    return '$name đã hoàn tất và đóng tín hiệu SOS của bạn.';
+  }
+
+  @override
+  String get sosAdminNoteLabel => 'Ghi chú từ quản trị viên';
+
+  @override
+  String get sosAdminNoNote => 'Không có ghi chú thêm từ quản trị viên.';
+
+  @override
+  String get sosCloseAndReturnHome => 'Đã hiểu';
+
+  @override
+  String get sosCloseReasonTitle => 'Kết thúc tín hiệu SOS';
+
+  @override
+  String get sosCloseReasonSubtitle =>
+      'Vui lòng chọn lý do kết thúc tín hiệu SOS.';
+
+  @override
+  String get sosCloseReasonSafe => 'Client đã an toàn';
+
+  @override
+  String get sosCloseReasonFalseAlarm => 'Client báo động nhầm';
+
+  @override
+  String get sosCloseReasonOther => 'Lý do khác';
+
+  @override
+  String get sosCloseReasonNoteLabel => 'Mô tả thêm (không bắt buộc)';
+
+  @override
+  String get sosCloseReasonOtherHint => 'Nhập lý do cụ thể...';
+
+  @override
+  String get sosCloseReasonOtherRequired =>
+      'Vui lòng nhập lý do trước khi kết thúc SOS.';
+
+  @override
+  String get sosConfirmEndAction => 'Kết thúc SOS';
+
+  @override
+  String get sosClosedSuccessToast => 'Đã kết thúc tín hiệu SOS.';
+
+  @override
+  String get sosHistory => 'Lịch sử SOS';
+
+  @override
+  String get sosHistoryTabActive => 'SOS đang hoạt động';
+
+  @override
+  String get sosHistoryTabClosed => 'Lịch sử đã đóng';
+
+  @override
+  String get sosHistoryEmptyActive =>
+      'Hiện không có tín hiệu SOS nào đang hoạt động.';
+
+  @override
+  String get sosHistoryEmptyClosed => 'Chưa có lịch sử SOS nào đã đóng.';
+
+  @override
+  String get sosHistoryLoadFailed => 'Không tải được lịch sử SOS.';
+
+  @override
+  String get sosHistoryAwaitingAdmin => 'Chờ quản trị viên tiếp nhận';
+
+  @override
+  String get sosDetailTitle => 'Chi tiết SOS';
+
+  @override
+  String get sosTimelineTitle => 'Tiến trình xử lý';
+
+  @override
+  String get sosTimelineCreated => 'Đã gửi tín hiệu SOS';
+
+  @override
+  String sosTimelineAcknowledged(Object name) {
+    return '$name đã tiếp nhận';
+  }
+
+  @override
+  String sosTimelineResolvedByAdmin(Object name) {
+    return '$name đã hoàn tất';
+  }
+
+  @override
+  String get sosTimelineResolvedByClient => 'Bạn đã kết thúc';
+
+  @override
+  String get sosClientReasonLabel => 'Lý do kết thúc của bạn';
+
+  @override
+  String get sosVerificationLabel => 'Kết quả xác minh';
+
+  @override
+  String get sosVerificationPending => 'Đang chờ quản trị viên xác minh';
+
+  @override
+  String get sosVerificationReal => 'Đã xác minh SOS thật';
+
+  @override
+  String get sosVerificationFalse => 'Đã xác minh báo động nhầm';
+
+  @override
+  String get sosTrackTitle => 'Lịch sử vị trí';
+
+  @override
+  String sosEndedAt(Object time) {
+    return 'Kết thúc lúc $time';
+  }
+
+  @override
+  String sosNotifiedContactsCount(Object count) {
+    return 'Đã thông báo $count liên hệ khẩn cấp';
+  }
 }

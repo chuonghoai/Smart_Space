@@ -27,14 +27,20 @@ import org.springframework.security.access.AccessDeniedException;
 import com.vn.smart_space.consts.EEmergencyContactConsent;
 import com.vn.smart_space.consts.EEmergencyContactStatus;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.ESosClientCloseReason;
 import com.vn.smart_space.consts.ESosResolution;
 import com.vn.smart_space.consts.ESosStatus;
+import com.vn.smart_space.consts.ESosVerificationStatus;
 import com.vn.smart_space.consts.EUserStatus;
+import com.vn.smart_space.dto.PageResponse;
+import com.vn.smart_space.dto.request.sos.CloseSosRequest;
 import com.vn.smart_space.dto.request.sos.ResolveSosRequest;
 import com.vn.smart_space.dto.request.sos.SosLocationRequest;
 import com.vn.smart_space.dto.request.sos.StartSosRequest;
 import com.vn.smart_space.dto.response.sos.SosAlertResponse;
+import com.vn.smart_space.dto.response.sos.SosCountsResponse;
 import com.vn.smart_space.exception.BadRequestException;
+import com.vn.smart_space.exception.ConflictException;
 import com.vn.smart_space.model.EmergencyContact;
 import com.vn.smart_space.model.SosAlert;
 import com.vn.smart_space.model.SosLocationPoint;
@@ -43,6 +49,8 @@ import com.vn.smart_space.repository.EmergencyContactRepository;
 import com.vn.smart_space.repository.SosAlertRepository;
 import com.vn.smart_space.repository.SosLocationPointRepository;
 import com.vn.smart_space.repository.UserRepository;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class SosServiceImplTest {
@@ -149,18 +157,128 @@ class SosServiceImplTest {
         when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(open));
         when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(open));
 
-        assertThrows(AccessDeniedException.class, () -> service.markSafe("stranger", "sos-1"));
+        assertThrows(AccessDeniedException.class, () -> service.markSafe("stranger", "sos-1", null));
         assertTrue(open.getStatus().isOpen());
     }
 
     @Test
-    void acknowledgeTwiceIsRejected() {
-        SosAlert taken = sos("sos-1", user("owner", ERole.client, EUserStatus.active), ESosStatus.ACKNOWLEDGED,
-                LocalDateTime.now());
+    void markSafeSavesClientReasonAndRemainsUnverified() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        User admin = user("admin-1", ERole.admin, EUserStatus.active);
+        SosAlert open = sos("sos-1", owner, ESosStatus.ACTIVE, LocalDateTime.now());
+        when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(open));
+        when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(open));
+        when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));
+        when(contactRepository.findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED))
+                .thenReturn(List.of());
+
+        SosAlertResponse res = service.markSafe("owner", "sos-1",
+                CloseSosRequest.builder().reasonType("FALSE_ALARM").reasonNote("  Pressed by mistake ").build());
+
+        assertEquals("RESOLVED", res.getStatus());
+        assertEquals(ESosResolution.SAFE_BY_USER.name(), res.getResolution());
+        assertEquals(ESosClientCloseReason.FALSE_ALARM.name(), res.getClientCloseReason());
+        assertEquals("Pressed by mistake", res.getClientCloseNote());
+        assertEquals(ESosVerificationStatus.UNVERIFIED.name(), res.getVerificationStatus());
+    }
+
+    @Test
+    void acknowledgeTwiceThrowsConflictWithAcceptingAdminName() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        User adminA = user("admin-a", ERole.admin, EUserStatus.active);
+        adminA.setFullName("Admin Alpha");
+        SosAlert taken = sos("sos-1", owner, ESosStatus.ACKNOWLEDGED, LocalDateTime.now());
+        taken.setAcknowledgedBy(adminA);
         when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(taken));
         when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(taken));
 
-        assertThrows(BadRequestException.class, () -> service.acknowledge("admin", "sos-1"));
+        ConflictException ex = assertThrows(ConflictException.class, () -> service.acknowledge("admin-b", "sos-1"));
+        assertEquals("sos.already_acknowledged", ex.getMessage());
+        assertEquals("Admin Alpha", ex.getArgs()[0]);
+    }
+
+    @Test
+    void resolveByDifferentAdminWhenAlreadyAcknowledgedThrowsConflict() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        User adminA = user("admin-a", ERole.admin, EUserStatus.active);
+        adminA.setFullName("Admin Alpha");
+        SosAlert taken = sos("sos-1", owner, ESosStatus.ACKNOWLEDGED, LocalDateTime.now());
+        taken.setAcknowledgedBy(adminA);
+        when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(taken));
+        when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(taken));
+
+        ConflictException ex = assertThrows(ConflictException.class,
+                () -> service.resolve("admin-b", "sos-1", ResolveSosRequest.builder().falseAlarm(false).build()));
+        assertEquals("sos.resolve.assigned_to_other", ex.getMessage());
+        assertEquals("Admin Alpha", ex.getArgs()[0]);
+    }
+
+    @Test
+    void verifyClientClosedUnverifiedSosSetsVerdictAndBroadcastsVerified() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        User admin = user("admin-1", ERole.admin, EUserStatus.active);
+        SosAlert closed = sos("sos-1", owner, ESosStatus.RESOLVED, LocalDateTime.now());
+        closed.setResolution(ESosResolution.SAFE_BY_USER);
+        closed.setClientCloseReason(ESosClientCloseReason.FALSE_ALARM);
+        closed.setClientCloseNote("Pocket dial");
+        closed.setVerificationStatus(ESosVerificationStatus.UNVERIFIED);
+
+        when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(closed));
+        when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(closed));
+        when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
+        when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));
+        when(contactRepository.findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED))
+                .thenReturn(List.of());
+
+        SosAlertResponse res = service.verify("admin-1", "sos-1",
+                ResolveSosRequest.builder().falseAlarm(true).note("Confirmed false alarm").build());
+
+        assertEquals(ESosVerificationStatus.FALSE_ALARM.name(), res.getVerificationStatus());
+        assertEquals("admin-1", res.getVerifiedBy().getId());
+        assertEquals("Confirmed false alarm", res.getVerificationNote());
+        assertEquals("Pocket dial", res.getClientCloseNote());
+        verify(rateLimitService).recordCooldown("owner", ESosResolution.FALSE_ALARM);
+        verify(notifier).notifyVerified(any(), anyCollection());
+    }
+
+    @Test
+    void verifyAlreadyVerifiedSosIsRejected() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        SosAlert verified = sos("sos-1", owner, ESosStatus.RESOLVED, LocalDateTime.now());
+        verified.setVerificationStatus(ESosVerificationStatus.REAL_SOS);
+        when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(verified));
+        when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(verified));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> service.verify("admin-1", "sos-1", ResolveSosRequest.builder().falseAlarm(false).build()));
+        assertEquals("sos.already_verified", ex.getMessage());
+    }
+
+    @Test
+    void getMyHistoryReturnsPaginatedClientAlerts() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        SosAlert closed = sos("sos-1", owner, ESosStatus.RESOLVED, LocalDateTime.now());
+        when(sosRepository.findByUserIdAndStatusIn(eq("owner"), eq(List.of(ESosStatus.RESOLVED)), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(closed)));
+
+        PageResponse<SosAlertResponse> page = service.getMyHistory("owner", "resolved", 1, 20);
+        assertEquals(1, page.getTotalElements());
+        assertEquals("sos-1", page.getContent().get(0).getId());
+    }
+
+    @Test
+    void countsReturnsOpenUnverifiedAndRepeatOffenderCounts() {
+        when(sosRepository.countByStatusIn(anyCollection())).thenReturn(2L);
+        when(sosRepository.countUnverifiedByStatus(ESosStatus.RESOLVED, ESosVerificationStatus.UNVERIFIED))
+                .thenReturn(3L);
+        when(sosRepository.countActiveRepeatOffenders(ESosVerificationStatus.FALSE_ALARM, EUserStatus.active))
+                .thenReturn(4L);
+
+        SosCountsResponse counts = service.counts();
+        assertEquals(2L, counts.getCount());
+        assertEquals(2L, counts.getOpenCount());
+        assertEquals(3L, counts.getUnverifiedCount());
+        assertEquals(4L, counts.getRepeatOffenderCount());
     }
 
     @Test
@@ -168,12 +286,15 @@ class SosServiceImplTest {
         User owner = user("owner", ERole.client, EUserStatus.active);
         SosAlert open = sos("sos-1", owner, ESosStatus.ACTIVE, LocalDateTime.now());
         when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(open));
+        when(pointRepository.findTop200BySosAlertIdOrderByRecordedAtDesc("sos-1")).thenReturn(List.of());
         when(contactRepository.existsByOwnerIdAndLinkedUserIdAndStatus("owner", "guardian",
                 EEmergencyContactStatus.ACCEPTED)).thenReturn(true);
         when(contactRepository.existsByOwnerIdAndLinkedUserIdAndStatus("owner", "stranger",
                 EEmergencyContactStatus.ACCEPTED)).thenReturn(false);
 
-        assertEquals("sos-1", service.getForViewer("owner", "sos-1").getId());
+        SosAlertResponse ownerView = service.getForViewer("owner", "sos-1");
+        assertEquals("sos-1", ownerView.getId());
+        assertEquals(List.of(), ownerView.getTrack());
         assertEquals("sos-1", service.getForViewer("guardian", "sos-1").getId());
         assertThrows(AccessDeniedException.class, () -> service.getForViewer("stranger", "sos-1"));
     }
@@ -183,6 +304,7 @@ class SosServiceImplTest {
         User owner = user("owner", ERole.client, EUserStatus.active);
         User admin = user("admin", ERole.admin, EUserStatus.active);
         SosAlert open = sos("sos-1", owner, ESosStatus.ACKNOWLEDGED, LocalDateTime.now());
+        open.setAcknowledgedBy(admin);
 
         when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(open));
         when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(open));
@@ -196,7 +318,10 @@ class SosServiceImplTest {
 
         assertEquals("RESOLVED", response.getStatus());
         assertEquals(ESosResolution.FALSE_ALARM.name(), response.getResolution());
+        assertEquals(ESosVerificationStatus.FALSE_ALARM.name(), response.getVerificationStatus());
+        assertEquals("admin", response.getVerifiedBy().getId());
         assertEquals("Accidental trigger", response.getResolutionNote());
+        assertEquals("Accidental trigger", response.getVerificationNote());
         verify(userRepository, times(1)).findByRole(ERole.admin);
         verify(contactRepository, times(1)).findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED);
         verify(rateLimitService).recordCooldown("owner", ESosResolution.FALSE_ALARM);

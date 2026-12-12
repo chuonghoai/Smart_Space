@@ -2,8 +2,10 @@ package com.vn.smart_space.model;
 
 import java.time.LocalDateTime;
 
+import com.vn.smart_space.consts.ESosClientCloseReason;
 import com.vn.smart_space.consts.ESosResolution;
 import com.vn.smart_space.consts.ESosStatus;
+import com.vn.smart_space.consts.ESosVerificationStatus;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,7 +34,10 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "sos_alerts", indexes = {
         @Index(name = "idx_sos_user_status", columnList = "user_id, status"),
-        @Index(name = "idx_sos_status_created", columnList = "status, created_at")
+        @Index(name = "idx_sos_status_created", columnList = "status, created_at"),
+        @Index(name = "idx_sos_verification_created", columnList = "verification_status, created_at"),
+        @Index(name = "idx_sos_user_verification_created", columnList = "user_id, verification_status, created_at"),
+        @Index(name = "idx_sos_verified_by_created", columnList = "verified_by, created_at")
 })
 public class SosAlert extends AbstractEntity {
 
@@ -48,6 +53,28 @@ public class SosAlert extends AbstractEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "resolution", columnDefinition = "VARCHAR(30)")
     ESosResolution resolution;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "client_close_reason", columnDefinition = "VARCHAR(30)")
+    ESosClientCloseReason clientCloseReason;
+
+    @Column(name = "client_close_note", length = 500)
+    String clientCloseNote;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @Column(name = "verification_status", columnDefinition = "VARCHAR(20)")
+    ESosVerificationStatus verificationStatus = ESosVerificationStatus.UNVERIFIED;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verified_by")
+    User verifiedBy;
+
+    @Column(name = "verified_at")
+    LocalDateTime verifiedAt;
+
+    @Column(name = "verification_note", length = 500)
+    String verificationNote;
 
     @Column(name = "latitude", nullable = false)
     Double latitude;

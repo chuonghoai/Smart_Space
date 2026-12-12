@@ -32,8 +32,27 @@ class RouterPath {
         },
       ).toString();
   static String get sosCenter => RouteName.sosCenter.path;
+  static String sosCenterWith({String? tab, bool unverifiedOnly = false}) {
+    final params = <String, String>{
+      if (tab != null && tab.isNotEmpty) 'tab': tab,
+      if (unverifiedOnly) 'unverified': 'true',
+    };
+    if (params.isEmpty) return sosCenter;
+    return Uri(path: sosCenter, queryParameters: params).toString();
+  }
+
+  static String get sosIncoming => RouteName.sosIncoming.path;
+  static String sosIncomingWithId(String id) =>
+      RouteName.sosIncoming.path.replaceAll(':id', id);
+  static String get sosOffenderDetail => RouteName.sosOffenderDetail.path;
+  static String sosOffenderDetailWithId(String userId) =>
+      RouteName.sosOffenderDetail.path.replaceAll(':userId', userId);
   static String get sosDetail => RouteName.sosDetail.path;
-  static String sosDetailWithId(String id) => RouteName.sosDetail.path.replaceAll(':id', id);
+  static String sosDetailWithId(String id) =>
+      RouteName.sosDetail.path.replaceAll(':id', id);
+  static String get sosMap => RouteName.sosMap.path;
+  static String sosMapWithId(String id) =>
+      RouteName.sosMap.path.replaceAll(':id', id);
   static String get reportDashboard => RouteName.reportDashboard.path;
   static String get reportList => RouteName.reportList.path;
   static String get spaceMap => RouteName.spaceMap.path;

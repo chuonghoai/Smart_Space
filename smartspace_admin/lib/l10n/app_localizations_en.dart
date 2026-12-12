@@ -3542,4 +3542,426 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reportAssignCategoryEmpty =>
       'No active report categories available';
+
+  @override
+  String get sosFullScreenPermTitle => 'Allow full-screen SOS alerts';
+
+  @override
+  String get sosFullScreenPermMessage =>
+      'Enable full-screen emergency notifications so new SOS signals from citizens immediately surface even when the app is in the background or screen is locked.';
+
+  @override
+  String get sosFullScreenPermAction => 'Open settings';
+
+  @override
+  String get sosUnassignedLabel => 'Unassigned';
+
+  @override
+  String sosAcceptedByShort(String name) {
+    return 'Handled by $name';
+  }
+
+  @override
+  String get sosVerificationReal => 'Verified real SOS';
+
+  @override
+  String get sosVerificationFalseAlarm => 'False alarm';
+
+  @override
+  String get sosVerificationPending => 'Unverified';
+
+  @override
+  String sosVerifySupplementTitle(String name) {
+    return 'Supplement SOS verification ($name)';
+  }
+
+  @override
+  String get sosVerifyPromptSubtitle =>
+      'Select one classification below to record the verified outcome for this SOS signal.';
+
+  @override
+  String get sosVerifyOptionReal => 'SOS has been handled';
+
+  @override
+  String get sosVerifyOptionRealDesc =>
+      'Confirmed real emergency SOS that received support.';
+
+  @override
+  String get sosVerifyOptionFalse => 'False alarm SOS';
+
+  @override
+  String get sosVerifyOptionFalseDesc =>
+      'Accidental or false SOS report; counts toward false-alarm monitoring.';
+
+  @override
+  String get sosVerifyNoteHint =>
+      'Add verification details or outcome notes...';
+
+  @override
+  String get sosVerifySubmitButton => 'Save verification';
+
+  @override
+  String get sosVerifySupplementButton => 'Supplement verification';
+
+  @override
+  String get sosVerifiedToast => 'SOS verification saved';
+
+  @override
+  String sosHomeActiveBannerTitle(int count) {
+    return '$count active SOS signals';
+  }
+
+  @override
+  String get sosHomeActiveBannerSubtitle =>
+      'Tap to open the SOS Signals center and monitor live response';
+
+  @override
+  String sosHomeActiveBannerMore(int count) {
+    return '+$count more active SOS signals';
+  }
+
+  @override
+  String sosHomeUnverifiedBannerTitle(int count) {
+    return '$count SOS records awaiting verification';
+  }
+
+  @override
+  String get sosHomeUnverifiedBannerSubtitle =>
+      'Tap to classify closed SOS signals as real SOS or false alarm';
+
+  @override
+  String sosSidebarRepeatOffenderTooltip(int count) {
+    return '$count repeat false-alarm offenders after warning';
+  }
+
+  @override
+  String get sosIncomingAlertHeader => 'NEW EMERGENCY SOS SIGNAL';
+
+  @override
+  String sosIncomingAlertSubtitle(String name) {
+    return '$name just sent an urgent SOS signal';
+  }
+
+  @override
+  String get sosIncomingCoordinatesLabel => 'Sender coordinates';
+
+  @override
+  String get sosIncomingBackHome => 'Back to Home';
+
+  @override
+  String get sosIncomingViewDetail => 'View SOS detail';
+
+  @override
+  String get sosMapScreenTitle => 'SOS Location Map';
+
+  @override
+  String sosMapScreenTitleWithUser(String name) {
+    return 'SOS Map · $name';
+  }
+
+  @override
+  String get sosMapRefreshAdminLocation => 'Refresh my location';
+
+  @override
+  String get sosMapLegendUser => 'Citizen SOS';
+
+  @override
+  String get sosMapLegendAdmin => 'Your location';
+
+  @override
+  String get sosMapUserCoordsLabel => 'Citizen';
+
+  @override
+  String get sosMapAdminCoordsLabel => 'Admin';
+
+  @override
+  String get sosMapFetchingAdminLocation => 'Fetching location...';
+
+  @override
+  String get sosMapAdminLocationUnavailable => 'Location unavailable';
+
+  @override
+  String sosMapDistanceLabel(String distance) {
+    return 'Estimated distance: $distance';
+  }
+
+  @override
+  String get sosMapNavigateGoogleMaps => 'Navigate with Google Maps';
+
+  @override
+  String get sosTabStatistics => 'Statistics';
+
+  @override
+  String get sosHistoryFilterAll => 'All closed';
+
+  @override
+  String get sosHistoryFilterUnverified => 'Needs verification';
+
+  @override
+  String sosHistoryFilterUnverifiedCount(int count) {
+    return 'Needs verification ($count)';
+  }
+
+  @override
+  String get sosEmptyUnverified => 'All closed SOS records have been verified.';
+
+  @override
+  String get sosLockedByOtherAdminTitle => 'Already accepted by another Admin';
+
+  @override
+  String sosLockedByOtherAdminDesc(String name) {
+    return '$name is currently handling this SOS. Only the assigned Admin can close it.';
+  }
+
+  @override
+  String get sosClientReasonNowSafe => 'Citizen confirmed they are safe';
+
+  @override
+  String get sosClientReasonFalseAlarm =>
+      'Citizen reported accidental / false alarm';
+
+  @override
+  String get sosClientReasonOther => 'Other reason';
+
+  @override
+  String get sosClientCloseSectionTitle => 'Citizen self-close reason';
+
+  @override
+  String get sosVerifyNeededCardTitle => 'Admin verification required';
+
+  @override
+  String get sosVerifyNeededCardDesc =>
+      'This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).';
+
+  @override
+  String get sosVerificationSectionTitle => 'Admin verification';
+
+  @override
+  String sosVerifiedByLine(String name, String time) {
+    return 'Verified by $name · $time';
+  }
+
+  @override
+  String get sosStatsTimeframe1W => '1 week';
+
+  @override
+  String get sosStatsTimeframe1M => '1 month';
+
+  @override
+  String get sosStatsTimeframe6M => '6 months';
+
+  @override
+  String get sosStatsTimeframe1Y => '1 year';
+
+  @override
+  String get sosStatsTimeframeCustom => 'Custom range';
+
+  @override
+  String get sosStatsLoadFailed => 'Could not load SOS statistics.';
+
+  @override
+  String get sosStatsTotalCreated => 'Total SOS';
+
+  @override
+  String get sosStatsRealCount => 'Real SOS';
+
+  @override
+  String get sosStatsFalseCount => 'False alarms';
+
+  @override
+  String get sosStatsUnverifiedCount => 'Unverified';
+
+  @override
+  String get sosStatsMapTitle => 'SOS Density Map';
+
+  @override
+  String sosStatsMapSubtitle(int count) {
+    return '$count signal coordinates in selected timeframe';
+  }
+
+  @override
+  String get sosStatsDensityLow => 'Low';
+
+  @override
+  String get sosStatsDensityHigh => 'High';
+
+  @override
+  String get sosStatsAdminWorkloadTitle => 'Admin SOS workload';
+
+  @override
+  String get sosStatsAdminWorkloadSubtitle =>
+      'Number of SOS signals handled by each Admin';
+
+  @override
+  String sosStatsAdminWorkloadBreakdown(int realCount, int falseCount) {
+    return '$realCount real · $falseCount false alarm';
+  }
+
+  @override
+  String get sosStatsNoDataInRange => 'No SOS data in this timeframe.';
+
+  @override
+  String get sosStatsRepeatOffendersTitle =>
+      'Repeat false-alarm violators (post-warning)';
+
+  @override
+  String get sosStatsRepeatOffendersSubtitle =>
+      'Users who received an email warning yet intentionally sent false SOS again';
+
+  @override
+  String get sosStatsNoRepeatOffenders =>
+      'No repeat false-alarm violators after warning.';
+
+  @override
+  String get sosStatsFalseOffendersTitle => 'Frequent false-alarm users';
+
+  @override
+  String get sosStatsFalseOffendersSubtitle =>
+      'Tap a user to review history, send warning email, or take action';
+
+  @override
+  String get sosStatsNoFalseOffenders =>
+      'No false-alarm offenders in this timeframe.';
+
+  @override
+  String get sosStatsRealUsersTitle => 'Frequent verified-real SOS users';
+
+  @override
+  String get sosStatsRealUsersSubtitle =>
+      'Citizens who most frequently needed verified real SOS assistance';
+
+  @override
+  String get sosStatsNoRealUsers =>
+      'No verified real SOS users in this timeframe.';
+
+  @override
+  String sosStatsLastSosAt(String time) {
+    return 'Last SOS: $time';
+  }
+
+  @override
+  String sosStatsRealCountShort(int count) {
+    return '$count real';
+  }
+
+  @override
+  String get sosOffenderLockedTag => 'Locked';
+
+  @override
+  String get sosOffenderActiveTag => 'Active';
+
+  @override
+  String get sosOffenderRepeatTag => 'Repeat';
+
+  @override
+  String sosOffenderWarnedTag(int count) {
+    return 'Warned ($count)';
+  }
+
+  @override
+  String sosOffenderRepeatDetailLine(int repeatCount, int warningCount) {
+    return '$repeatCount false alarms after $warningCount warning(s)';
+  }
+
+  @override
+  String sosOffenderFalseCountLabel(int count) {
+    return '$count verified false alarms';
+  }
+
+  @override
+  String sosOffenderFalseCountShort(int count) {
+    return '$count false';
+  }
+
+  @override
+  String get sosOffenderLoadFailed => 'Could not load offender details.';
+
+  @override
+  String get sosOffenderMetricFalseAlarms => 'False alarms';
+
+  @override
+  String get sosOffenderMetricWarnings => 'Warnings sent';
+
+  @override
+  String get sosOffenderMetricPostWarning => 'Post-warning violations';
+
+  @override
+  String get sosWarnSectionTitle => 'Send warning email';
+
+  @override
+  String get sosWarnSectionSubtitle =>
+      'Notify this user by email about repeated false SOS signals and potential account suspension.';
+
+  @override
+  String get sosWarnNoteLabel => 'Warning note (optional)';
+
+  @override
+  String get sosWarnNoteHint =>
+      'Add specific details to include in the warning email...';
+
+  @override
+  String get sosWarnSendButton => 'Send email warning';
+
+  @override
+  String get sosWarnConfirmTitle => 'Send false-alarm warning email?';
+
+  @override
+  String sosWarnConfirmMessage(String name, String email) {
+    return 'An official warning email will be sent to $name ($email).';
+  }
+
+  @override
+  String get sosWarnSentSuccess => 'Warning email sent to user';
+
+  @override
+  String sosWarnHistoryTitle(int count) {
+    return 'Warning history ($count)';
+  }
+
+  @override
+  String get sosWarnHistoryEmpty =>
+      'No warnings have been sent to this user yet.';
+
+  @override
+  String sosOffenderFalseAlertsTitle(int count) {
+    return 'Verified false-alarm SOS signals ($count)';
+  }
+
+  @override
+  String get sosDirectLockSectionTitle =>
+      'Direct account lock (no Board resolution required)';
+
+  @override
+  String get sosDirectLockSectionDesc =>
+      'This user intentionally sent false SOS again after being warned. You can lock their account immediately without waiting for Board of Directors approval.';
+
+  @override
+  String get sosDirectLockButton => 'Lock account immediately';
+
+  @override
+  String sosDirectLockDialogTitle(String name) {
+    return 'Lock $name\'s account immediately?';
+  }
+
+  @override
+  String get sosDirectLockDialogMessage =>
+      'This action bypasses the Board resolution process, immediately revokes the user\'s access, and sends a lock notice email.';
+
+  @override
+  String get sosDirectLockReasonLabel => 'Reason for locking account';
+
+  @override
+  String get sosDirectLockReasonHint =>
+      'Describe the repeated false SOS violations after warning...';
+
+  @override
+  String sosDirectLockReasonHelper(int minLength) {
+    return 'At least $minLength characters required';
+  }
+
+  @override
+  String get sosDirectLockConfirmButton => 'Confirm direct lock';
+
+  @override
+  String get sosDirectLockSuccess => 'User account locked directly';
 }

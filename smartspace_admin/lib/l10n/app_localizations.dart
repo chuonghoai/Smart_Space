@@ -6470,6 +6470,702 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No active report categories available'**
   String get reportAssignCategoryEmpty;
+
+  /// No description provided for @sosFullScreenPermTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow full-screen SOS alerts'**
+  String get sosFullScreenPermTitle;
+
+  /// No description provided for @sosFullScreenPermMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable full-screen emergency notifications so new SOS signals from citizens immediately surface even when the app is in the background or screen is locked.'**
+  String get sosFullScreenPermMessage;
+
+  /// No description provided for @sosFullScreenPermAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get sosFullScreenPermAction;
+
+  /// No description provided for @sosUnassignedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get sosUnassignedLabel;
+
+  /// No description provided for @sosAcceptedByShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Handled by {name}'**
+  String sosAcceptedByShort(String name);
+
+  /// No description provided for @sosVerificationReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified real SOS'**
+  String get sosVerificationReal;
+
+  /// No description provided for @sosVerificationFalseAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'False alarm'**
+  String get sosVerificationFalseAlarm;
+
+  /// No description provided for @sosVerificationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get sosVerificationPending;
+
+  /// No description provided for @sosVerifySupplementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplement SOS verification ({name})'**
+  String sosVerifySupplementTitle(String name);
+
+  /// No description provided for @sosVerifyPromptSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one classification below to record the verified outcome for this SOS signal.'**
+  String get sosVerifyPromptSubtitle;
+
+  /// No description provided for @sosVerifyOptionReal.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS has been handled'**
+  String get sosVerifyOptionReal;
+
+  /// No description provided for @sosVerifyOptionRealDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed real emergency SOS that received support.'**
+  String get sosVerifyOptionRealDesc;
+
+  /// No description provided for @sosVerifyOptionFalse.
+  ///
+  /// In en, this message translates to:
+  /// **'False alarm SOS'**
+  String get sosVerifyOptionFalse;
+
+  /// No description provided for @sosVerifyOptionFalseDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Accidental or false SOS report; counts toward false-alarm monitoring.'**
+  String get sosVerifyOptionFalseDesc;
+
+  /// No description provided for @sosVerifyNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add verification details or outcome notes...'**
+  String get sosVerifyNoteHint;
+
+  /// No description provided for @sosVerifySubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save verification'**
+  String get sosVerifySubmitButton;
+
+  /// No description provided for @sosVerifySupplementButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplement verification'**
+  String get sosVerifySupplementButton;
+
+  /// No description provided for @sosVerifiedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS verification saved'**
+  String get sosVerifiedToast;
+
+  /// No description provided for @sosHomeActiveBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active SOS signals'**
+  String sosHomeActiveBannerTitle(int count);
+
+  /// No description provided for @sosHomeActiveBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open the SOS Signals center and monitor live response'**
+  String get sosHomeActiveBannerSubtitle;
+
+  /// No description provided for @sosHomeActiveBannerMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more active SOS signals'**
+  String sosHomeActiveBannerMore(int count);
+
+  /// No description provided for @sosHomeUnverifiedBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} SOS records awaiting verification'**
+  String sosHomeUnverifiedBannerTitle(int count);
+
+  /// No description provided for @sosHomeUnverifiedBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to classify closed SOS signals as real SOS or false alarm'**
+  String get sosHomeUnverifiedBannerSubtitle;
+
+  /// No description provided for @sosSidebarRepeatOffenderTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} repeat false-alarm offenders after warning'**
+  String sosSidebarRepeatOffenderTooltip(int count);
+
+  /// No description provided for @sosIncomingAlertHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW EMERGENCY SOS SIGNAL'**
+  String get sosIncomingAlertHeader;
+
+  /// No description provided for @sosIncomingAlertSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} just sent an urgent SOS signal'**
+  String sosIncomingAlertSubtitle(String name);
+
+  /// No description provided for @sosIncomingCoordinatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender coordinates'**
+  String get sosIncomingCoordinatesLabel;
+
+  /// No description provided for @sosIncomingBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get sosIncomingBackHome;
+
+  /// No description provided for @sosIncomingViewDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'View SOS detail'**
+  String get sosIncomingViewDetail;
+
+  /// No description provided for @sosMapScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS Location Map'**
+  String get sosMapScreenTitle;
+
+  /// No description provided for @sosMapScreenTitleWithUser.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS Map · {name}'**
+  String sosMapScreenTitleWithUser(String name);
+
+  /// No description provided for @sosMapRefreshAdminLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh my location'**
+  String get sosMapRefreshAdminLocation;
+
+  /// No description provided for @sosMapLegendUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizen SOS'**
+  String get sosMapLegendUser;
+
+  /// No description provided for @sosMapLegendAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location'**
+  String get sosMapLegendAdmin;
+
+  /// No description provided for @sosMapUserCoordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizen'**
+  String get sosMapUserCoordsLabel;
+
+  /// No description provided for @sosMapAdminCoordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get sosMapAdminCoordsLabel;
+
+  /// No description provided for @sosMapFetchingAdminLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching location...'**
+  String get sosMapFetchingAdminLocation;
+
+  /// No description provided for @sosMapAdminLocationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Location unavailable'**
+  String get sosMapAdminLocationUnavailable;
+
+  /// No description provided for @sosMapDistanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated distance: {distance}'**
+  String sosMapDistanceLabel(String distance);
+
+  /// No description provided for @sosMapNavigateGoogleMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate with Google Maps'**
+  String get sosMapNavigateGoogleMaps;
+
+  /// No description provided for @sosTabStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get sosTabStatistics;
+
+  /// No description provided for @sosHistoryFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All closed'**
+  String get sosHistoryFilterAll;
+
+  /// No description provided for @sosHistoryFilterUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs verification'**
+  String get sosHistoryFilterUnverified;
+
+  /// No description provided for @sosHistoryFilterUnverifiedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs verification ({count})'**
+  String sosHistoryFilterUnverifiedCount(int count);
+
+  /// No description provided for @sosEmptyUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'All closed SOS records have been verified.'**
+  String get sosEmptyUnverified;
+
+  /// No description provided for @sosLockedByOtherAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already accepted by another Admin'**
+  String get sosLockedByOtherAdminTitle;
+
+  /// No description provided for @sosLockedByOtherAdminDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is currently handling this SOS. Only the assigned Admin can close it.'**
+  String sosLockedByOtherAdminDesc(String name);
+
+  /// No description provided for @sosClientReasonNowSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizen confirmed they are safe'**
+  String get sosClientReasonNowSafe;
+
+  /// No description provided for @sosClientReasonFalseAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizen reported accidental / false alarm'**
+  String get sosClientReasonFalseAlarm;
+
+  /// No description provided for @sosClientReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get sosClientReasonOther;
+
+  /// No description provided for @sosClientCloseSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizen self-close reason'**
+  String get sosClientCloseSectionTitle;
+
+  /// No description provided for @sosVerifyNeededCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin verification required'**
+  String get sosVerifyNeededCardTitle;
+
+  /// No description provided for @sosVerifyNeededCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).'**
+  String get sosVerifyNeededCardDesc;
+
+  /// No description provided for @sosVerificationSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin verification'**
+  String get sosVerificationSectionTitle;
+
+  /// No description provided for @sosVerifiedByLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified by {name} · {time}'**
+  String sosVerifiedByLine(String name, String time);
+
+  /// No description provided for @sosStatsTimeframe1W.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get sosStatsTimeframe1W;
+
+  /// No description provided for @sosStatsTimeframe1M.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get sosStatsTimeframe1M;
+
+  /// No description provided for @sosStatsTimeframe6M.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get sosStatsTimeframe6M;
+
+  /// No description provided for @sosStatsTimeframe1Y.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get sosStatsTimeframe1Y;
+
+  /// No description provided for @sosStatsTimeframeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range'**
+  String get sosStatsTimeframeCustom;
+
+  /// No description provided for @sosStatsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load SOS statistics.'**
+  String get sosStatsLoadFailed;
+
+  /// No description provided for @sosStatsTotalCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Total SOS'**
+  String get sosStatsTotalCreated;
+
+  /// No description provided for @sosStatsRealCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Real SOS'**
+  String get sosStatsRealCount;
+
+  /// No description provided for @sosStatsFalseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'False alarms'**
+  String get sosStatsFalseCount;
+
+  /// No description provided for @sosStatsUnverifiedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get sosStatsUnverifiedCount;
+
+  /// No description provided for @sosStatsMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS Density Map'**
+  String get sosStatsMapTitle;
+
+  /// No description provided for @sosStatsMapSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} signal coordinates in selected timeframe'**
+  String sosStatsMapSubtitle(int count);
+
+  /// No description provided for @sosStatsDensityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get sosStatsDensityLow;
+
+  /// No description provided for @sosStatsDensityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get sosStatsDensityHigh;
+
+  /// No description provided for @sosStatsAdminWorkloadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin SOS workload'**
+  String get sosStatsAdminWorkloadTitle;
+
+  /// No description provided for @sosStatsAdminWorkloadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of SOS signals handled by each Admin'**
+  String get sosStatsAdminWorkloadSubtitle;
+
+  /// No description provided for @sosStatsAdminWorkloadBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{realCount} real · {falseCount} false alarm'**
+  String sosStatsAdminWorkloadBreakdown(int realCount, int falseCount);
+
+  /// No description provided for @sosStatsNoDataInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No SOS data in this timeframe.'**
+  String get sosStatsNoDataInRange;
+
+  /// No description provided for @sosStatsRepeatOffendersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat false-alarm violators (post-warning)'**
+  String get sosStatsRepeatOffendersTitle;
+
+  /// No description provided for @sosStatsRepeatOffendersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Users who received an email warning yet intentionally sent false SOS again'**
+  String get sosStatsRepeatOffendersSubtitle;
+
+  /// No description provided for @sosStatsNoRepeatOffenders.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeat false-alarm violators after warning.'**
+  String get sosStatsNoRepeatOffenders;
+
+  /// No description provided for @sosStatsFalseOffendersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequent false-alarm users'**
+  String get sosStatsFalseOffendersTitle;
+
+  /// No description provided for @sosStatsFalseOffendersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a user to review history, send warning email, or take action'**
+  String get sosStatsFalseOffendersSubtitle;
+
+  /// No description provided for @sosStatsNoFalseOffenders.
+  ///
+  /// In en, this message translates to:
+  /// **'No false-alarm offenders in this timeframe.'**
+  String get sosStatsNoFalseOffenders;
+
+  /// No description provided for @sosStatsRealUsersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequent verified-real SOS users'**
+  String get sosStatsRealUsersTitle;
+
+  /// No description provided for @sosStatsRealUsersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizens who most frequently needed verified real SOS assistance'**
+  String get sosStatsRealUsersSubtitle;
+
+  /// No description provided for @sosStatsNoRealUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified real SOS users in this timeframe.'**
+  String get sosStatsNoRealUsers;
+
+  /// No description provided for @sosStatsLastSosAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last SOS: {time}'**
+  String sosStatsLastSosAt(String time);
+
+  /// No description provided for @sosStatsRealCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} real'**
+  String sosStatsRealCountShort(int count);
+
+  /// No description provided for @sosOffenderLockedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get sosOffenderLockedTag;
+
+  /// No description provided for @sosOffenderActiveTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get sosOffenderActiveTag;
+
+  /// No description provided for @sosOffenderRepeatTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get sosOffenderRepeatTag;
+
+  /// No description provided for @sosOffenderWarnedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Warned ({count})'**
+  String sosOffenderWarnedTag(int count);
+
+  /// No description provided for @sosOffenderRepeatDetailLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{repeatCount} false alarms after {warningCount} warning(s)'**
+  String sosOffenderRepeatDetailLine(int repeatCount, int warningCount);
+
+  /// No description provided for @sosOffenderFalseCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} verified false alarms'**
+  String sosOffenderFalseCountLabel(int count);
+
+  /// No description provided for @sosOffenderFalseCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} false'**
+  String sosOffenderFalseCountShort(int count);
+
+  /// No description provided for @sosOffenderLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load offender details.'**
+  String get sosOffenderLoadFailed;
+
+  /// No description provided for @sosOffenderMetricFalseAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'False alarms'**
+  String get sosOffenderMetricFalseAlarms;
+
+  /// No description provided for @sosOffenderMetricWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings sent'**
+  String get sosOffenderMetricWarnings;
+
+  /// No description provided for @sosOffenderMetricPostWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-warning violations'**
+  String get sosOffenderMetricPostWarning;
+
+  /// No description provided for @sosWarnSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send warning email'**
+  String get sosWarnSectionTitle;
+
+  /// No description provided for @sosWarnSectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify this user by email about repeated false SOS signals and potential account suspension.'**
+  String get sosWarnSectionSubtitle;
+
+  /// No description provided for @sosWarnNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning note (optional)'**
+  String get sosWarnNoteLabel;
+
+  /// No description provided for @sosWarnNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add specific details to include in the warning email...'**
+  String get sosWarnNoteHint;
+
+  /// No description provided for @sosWarnSendButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send email warning'**
+  String get sosWarnSendButton;
+
+  /// No description provided for @sosWarnConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send false-alarm warning email?'**
+  String get sosWarnConfirmTitle;
+
+  /// No description provided for @sosWarnConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'An official warning email will be sent to {name} ({email}).'**
+  String sosWarnConfirmMessage(String name, String email);
+
+  /// No description provided for @sosWarnSentSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning email sent to user'**
+  String get sosWarnSentSuccess;
+
+  /// No description provided for @sosWarnHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning history ({count})'**
+  String sosWarnHistoryTitle(int count);
+
+  /// No description provided for @sosWarnHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No warnings have been sent to this user yet.'**
+  String get sosWarnHistoryEmpty;
+
+  /// No description provided for @sosOffenderFalseAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified false-alarm SOS signals ({count})'**
+  String sosOffenderFalseAlertsTitle(int count);
+
+  /// No description provided for @sosDirectLockSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct account lock (no Board resolution required)'**
+  String get sosDirectLockSectionTitle;
+
+  /// No description provided for @sosDirectLockSectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This user intentionally sent false SOS again after being warned. You can lock their account immediately without waiting for Board of Directors approval.'**
+  String get sosDirectLockSectionDesc;
+
+  /// No description provided for @sosDirectLockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock account immediately'**
+  String get sosDirectLockButton;
+
+  /// No description provided for @sosDirectLockDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock {name}\'s account immediately?'**
+  String sosDirectLockDialogTitle(String name);
+
+  /// No description provided for @sosDirectLockDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This action bypasses the Board resolution process, immediately revokes the user\'s access, and sends a lock notice email.'**
+  String get sosDirectLockDialogMessage;
+
+  /// No description provided for @sosDirectLockReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for locking account'**
+  String get sosDirectLockReasonLabel;
+
+  /// No description provided for @sosDirectLockReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the repeated false SOS violations after warning...'**
+  String get sosDirectLockReasonHint;
+
+  /// No description provided for @sosDirectLockReasonHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {minLength} characters required'**
+  String sosDirectLockReasonHelper(int minLength);
+
+  /// No description provided for @sosDirectLockConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm direct lock'**
+  String get sosDirectLockConfirmButton;
+
+  /// No description provided for @sosDirectLockSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'User account locked directly'**
+  String get sosDirectLockSuccess;
 }
 
 class _AppLocalizationsDelegate

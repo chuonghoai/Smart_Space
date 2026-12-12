@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
-import 'package:smartspace_client/features/sos/providers/sos_provider.dart';
+import 'package:smartspace_client/features/sos/providers/sos_detail_provider.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 
 /// Bản đồ Mapbox hiển thị vị trí SOS trực tiếp (kèm đường di chuyển nếu có).
@@ -258,35 +258,39 @@ class _MapActionIcon extends StatelessWidget {
   }
 }
 
-/// Mở bản đồ Mapbox toàn màn hình ngay trong app, tự cập nhật vị trí realtime qua provider.
-Future<void> showSosMapboxFullscreen(
-  BuildContext context, {
-  required String title,
-  required SosAlertModel initialSos,
-}) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => _SosMapboxFullscreenPage(title: title, initialSos: initialSos),
-    ),
-  );
+/// Tham số truyền sang màn bản đồ SOS toàn màn hình qua GoRouter (`context.push`).
+class SosMapboxFullscreenArgs {
+  final String title;
+  final SosAlertModel? initialSos;
+
+  const SosMapboxFullscreenArgs({
+    required this.title,
+    this.initialSos,
+  });
 }
 
-class _SosMapboxFullscreenPage extends ConsumerWidget {
-  final String title;
-  final SosAlertModel initialSos;
+/// Màn bản đồ Mapbox toàn màn hình cho SOS (mở bằng `context.push(RouterPath.sosMapWithId(id))`).
+class SosMapboxFullscreenScreen extends ConsumerWidget {
+  final String sosId;
+  final String? title;
+  final SosAlertModel? initialSos;
 
-  const _SosMapboxFullscreenPage({
-    required this.title,
-    required this.initialSos,
+  const SosMapboxFullscreenScreen({
+    super.key,
+    required this.sosId,
+    this.title,
+    this.initialSos,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final liveSos = ref.watch(watchedSosProvider(initialSos.id)).sos ?? initialSos;
+    final l10n = AppLocalizations.of(context)!;
+    final liveSos = ref.watch(sosDetailProvider(sosId)).sos ?? initialSos;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SosMapboxView(sos: liveSos, height: null),
+      appBar: AppBar(title: Text(title ?? l10n.sosOpenMap)),
+      body: liveSos == null
+          ? const Center(child: CircularProgressIndicator())
+          : SosMapboxView(sos: liveSos, height: null),
     );
   }
 }

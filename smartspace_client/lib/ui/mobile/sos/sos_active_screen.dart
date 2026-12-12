@@ -6,9 +6,14 @@ import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
 import 'package:smartspace_client/features/sos/providers/sos_provider.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 import 'package:smartspace_client/routes/router_path.dart';
+import 'package:smartspace_client/ui/mobile/sos/widgets/sos_close_reason_sheet.dart';
 import 'package:smartspace_client/ui/mobile/sos/widgets/sos_widgets.dart';
 
-/// SOS của chính người dùng: trạng thái tiếp nhận, chia sẻ vị trí, số khẩn cấp, nút "Tôi đã an toàn".
+/// SOS của chính người dùng:
+/// - Hiển thị trạng thái tiếp nhận + avatar & tên Admin phụ trách (R3).
+/// - Khi Admin hoàn tất SOS: tự động đóng màn SOS & trả về Home kèm hộp thoại ghi chú (R4).
+/// - Khi Client chủ động kết thúc: mở biểu mẫu nhập lý do kết thúc (R5).
+/// - Điều hướng hoàn toàn bằng `context.pop` / `context.push` (R0).
 class MobileSosActiveScreen extends ConsumerStatefulWidget {
   const MobileSosActiveScreen({super.key});
 
@@ -18,13 +23,19 @@ class MobileSosActiveScreen extends ConsumerStatefulWidget {
 
 class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
   bool _trackingRequested = false;
+  bool _navigatedBackOnAdminClose = false;
 
   @override
   void initState() {
     super.initState();
     Future.microtask(() async {
       final notifier = ref.read(sosProvider.notifier);
-      if (ref.read(sosProvider).sos == null) await notifier.loadActive();
+      if (ref.read(sosProvider).sos == null) {
+        await notifier.loadActive();
+      }
+      if (mounted && ref.read(sosProvider).adminCompletedSos != null) {
+        _returnToHome();
+      }
     });
   }
 
@@ -38,7 +49,6 @@ class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
     if (_trackingRequested) return;
     final l10n = AppLocalizations.of(context)!;
     _trackingRequested = true;
-    // Chạy sau frame đầu để provider đã có SOS (vừa tạo hoặc vừa khôi phục)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(sosProvider.notifier).ensureTracking(
@@ -48,29 +58,37 @@ class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
     });
   }
 
-  Future<void> _markSafe() async {
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.sosSafeConfirmTitle),
-        content: Text(l10n.sosSafeConfirmMessage),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.sosImSafe)),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final res = await ref.read(sosProvider.notifier).markSafe();
-    if (!res.success) {
-      Toast.show(ToastType.error, res.message.isNotEmpty ? res.message : l10n.genericError);
+  void _returnToHome() {
+    if (!mounted || _navigatedBackOnAdminClose) return;
+    _navigatedBackOnAdminClose = true;
+    ref.read(sosProvider.notifier).clearClosed();
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      Navigator.of(context).popUntil((r) => r == route);
+    }
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.push(RouterPath.home);
     }
   }
 
-  void _backHome() {
-    ref.read(sosProvider.notifier).clearClosed();
-    context.go(RouterPath.home);
+  Future<void> _closeByClient() async {
+    final l10n = AppLocalizations.of(context)!;
+    final result = await showSosCloseReasonSheet(context);
+    if (result == null || !mounted) return;
+    final res = await ref.read(sosProvider.notifier).markSafe(
+          reasonType: result.reasonType,
+          reasonNote: result.reasonNote,
+        );
+    if (!mounted) return;
+    if (res.success) {
+      Toast.show(ToastType.success, l10n.sosClosedSuccessToast);
+      _returnToHome();
+    } else {
+      Toast.show(ToastType.error, res.message.isNotEmpty ? res.message : l10n.genericError);
+    }
   }
 
   @override
@@ -79,13 +97,19 @@ class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
     final state = ref.watch(sosProvider);
     final sos = state.sos;
 
-    // Có SOS mới (vd. khôi phục sau khi mở lại app) thì bật theo dõi
-    ref.listen(sosProvider, (previous, next) {
+    ref.listen<SosState>(sosProvider, (previous, next) {
       if (next.hasOpen && !(previous?.hasOpen ?? false)) {
         ref.read(sosProvider.notifier).ensureTracking(
               notificationTitle: l10n.sosTrackingNotifTitle,
               notificationText: l10n.sosTrackingNotifText,
             );
+      }
+      // R4: Admin đã hoàn tất SOS -> tự động đóng màn SOS đang hoạt động và quay về Home
+      if (next.adminCompletedSos != null &&
+          next.adminCompletedSos?.id != previous?.adminCompletedSos?.id) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _returnToHome();
+        });
       }
     });
 
@@ -93,7 +117,12 @@ class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.sosActiveTitle)),
         body: state.isLoaded
-            ? Center(child: TextButton(onPressed: _backHome, child: Text(l10n.sosBackHome)))
+            ? Center(
+                child: FilledButton(
+                  onPressed: _returnToHome,
+                  child: Text(l10n.sosBackHome),
+                ),
+              )
             : const Center(child: CircularProgressIndicator()),
       );
     }
@@ -120,15 +149,19 @@ class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: open
             ? FilledButton.icon(
-                onPressed: state.isEnding ? null : _markSafe,
+                onPressed: state.isEnding ? null : _closeByClient,
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                 icon: state.isEnding
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Icon(Icons.verified_user_outlined),
                 label: Text(l10n.sosImSafe),
               )
             : FilledButton(
-                onPressed: _backHome,
+                onPressed: _returnToHome,
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                 child: Text(l10n.sosBackHome),
               ),
@@ -146,13 +179,36 @@ class _OpenPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final ack = sos.acknowledgedBy;
+
     return Semantics(
       liveRegion: true,
       child: SosStatusPanel(
         open: true,
-        title: ack != null ? l10n.sosAcknowledgedBy(ack.fullName) : l10n.sosWaitingAck(sos.notifiedContacts),
+        title: ack != null
+            ? l10n.sosAcknowledgedBy(ack.fullName)
+            : l10n.sosWaitingAck(sos.notifiedContacts),
         details: [
+          if (ack != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.surface.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: scheme.error.withValues(alpha: 0.25)),
+              ),
+              child: SosAssignedAdminTile(
+                admin: ack,
+                label: l10n.sosAssignedAdminLabel,
+                subtitle: sos.acknowledgedAt != null
+                    ? formatSosDateTime(context, sos.acknowledgedAt)
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           SosStatusLine(l10n.sosSharingLocation, icon: Icons.my_location),
           SosStatusLine(
             l10n.sosLocationUpdatedAt(formatSosTime(context, sos.lastLocationAt ?? lastSentAt)),
@@ -173,10 +229,15 @@ class _ClosedPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final bySelf = sos.resolution == ESosResolution.safeByUser;
+    final note = sos.resolutionNote?.trim();
     return SosStatusPanel(
       open: false,
       title: l10n.sosEndedTitle,
-      details: [SosStatusLine(bySelf ? l10n.sosEndedSafe : l10n.sosEndedByAdmin)],
+      details: [
+        SosStatusLine(bySelf ? l10n.sosEndedSafe : l10n.sosEndedByAdmin),
+        if (note != null && note.isNotEmpty)
+          SosStatusLine('${l10n.sosAdminNoteLabel}: $note', icon: Icons.notes_rounded),
+      ],
     );
   }
 }

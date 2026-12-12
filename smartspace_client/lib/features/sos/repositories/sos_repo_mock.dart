@@ -1,16 +1,26 @@
 import 'package:mobile_shared/core/api/api_response.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
+import 'package:smartspace_client/features/sos/models/sos_history_page.dart';
 import 'package:smartspace_client/features/sos/repositories/sos_repo.dart';
 
-/// SOS giả lập trong bộ nhớ.
+/// SOS giả lập trong bộ nhớ (đồng bộ interface với SosRepoApi).
 class SosRepoMock implements SosRepo {
-  static const _delay = Duration(milliseconds: 400);
+  static const _delay = Duration(milliseconds: 300);
   SosAlertModel? _current;
+  final List<SosAlertModel> _history = [];
 
   ApiResponse<SosAlertModel> _ok(SosAlertModel? data) =>
       ApiResponse(success: true, message: 'Success', data: data);
 
-  SosAlertModel _copy(SosAlertModel s, {ESosStatus? status, double? lat, double? lng, double? acc}) {
+  SosAlertModel _copy(
+    SosAlertModel s, {
+    ESosStatus? status,
+    double? lat,
+    double? lng,
+    double? acc,
+    ESosClientCloseReason? clientCloseReason,
+    String? clientCloseNote,
+  }) {
     return SosAlertModel(
       id: s.id,
       status: status ?? s.status,
@@ -21,8 +31,19 @@ class SosRepoMock implements SosRepo {
       accuracy: acc ?? s.accuracy,
       lastLocationAt: DateTime.now(),
       notifiedContacts: s.notifiedContacts,
+      acknowledgedBy: s.acknowledgedBy,
+      acknowledgedAt: s.acknowledgedAt,
+      resolvedBy: status == ESosStatus.resolved ? s.user : s.resolvedBy,
+      resolvedAt: status == ESosStatus.resolved ? DateTime.now() : s.resolvedAt,
+      resolutionNote: s.resolutionNote,
+      clientCloseReason: clientCloseReason ?? s.clientCloseReason,
+      clientCloseNote: clientCloseNote ?? s.clientCloseNote,
+      verificationStatus: s.verificationStatus,
+      verifiedBy: s.verifiedBy,
+      verifiedAt: s.verifiedAt,
+      verificationNote: s.verificationNote,
       createdAt: s.createdAt,
-      resolvedAt: status == ESosStatus.resolved ? DateTime.now() : null,
+      track: s.track,
     );
   }
 
@@ -33,16 +54,18 @@ class SosRepoMock implements SosRepo {
     double? accuracy,
   }) async {
     await Future.delayed(_delay);
+    final now = DateTime.now();
     _current ??= SosAlertModel(
-      id: 'sos-mock',
+      id: 'sos-mock-${now.millisecondsSinceEpoch}',
       status: ESosStatus.active,
       user: const SosUserModel(id: 'me', fullName: 'Me', phone: '0912345678'),
       latitude: latitude,
       longitude: longitude,
       accuracy: accuracy,
-      lastLocationAt: DateTime.now(),
+      lastLocationAt: now,
       notifiedContacts: 2,
-      createdAt: DateTime.now(),
+      createdAt: now,
+      track: [SosLocationPointModel(latitude: latitude, longitude: longitude, accuracy: accuracy, recordedAt: now)],
     );
     return _ok(_current);
   }
@@ -71,19 +94,68 @@ class SosRepoMock implements SosRepo {
   }
 
   @override
-  Future<ApiResponse<SosAlertModel>> markSafe(String id) async {
+  Future<ApiResponse<SosAlertModel>> markSafe(
+    String id, {
+    ESosClientCloseReason? reasonType,
+    String? reasonNote,
+  }) async {
     await Future.delayed(_delay);
     final current = _current;
     if (current == null) {
       return ApiResponse(success: false, message: 'SOS not found');
     }
-    _current = _copy(current, status: ESosStatus.resolved);
-    return _ok(_current);
+    final closed = _copy(
+      current,
+      status: ESosStatus.resolved,
+      clientCloseReason: reasonType ?? ESosClientCloseReason.nowSafe,
+      clientCloseNote: reasonNote,
+    );
+    _current = null;
+    _history.insert(0, closed);
+    return _ok(closed);
   }
 
   @override
   Future<ApiResponse<SosAlertModel>> getById(String id) async {
     await Future.delayed(_delay);
-    return _ok(_current);
+    if (_current?.id == id) return _ok(_current);
+    for (final item in _history) {
+      if (item.id == id) return _ok(item);
+    }
+    return ApiResponse(success: false, message: 'SOS not found');
+  }
+
+  @override
+  Future<ApiResponse<SosHistoryPage>> getHistory({
+    required String status,
+    int page = 1,
+    int size = 20,
+  }) async {
+    await Future.delayed(_delay);
+    final all = <SosAlertModel>[
+      ?_current,
+      ..._history,
+    ];
+    final filtered = switch (status) {
+      'open' => all.where((e) => e.isOpen).toList(),
+      'resolved' => all.where((e) => !e.isOpen).toList(),
+      _ => all,
+    };
+    final totalElements = filtered.length;
+    final totalPages = totalElements == 0 ? 0 : (totalElements / size).ceil();
+    final start = (page - 1) * size;
+    final items = start >= totalElements
+        ? const <SosAlertModel>[]
+        : filtered.sublist(start, (start + size).clamp(0, totalElements));
+    return ApiResponse(
+      success: true,
+      message: 'Success',
+      data: SosHistoryPage(
+        items: items,
+        currentPage: page,
+        totalPages: totalPages,
+        totalElements: totalElements,
+      ),
+    );
   }
 }

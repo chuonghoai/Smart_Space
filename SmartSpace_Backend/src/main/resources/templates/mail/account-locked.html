@@ -75,7 +75,7 @@
               <p class="text-primary" th:text="#{mail.account.locked.greeting(${fullName})}"
                  style="margin:0 0 12px 0; font-size:16px; line-height:24px; font-weight:600; color:#17201E;">Hello,</p>
 
-              <p class="text-secondary" th:text="#{mail.account.locked.intro}"
+              <p class="text-secondary" th:text="${introText} ?: #{mail.account.locked.intro}"
                  style="margin:0 0 24px 0; font-size:15px; line-height:24px; color:#52615D;">Intro</p>
 
               <!-- Reason -->

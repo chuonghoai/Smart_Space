@@ -728,5 +728,74 @@
     "placeholders": {
       "meters": {}
     }
+  },
+  "sosSendNow": "Send SOS immediately",
+  "sosLocationRequiredToSend": "Please turn on device location to send an SOS signal.",
+  "sosTurnOnLocation": "Turn on location",
+  "sosStatusWaiting": "Waiting for response",
+  "sosStatusHandling": "Being handled",
+  "sosStatusResolved": "Closed",
+  "sosAssignedAdminLabel": "Assigned administrator",
+  "sosWaitingForAdminShort": "Alert sent — waiting for an administrator to accept",
+  "sosCompletedByAdminTitle": "SOS completed",
+  "sosCompletedByAdminSubtitle": "{name} has completed and closed your SOS signal.",
+  "@sosCompletedByAdminSubtitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sosAdminNoteLabel": "Administrator notes",
+  "sosAdminNoNote": "No additional notes from the administrator.",
+  "sosCloseAndReturnHome": "Done",
+  "sosCloseReasonTitle": "End SOS signal",
+  "sosCloseReasonSubtitle": "Please let us know why you are closing this SOS.",
+  "sosCloseReasonSafe": "I am safe now",
+  "sosCloseReasonFalseAlarm": "Accidental / False alarm",
+  "sosCloseReasonOther": "Other reason",
+  "sosCloseReasonNoteLabel": "Details (optional)",
+  "sosCloseReasonOtherHint": "Describe your reason...",
+  "sosCloseReasonOtherRequired": "Please enter a reason before ending the SOS.",
+  "sosConfirmEndAction": "End SOS",
+  "sosClosedSuccessToast": "Your SOS signal has been closed.",
+  "sosHistory": "SOS History",
+  "sosHistoryTabActive": "Active SOS",
+  "sosHistoryTabClosed": "Closed history",
+  "sosHistoryEmptyActive": "No active SOS signals right now.",
+  "sosHistoryEmptyClosed": "No closed SOS history yet.",
+  "sosHistoryLoadFailed": "Could not load SOS history.",
+  "sosHistoryAwaitingAdmin": "Awaiting administrator",
+  "sosDetailTitle": "SOS Detail",
+  "sosTimelineTitle": "Timeline",
+  "sosTimelineCreated": "SOS sent",
+  "sosTimelineAcknowledged": "Accepted by {name}",
+  "@sosTimelineAcknowledged": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sosTimelineResolvedByAdmin": "Completed by {name}",
+  "@sosTimelineResolvedByAdmin": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sosTimelineResolvedByClient": "Ended by you",
+  "sosClientReasonLabel": "Your termination reason",
+  "sosVerificationLabel": "Verification result",
+  "sosVerificationPending": "Pending administrator verification",
+  "sosVerificationReal": "Verified real SOS",
+  "sosVerificationFalse": "Verified false alarm",
+  "sosTrackTitle": "Location history",
+  "sosEndedAt": "Ended at {time}",
+  "@sosEndedAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "sosNotifiedContactsCount": "{count} emergency contacts notified",
+  "@sosNotifiedContactsCount": {
+    "placeholders": {
+      "count": {}
+    }
   }
 }

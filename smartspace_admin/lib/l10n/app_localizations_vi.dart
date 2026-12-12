@@ -3539,4 +3539,431 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get reportAssignCategoryEmpty =>
       'Chưa có danh mục phản ánh đang hoạt động';
+
+  @override
+  String get sosFullScreenPermTitle =>
+      'Cấp quyền hiển thị cảnh báo SOS toàn màn hình';
+
+  @override
+  String get sosFullScreenPermMessage =>
+      'Cho phép thông báo khẩn cấp toàn màn hình để tín hiệu SOS mới từ người dân bật lên ngay cả khi ứng dụng chạy nền hoặc màn hình đang khóa.';
+
+  @override
+  String get sosFullScreenPermAction => 'Mở cài đặt';
+
+  @override
+  String get sosUnassignedLabel => 'Chưa tiếp nhận';
+
+  @override
+  String sosAcceptedByShort(String name) {
+    return '$name tiếp nhận';
+  }
+
+  @override
+  String get sosVerificationReal => 'SOS thật đã xử lý';
+
+  @override
+  String get sosVerificationFalseAlarm => 'SOS báo nhầm';
+
+  @override
+  String get sosVerificationPending => 'Chưa xác minh';
+
+  @override
+  String sosVerifySupplementTitle(String name) {
+    return 'Bổ sung xác minh SOS ($name)';
+  }
+
+  @override
+  String get sosVerifyPromptSubtitle =>
+      'Chọn 1 phân loại bắt buộc bên dưới để hệ thống ghi nhận kết quả xác minh cho tín hiệu SOS này.';
+
+  @override
+  String get sosVerifyOptionReal => 'SOS đã được xử lý';
+
+  @override
+  String get sosVerifyOptionRealDesc =>
+      'Xác nhận đây là tình huống SOS thật và đã được hỗ trợ xử lý.';
+
+  @override
+  String get sosVerifyOptionFalse => 'SOS báo nhầm';
+
+  @override
+  String get sosVerifyOptionFalseDesc =>
+      'Tín hiệu bấm nhầm hoặc báo giả; được thống kê vào danh sách theo dõi báo nhầm.';
+
+  @override
+  String get sosVerifyNoteHint =>
+      'Nhập mô tả kết quả xử lý hoặc lý do xác minh...';
+
+  @override
+  String get sosVerifySubmitButton => 'Lưu xác minh';
+
+  @override
+  String get sosVerifySupplementButton => 'Bổ sung xác minh';
+
+  @override
+  String get sosVerifiedToast => 'Đã lưu dữ liệu xác minh SOS';
+
+  @override
+  String sosHomeActiveBannerTitle(int count) {
+    return 'Có $count tín hiệu SOS đang hoạt động';
+  }
+
+  @override
+  String get sosHomeActiveBannerSubtitle =>
+      'Nhấn để mở màn hình Tín hiệu SOS và theo dõi xử lý trực tiếp';
+
+  @override
+  String sosHomeActiveBannerMore(int count) {
+    return '+$count tín hiệu SOS đang mở khác';
+  }
+
+  @override
+  String sosHomeUnverifiedBannerTitle(int count) {
+    return 'Có $count SOS chưa bổ sung xác minh';
+  }
+
+  @override
+  String get sosHomeUnverifiedBannerSubtitle =>
+      'Nhấn để bổ sung phân loại SOS thật hoặc SOS báo nhầm';
+
+  @override
+  String sosSidebarRepeatOffenderTooltip(int count) {
+    return '$count người dùng tái phạm báo nhầm SOS sau cảnh cáo';
+  }
+
+  @override
+  String get sosIncomingAlertHeader => 'CẢNH BÁO TÍN HIỆU SOS KHẨN CẤP';
+
+  @override
+  String sosIncomingAlertSubtitle(String name) {
+    return '$name vừa gửi một tín hiệu SOS mới';
+  }
+
+  @override
+  String get sosIncomingCoordinatesLabel => 'Tọa độ người gửi';
+
+  @override
+  String get sosIncomingBackHome => 'Quay lại trang chủ';
+
+  @override
+  String get sosIncomingViewDetail => 'Xem chi tiết SOS';
+
+  @override
+  String get sosMapScreenTitle => 'Bản đồ vị trí SOS';
+
+  @override
+  String sosMapScreenTitleWithUser(String name) {
+    return 'Bản đồ SOS · $name';
+  }
+
+  @override
+  String get sosMapRefreshAdminLocation => 'Cập nhật vị trí của tôi';
+
+  @override
+  String get sosMapLegendUser => 'Người gửi SOS';
+
+  @override
+  String get sosMapLegendAdmin => 'Vị trí Admin';
+
+  @override
+  String get sosMapUserCoordsLabel => 'Người gửi';
+
+  @override
+  String get sosMapAdminCoordsLabel => 'Admin';
+
+  @override
+  String get sosMapFetchingAdminLocation => 'Đang lấy vị trí...';
+
+  @override
+  String get sosMapAdminLocationUnavailable => 'Chưa lấy được vị trí';
+
+  @override
+  String sosMapDistanceLabel(String distance) {
+    return 'Khoảng cách ước tính: $distance';
+  }
+
+  @override
+  String get sosMapNavigateGoogleMaps => 'Chỉ đường bằng Google Maps';
+
+  @override
+  String get sosTabStatistics => 'Thống kê';
+
+  @override
+  String get sosHistoryFilterAll => 'Tất cả đã kết thúc';
+
+  @override
+  String get sosHistoryFilterUnverified => 'Chưa xác minh';
+
+  @override
+  String sosHistoryFilterUnverifiedCount(int count) {
+    return 'Chưa xác minh ($count)';
+  }
+
+  @override
+  String get sosEmptyUnverified =>
+      'Tất cả bản ghi SOS đã kết thúc đều đã được xác minh.';
+
+  @override
+  String get sosLockedByOtherAdminTitle => 'Đã có Admin khác tiếp nhận';
+
+  @override
+  String sosLockedByOtherAdminDesc(String name) {
+    return '$name đang phụ trách tín hiệu SOS này. Chỉ Admin tiếp nhận mới có thể kết thúc.';
+  }
+
+  @override
+  String get sosClientReasonNowSafe => 'Người dùng xác nhận đã an toàn';
+
+  @override
+  String get sosClientReasonFalseAlarm => 'Người dùng báo bấm nhầm / báo giả';
+
+  @override
+  String get sosClientReasonOther => 'Lý do khác';
+
+  @override
+  String get sosClientCloseSectionTitle => 'Lý do người dùng tự đóng SOS';
+
+  @override
+  String get sosVerifyNeededCardTitle => 'Cần Admin bổ sung xác minh';
+
+  @override
+  String get sosVerifyNeededCardDesc =>
+      'Tín hiệu SOS này đã đóng nhưng chưa có kết quả xác minh từ Admin. Vui lòng bổ sung phân loại SOS thật hoặc báo nhầm.';
+
+  @override
+  String get sosVerificationSectionTitle => 'Kết quả xác minh của Admin';
+
+  @override
+  String sosVerifiedByLine(String name, String time) {
+    return 'Xác minh bởi $name · $time';
+  }
+
+  @override
+  String get sosStatsTimeframe1W => '1 tuần';
+
+  @override
+  String get sosStatsTimeframe1M => '1 tháng';
+
+  @override
+  String get sosStatsTimeframe6M => '6 tháng';
+
+  @override
+  String get sosStatsTimeframe1Y => '1 năm';
+
+  @override
+  String get sosStatsTimeframeCustom => 'Tùy chọn ngày';
+
+  @override
+  String get sosStatsLoadFailed => 'Không tải được dữ liệu thống kê SOS.';
+
+  @override
+  String get sosStatsTotalCreated => 'Tổng tín hiệu SOS';
+
+  @override
+  String get sosStatsRealCount => 'SOS thật';
+
+  @override
+  String get sosStatsFalseCount => 'SOS báo nhầm';
+
+  @override
+  String get sosStatsUnverifiedCount => 'Chưa xác minh';
+
+  @override
+  String get sosStatsMapTitle => 'Bản đồ mật độ tín hiệu SOS';
+
+  @override
+  String sosStatsMapSubtitle(int count) {
+    return '$count tọa độ SOS trong khoảng thời gian đã chọn';
+  }
+
+  @override
+  String get sosStatsDensityLow => 'Thấp';
+
+  @override
+  String get sosStatsDensityHigh => 'Dày đặc';
+
+  @override
+  String get sosStatsAdminWorkloadTitle =>
+      'Số tín hiệu SOS từng Admin đã xử lý';
+
+  @override
+  String get sosStatsAdminWorkloadSubtitle =>
+      'Thống kê khối lượng tiếp nhận và xác minh theo quản trị viên';
+
+  @override
+  String sosStatsAdminWorkloadBreakdown(int realCount, int falseCount) {
+    return '$realCount SOS thật · $falseCount báo nhầm';
+  }
+
+  @override
+  String get sosStatsNoDataInRange =>
+      'Chưa có dữ liệu SOS trong khoảng thời gian này.';
+
+  @override
+  String get sosStatsRepeatOffendersTitle =>
+      'Tái phạm báo nhầm sau khi đã cảnh cáo';
+
+  @override
+  String get sosStatsRepeatOffendersSubtitle =>
+      'Người dùng đã nhận email cảnh cáo nhưng vẫn cố tình gửi SOS báo nhầm';
+
+  @override
+  String get sosStatsNoRepeatOffenders =>
+      'Không có người dùng tái phạm báo nhầm sau cảnh cáo.';
+
+  @override
+  String get sosStatsFalseOffendersTitle =>
+      'Người dùng thường xuyên gửi SOS báo nhầm';
+
+  @override
+  String get sosStatsFalseOffendersSubtitle =>
+      'Nhấn vào từng người dùng để xem chi tiết, gửi email cảnh cáo hoặc xử lý';
+
+  @override
+  String get sosStatsNoFalseOffenders =>
+      'Không có người dùng báo nhầm SOS trong khoảng thời gian này.';
+
+  @override
+  String get sosStatsRealUsersTitle => 'Người dùng thường xuyên gửi SOS thật';
+
+  @override
+  String get sosStatsRealUsersSubtitle =>
+      'Người dân có nhiều tín hiệu SOS được xác minh là thật nhất';
+
+  @override
+  String get sosStatsNoRealUsers =>
+      'Chưa có thống kê người dùng gửi SOS thật trong khoảng thời gian này.';
+
+  @override
+  String sosStatsLastSosAt(String time) {
+    return 'Gần nhất: $time';
+  }
+
+  @override
+  String sosStatsRealCountShort(int count) {
+    return '$count SOS thật';
+  }
+
+  @override
+  String get sosOffenderLockedTag => 'Đã khóa';
+
+  @override
+  String get sosOffenderActiveTag => 'Hoạt động';
+
+  @override
+  String get sosOffenderRepeatTag => 'Tái phạm';
+
+  @override
+  String sosOffenderWarnedTag(int count) {
+    return 'Đã cảnh cáo ($count)';
+  }
+
+  @override
+  String sosOffenderRepeatDetailLine(int repeatCount, int warningCount) {
+    return '$repeatCount lần báo nhầm sau $warningCount lần cảnh cáo';
+  }
+
+  @override
+  String sosOffenderFalseCountLabel(int count) {
+    return '$count lần SOS báo nhầm đã xác minh';
+  }
+
+  @override
+  String sosOffenderFalseCountShort(int count) {
+    return '$count báo nhầm';
+  }
+
+  @override
+  String get sosOffenderLoadFailed =>
+      'Không tải được chi tiết người dùng vi phạm.';
+
+  @override
+  String get sosOffenderMetricFalseAlarms => 'Lần báo nhầm';
+
+  @override
+  String get sosOffenderMetricWarnings => 'Lần cảnh cáo';
+
+  @override
+  String get sosOffenderMetricPostWarning => 'Tái phạm sau cảnh cáo';
+
+  @override
+  String get sosWarnSectionTitle => 'Gửi email cảnh cáo';
+
+  @override
+  String get sosWarnSectionSubtitle =>
+      'Gửi thông báo cảnh cáo qua email tới người dùng về hành vi gửi SOS báo nhầm nhiều lần.';
+
+  @override
+  String get sosWarnNoteLabel => 'Nội dung ghi chú cảnh cáo (không bắt buộc)';
+
+  @override
+  String get sosWarnNoteHint =>
+      'Nhập chi tiết cụ thể muốn đính kèm trong email cảnh cáo...';
+
+  @override
+  String get sosWarnSendButton => 'Gửi email cảnh cáo';
+
+  @override
+  String get sosWarnConfirmTitle => 'Xác nhận gửi email cảnh cáo?';
+
+  @override
+  String sosWarnConfirmMessage(String name, String email) {
+    return 'Hệ thống sẽ gửi email cảnh cáo chính thức tới $name ($email).';
+  }
+
+  @override
+  String get sosWarnSentSuccess => 'Đã gửi email cảnh cáo tới người dùng';
+
+  @override
+  String sosWarnHistoryTitle(int count) {
+    return 'Lịch sử cảnh cáo ($count)';
+  }
+
+  @override
+  String get sosWarnHistoryEmpty =>
+      'Chưa có lần cảnh cáo nào được gửi tới người dùng này.';
+
+  @override
+  String sosOffenderFalseAlertsTitle(int count) {
+    return 'Các tín hiệu SOS báo nhầm đã xác minh ($count)';
+  }
+
+  @override
+  String get sosDirectLockSectionTitle =>
+      'Khóa tài khoản trực tiếp (không cần nghị quyết Hội đồng quản trị)';
+
+  @override
+  String get sosDirectLockSectionDesc =>
+      'Người dùng đã nhận cảnh cáo nhưng vẫn cố tình báo nhầm SOS. Admin có quyền khóa tài khoản ngay lập tức mà không cần quy trình biểu quyết của Hội đồng quản trị.';
+
+  @override
+  String get sosDirectLockButton => 'Khóa tài khoản ngay';
+
+  @override
+  String sosDirectLockDialogTitle(String name) {
+    return 'Khóa trực tiếp tài khoản $name?';
+  }
+
+  @override
+  String get sosDirectLockDialogMessage =>
+      'Thao tác này sẽ bỏ qua quy trình nghị quyết Hội đồng quản trị, thu hồi phiên đăng nhập ngay lập tức và gửi email thông báo khóa tài khoản.';
+
+  @override
+  String get sosDirectLockReasonLabel => 'Lý do khóa tài khoản';
+
+  @override
+  String get sosDirectLockReasonHint =>
+      'Mô tả chi tiết hành vi tái phạm báo nhầm SOS sau cảnh cáo...';
+
+  @override
+  String sosDirectLockReasonHelper(int minLength) {
+    return 'Tối thiểu $minLength ký tự';
+  }
+
+  @override
+  String get sosDirectLockConfirmButton => 'Xác nhận khóa ngay';
+
+  @override
+  String get sosDirectLockSuccess => 'Đã khóa trực tiếp tài khoản người dùng';
 }

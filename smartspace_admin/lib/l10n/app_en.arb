@@ -1771,5 +1771,308 @@
   "reportAssignCategorySuccess": "Category assigned and smart dispatch re-evaluated",
   "reportAssignCategoryAutoAssigned": "Category assigned and automatically dispatched to staff",
   "reportAssignCategoryFailed": "Failed to assign category",
-  "reportAssignCategoryEmpty": "No active report categories available"
+  "reportAssignCategoryEmpty": "No active report categories available",
+  "sosFullScreenPermTitle": "Allow full-screen SOS alerts",
+  "sosFullScreenPermMessage": "Enable full-screen emergency notifications so new SOS signals from citizens immediately surface even when the app is in the background or screen is locked.",
+  "sosFullScreenPermAction": "Open settings",
+  "sosUnassignedLabel": "Unassigned",
+  "sosAcceptedByShort": "Handled by {name}",
+  "@sosAcceptedByShort": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosVerificationReal": "Verified real SOS",
+  "sosVerificationFalseAlarm": "False alarm",
+  "sosVerificationPending": "Unverified",
+  "sosVerifySupplementTitle": "Supplement SOS verification ({name})",
+  "@sosVerifySupplementTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosVerifyPromptSubtitle": "Select one classification below to record the verified outcome for this SOS signal.",
+  "sosVerifyOptionReal": "SOS has been handled",
+  "sosVerifyOptionRealDesc": "Confirmed real emergency SOS that received support.",
+  "sosVerifyOptionFalse": "False alarm SOS",
+  "sosVerifyOptionFalseDesc": "Accidental or false SOS report; counts toward false-alarm monitoring.",
+  "sosVerifyNoteHint": "Add verification details or outcome notes...",
+  "sosVerifySubmitButton": "Save verification",
+  "sosVerifySupplementButton": "Supplement verification",
+  "sosVerifiedToast": "SOS verification saved",
+  "sosHomeActiveBannerTitle": "{count} active SOS signals",
+  "@sosHomeActiveBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosHomeActiveBannerSubtitle": "Tap to open the SOS Signals center and monitor live response",
+  "sosHomeActiveBannerMore": "+{count} more active SOS signals",
+  "@sosHomeActiveBannerMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosHomeUnverifiedBannerTitle": "{count} SOS records awaiting verification",
+  "@sosHomeUnverifiedBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosHomeUnverifiedBannerSubtitle": "Tap to classify closed SOS signals as real SOS or false alarm",
+  "sosSidebarRepeatOffenderTooltip": "{count} repeat false-alarm offenders after warning",
+  "@sosSidebarRepeatOffenderTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosIncomingAlertHeader": "NEW EMERGENCY SOS SIGNAL",
+  "sosIncomingAlertSubtitle": "{name} just sent an urgent SOS signal",
+  "@sosIncomingAlertSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosIncomingCoordinatesLabel": "Sender coordinates",
+  "sosIncomingBackHome": "Back to Home",
+  "sosIncomingViewDetail": "View SOS detail",
+  "sosMapScreenTitle": "SOS Location Map",
+  "sosMapScreenTitleWithUser": "SOS Map · {name}",
+  "@sosMapScreenTitleWithUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosMapRefreshAdminLocation": "Refresh my location",
+  "sosMapLegendUser": "Citizen SOS",
+  "sosMapLegendAdmin": "Your location",
+  "sosMapUserCoordsLabel": "Citizen",
+  "sosMapAdminCoordsLabel": "Admin",
+  "sosMapFetchingAdminLocation": "Fetching location...",
+  "sosMapAdminLocationUnavailable": "Location unavailable",
+  "sosMapDistanceLabel": "Estimated distance: {distance}",
+  "@sosMapDistanceLabel": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "sosMapNavigateGoogleMaps": "Navigate with Google Maps",
+  "sosTabStatistics": "Statistics",
+  "sosHistoryFilterAll": "All closed",
+  "sosHistoryFilterUnverified": "Needs verification",
+  "sosHistoryFilterUnverifiedCount": "Needs verification ({count})",
+  "@sosHistoryFilterUnverifiedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosEmptyUnverified": "All closed SOS records have been verified.",
+  "sosLockedByOtherAdminTitle": "Already accepted by another Admin",
+  "sosLockedByOtherAdminDesc": "{name} is currently handling this SOS. Only the assigned Admin can close it.",
+  "@sosLockedByOtherAdminDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosClientReasonNowSafe": "Citizen confirmed they are safe",
+  "sosClientReasonFalseAlarm": "Citizen reported accidental / false alarm",
+  "sosClientReasonOther": "Other reason",
+  "sosClientCloseSectionTitle": "Citizen self-close reason",
+  "sosVerifyNeededCardTitle": "Admin verification required",
+  "sosVerifyNeededCardDesc": "This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).",
+  "sosVerificationSectionTitle": "Admin verification",
+  "sosVerifiedByLine": "Verified by {name} · {time}",
+  "@sosVerifiedByLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sosStatsTimeframe1W": "1 week",
+  "sosStatsTimeframe1M": "1 month",
+  "sosStatsTimeframe6M": "6 months",
+  "sosStatsTimeframe1Y": "1 year",
+  "sosStatsTimeframeCustom": "Custom range",
+  "sosStatsLoadFailed": "Could not load SOS statistics.",
+  "sosStatsTotalCreated": "Total SOS",
+  "sosStatsRealCount": "Real SOS",
+  "sosStatsFalseCount": "False alarms",
+  "sosStatsUnverifiedCount": "Unverified",
+  "sosStatsMapTitle": "SOS Density Map",
+  "sosStatsMapSubtitle": "{count} signal coordinates in selected timeframe",
+  "@sosStatsMapSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosStatsDensityLow": "Low",
+  "sosStatsDensityHigh": "High",
+  "sosStatsAdminWorkloadTitle": "Admin SOS workload",
+  "sosStatsAdminWorkloadSubtitle": "Number of SOS signals handled by each Admin",
+  "sosStatsAdminWorkloadBreakdown": "{realCount} real · {falseCount} false alarm",
+  "@sosStatsAdminWorkloadBreakdown": {
+    "placeholders": {
+      "realCount": {
+        "type": "int"
+      },
+      "falseCount": {
+        "type": "int"
+      }
+    }
+  },
+  "sosStatsNoDataInRange": "No SOS data in this timeframe.",
+  "sosStatsRepeatOffendersTitle": "Repeat false-alarm violators (post-warning)",
+  "sosStatsRepeatOffendersSubtitle": "Users who received an email warning yet intentionally sent false SOS again",
+  "sosStatsNoRepeatOffenders": "No repeat false-alarm violators after warning.",
+  "sosStatsFalseOffendersTitle": "Frequent false-alarm users",
+  "sosStatsFalseOffendersSubtitle": "Tap a user to review history, send warning email, or take action",
+  "sosStatsNoFalseOffenders": "No false-alarm offenders in this timeframe.",
+  "sosStatsRealUsersTitle": "Frequent verified-real SOS users",
+  "sosStatsRealUsersSubtitle": "Citizens who most frequently needed verified real SOS assistance",
+  "sosStatsNoRealUsers": "No verified real SOS users in this timeframe.",
+  "sosStatsLastSosAt": "Last SOS: {time}",
+  "@sosStatsLastSosAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sosStatsRealCountShort": "{count} real",
+  "@sosStatsRealCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderLockedTag": "Locked",
+  "sosOffenderActiveTag": "Active",
+  "sosOffenderRepeatTag": "Repeat",
+  "sosOffenderWarnedTag": "Warned ({count})",
+  "@sosOffenderWarnedTag": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderRepeatDetailLine": "{repeatCount} false alarms after {warningCount} warning(s)",
+  "@sosOffenderRepeatDetailLine": {
+    "placeholders": {
+      "repeatCount": {
+        "type": "int"
+      },
+      "warningCount": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderFalseCountLabel": "{count} verified false alarms",
+  "@sosOffenderFalseCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderFalseCountShort": "{count} false",
+  "@sosOffenderFalseCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosOffenderLoadFailed": "Could not load offender details.",
+  "sosOffenderMetricFalseAlarms": "False alarms",
+  "sosOffenderMetricWarnings": "Warnings sent",
+  "sosOffenderMetricPostWarning": "Post-warning violations",
+  "sosWarnSectionTitle": "Send warning email",
+  "sosWarnSectionSubtitle": "Notify this user by email about repeated false SOS signals and potential account suspension.",
+  "sosWarnNoteLabel": "Warning note (optional)",
+  "sosWarnNoteHint": "Add specific details to include in the warning email...",
+  "sosWarnSendButton": "Send email warning",
+  "sosWarnConfirmTitle": "Send false-alarm warning email?",
+  "sosWarnConfirmMessage": "An official warning email will be sent to {name} ({email}).",
+  "@sosWarnConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sosWarnSentSuccess": "Warning email sent to user",
+  "sosWarnHistoryTitle": "Warning history ({count})",
+  "@sosWarnHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosWarnHistoryEmpty": "No warnings have been sent to this user yet.",
+  "sosOffenderFalseAlertsTitle": "Verified false-alarm SOS signals ({count})",
+  "@sosOffenderFalseAlertsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosDirectLockSectionTitle": "Direct account lock (no Board resolution required)",
+  "sosDirectLockSectionDesc": "This user intentionally sent false SOS again after being warned. You can lock their account immediately without waiting for Board of Directors approval.",
+  "sosDirectLockButton": "Lock account immediately",
+  "sosDirectLockDialogTitle": "Lock {name}'s account immediately?",
+  "@sosDirectLockDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosDirectLockDialogMessage": "This action bypasses the Board resolution process, immediately revokes the user's access, and sends a lock notice email.",
+  "sosDirectLockReasonLabel": "Reason for locking account",
+  "sosDirectLockReasonHint": "Describe the repeated false SOS violations after warning...",
+  "sosDirectLockReasonHelper": "At least {minLength} characters required",
+  "@sosDirectLockReasonHelper": {
+    "placeholders": {
+      "minLength": {
+        "type": "int"
+      }
+    }
+  },
+  "sosDirectLockConfirmButton": "Confirm direct lock",
+  "sosDirectLockSuccess": "User account locked directly"
 }

@@ -18,6 +18,11 @@ class RouterPath {
   static String get sosActive => RouteName.sosActive.path;
   static String get sosWatch => RouteName.sosWatch.path;
   static String sosWatchWithId(String id) => RouteName.sosWatch.path.replaceAll(':id', id);
+  static String get sosHistory => RouteName.sosHistory.path;
+  static String get sosDetail => RouteName.sosDetail.path;
+  static String sosDetailWithId(String id) => RouteName.sosDetail.path.replaceAll(':id', id);
+  static String get sosMap => RouteName.sosMap.path;
+  static String sosMapWithId(String id) => RouteName.sosMap.path.replaceAll(':id', id);
   static String emergencyContactsWithTab(String tab) =>
       Uri(path: RouteName.emergencyContacts.path, queryParameters: {'tab': tab}).toString();
   static String get editProfile => RouteName.editProfile.path;

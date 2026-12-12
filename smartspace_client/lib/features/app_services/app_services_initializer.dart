@@ -94,10 +94,16 @@ class _AppServicesInitializerState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     ref.read(callControllerProvider.notifier).onAppLifecycleChanged(state);
+    if (state == AppLifecycleState.resumed && ref.read(sosProvider).isLoaded) {
+      ref.read(sosProvider.notifier).loadActive();
+    }
   }
 
   void _setupWebSockets() {
     WsServicesRegistry.setupAll();
+    if (ref.read(sosProvider).isLoaded) {
+      ref.read(sosProvider.notifier).loadActive();
+    }
   }
 
   @override

@@ -1721,4 +1721,150 @@ class AppLocalizationsEn extends AppLocalizations {
   String sosAccuracy(Object meters) {
     return 'Accurate to about $meters m';
   }
+
+  @override
+  String get sosSendNow => 'Send SOS immediately';
+
+  @override
+  String get sosLocationRequiredToSend =>
+      'Please turn on device location to send an SOS signal.';
+
+  @override
+  String get sosTurnOnLocation => 'Turn on location';
+
+  @override
+  String get sosStatusWaiting => 'Waiting for response';
+
+  @override
+  String get sosStatusHandling => 'Being handled';
+
+  @override
+  String get sosStatusResolved => 'Closed';
+
+  @override
+  String get sosAssignedAdminLabel => 'Assigned administrator';
+
+  @override
+  String get sosWaitingForAdminShort =>
+      'Alert sent — waiting for an administrator to accept';
+
+  @override
+  String get sosCompletedByAdminTitle => 'SOS completed';
+
+  @override
+  String sosCompletedByAdminSubtitle(Object name) {
+    return '$name has completed and closed your SOS signal.';
+  }
+
+  @override
+  String get sosAdminNoteLabel => 'Administrator notes';
+
+  @override
+  String get sosAdminNoNote => 'No additional notes from the administrator.';
+
+  @override
+  String get sosCloseAndReturnHome => 'Done';
+
+  @override
+  String get sosCloseReasonTitle => 'End SOS signal';
+
+  @override
+  String get sosCloseReasonSubtitle =>
+      'Please let us know why you are closing this SOS.';
+
+  @override
+  String get sosCloseReasonSafe => 'I am safe now';
+
+  @override
+  String get sosCloseReasonFalseAlarm => 'Accidental / False alarm';
+
+  @override
+  String get sosCloseReasonOther => 'Other reason';
+
+  @override
+  String get sosCloseReasonNoteLabel => 'Details (optional)';
+
+  @override
+  String get sosCloseReasonOtherHint => 'Describe your reason...';
+
+  @override
+  String get sosCloseReasonOtherRequired =>
+      'Please enter a reason before ending the SOS.';
+
+  @override
+  String get sosConfirmEndAction => 'End SOS';
+
+  @override
+  String get sosClosedSuccessToast => 'Your SOS signal has been closed.';
+
+  @override
+  String get sosHistory => 'SOS History';
+
+  @override
+  String get sosHistoryTabActive => 'Active SOS';
+
+  @override
+  String get sosHistoryTabClosed => 'Closed history';
+
+  @override
+  String get sosHistoryEmptyActive => 'No active SOS signals right now.';
+
+  @override
+  String get sosHistoryEmptyClosed => 'No closed SOS history yet.';
+
+  @override
+  String get sosHistoryLoadFailed => 'Could not load SOS history.';
+
+  @override
+  String get sosHistoryAwaitingAdmin => 'Awaiting administrator';
+
+  @override
+  String get sosDetailTitle => 'SOS Detail';
+
+  @override
+  String get sosTimelineTitle => 'Timeline';
+
+  @override
+  String get sosTimelineCreated => 'SOS sent';
+
+  @override
+  String sosTimelineAcknowledged(Object name) {
+    return 'Accepted by $name';
+  }
+
+  @override
+  String sosTimelineResolvedByAdmin(Object name) {
+    return 'Completed by $name';
+  }
+
+  @override
+  String get sosTimelineResolvedByClient => 'Ended by you';
+
+  @override
+  String get sosClientReasonLabel => 'Your termination reason';
+
+  @override
+  String get sosVerificationLabel => 'Verification result';
+
+  @override
+  String get sosVerificationPending => 'Pending administrator verification';
+
+  @override
+  String get sosVerificationReal => 'Verified real SOS';
+
+  @override
+  String get sosVerificationFalse => 'Verified false alarm';
+
+  @override
+  String get sosTrackTitle => 'Location history';
+
+  @override
+  String sosEndedAt(Object time) {
+    return 'Ended at $time';
+  }
+
+  @override
+  String sosNotifiedContactsCount(Object count) {
+    return '$count emergency contacts notified';
+  }
 }

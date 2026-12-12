@@ -31,7 +31,9 @@ class Sidebar extends ConsumerWidget {
     final notificationState = ref.watch(notificationProvider);
     final unreadCount = notificationState.countModel?.notifNumber ?? 0;
     final chatUnreadCount = ref.watch(adminChatTotalUnreadProvider);
-    final sosOpenCount = ref.watch(sosOpenCountProvider).valueOrNull ?? 0;
+    final sosCounts = ref.watch(sosCountsProvider).valueOrNull;
+    final sosOpenCount = sosCounts?.openCount ?? 0;
+    final sosRepeatOffenderCount = sosCounts?.repeatOffenderCount ?? 0;
     final currentPath = _getCurrentPath(context);
 
     return Drawer(
@@ -170,22 +172,10 @@ class Sidebar extends ConsumerWidget {
                   _SidebarItem(
                     icon: Icons.sos,
                     label: l10n.routeSosCenter,
-                    trailing: sosOpenCount > 0
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.error,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              sosOpenCount > 99 ? '99+' : sosOpenCount.toString(),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onError,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          )
-                        : null,
+                    trailing: _SosSidebarBadges(
+                      openCount: sosOpenCount,
+                      repeatOffenderCount: sosRepeatOffenderCount,
+                    ),
                     isSelected: currentPath.startsWith(RouterPath.sosCenter),
                     onTap: () {
                       Navigator.pop(context);
@@ -430,7 +420,9 @@ class WebSidebar extends ConsumerWidget {
     final notificationState = ref.watch(notificationProvider);
     final unreadCount = notificationState.countModel?.notifNumber ?? 0;
     final chatUnreadCount = ref.watch(adminChatTotalUnreadProvider);
-    final sosOpenCount = ref.watch(sosOpenCountProvider).valueOrNull ?? 0;
+    final sosCounts = ref.watch(sosCountsProvider).valueOrNull;
+    final sosOpenCount = sosCounts?.openCount ?? 0;
+    final sosRepeatOffenderCount = sosCounts?.repeatOffenderCount ?? 0;
     final currentPath = _getCurrentPath(context);
 
     return Column(
@@ -538,6 +530,8 @@ class WebSidebar extends ConsumerWidget {
                 isExpanded: isExpanded,
                 isSelected: currentPath.startsWith(RouterPath.sosCenter),
                 badge: sosOpenCount > 0 ? sosOpenCount : null,
+                secondaryWarningBadge:
+                    sosRepeatOffenderCount > 0 ? sosRepeatOffenderCount : null,
                 onTap: () {
                   if (currentPath != RouterPath.sosCenter) {
                     context.push(RouterPath.sosCenter);
@@ -727,6 +721,7 @@ class _WebSidebarItem extends StatelessWidget {
   final Color? iconColor;
   final Color? textColor;
   final int? badge;
+  final int? secondaryWarningBadge;
 
   const _WebSidebarItem({
     required this.icon,
@@ -737,6 +732,7 @@ class _WebSidebarItem extends StatelessWidget {
     this.iconColor,
     this.textColor,
     this.badge,
+    this.secondaryWarningBadge,
   });
 
   @override
@@ -791,6 +787,15 @@ class _WebSidebarItem extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (secondaryWarningBadge != null)
+                  Positioned(
+                    right: 14,
+                    bottom: 0,
+                    child: _WarningBadgePill(
+                      count: secondaryWarningBadge!,
+                      compact: true,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -825,6 +830,10 @@ class _WebSidebarItem extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            if (secondaryWarningBadge != null) ...[
+              _WarningBadgePill(count: secondaryWarningBadge!),
+              if (badge != null) const SizedBox(width: 4),
+            ],
             if (badge != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -841,6 +850,90 @@ class _WebSidebarItem extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SosSidebarBadges extends StatelessWidget {
+  final int openCount;
+  final int repeatOffenderCount;
+
+  const _SosSidebarBadges({
+    required this.openCount,
+    required this.repeatOffenderCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (openCount <= 0 && repeatOffenderCount <= 0) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (repeatOffenderCount > 0) ...[
+          _WarningBadgePill(count: repeatOffenderCount),
+          if (openCount > 0) const SizedBox(width: 4),
+        ],
+        if (openCount > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.error,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              openCount > 99 ? '99+' : '$openCount',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onError,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _WarningBadgePill extends StatelessWidget {
+  final int count;
+  final bool compact;
+
+  const _WarningBadgePill({required this.count, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final warning = AppSemanticColors.of(context).warning;
+    final onWarning =
+        ThemeData.estimateBrightnessForColor(warning) == Brightness.dark
+            ? theme.colorScheme.onPrimary
+            : theme.colorScheme.onSurface;
+    final l10n = AppLocalizations.of(context);
+
+    return Tooltip(
+      message: l10n?.sosSidebarRepeatOffenderTooltip(count) ?? '$count',
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 4 : 7,
+          vertical: compact ? 1 : 2,
+        ),
+        decoration: BoxDecoration(
+          color: warning,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          count > 99 ? '99+' : '$count',
+          style: (compact
+                  ? theme.textTheme.labelSmall?.copyWith(fontSize: 9)
+                  : theme.textTheme.labelSmall)
+              ?.copyWith(
+            color: onWarning,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
     );

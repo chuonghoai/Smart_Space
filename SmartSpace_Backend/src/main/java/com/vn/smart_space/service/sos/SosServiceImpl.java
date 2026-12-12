@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
@@ -17,17 +17,22 @@ import org.springframework.transaction.annotation.Transactional;
 import com.vn.smart_space.consts.EEmergencyContactConsent;
 import com.vn.smart_space.consts.EEmergencyContactStatus;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.ESosClientCloseReason;
 import com.vn.smart_space.consts.ESosResolution;
 import com.vn.smart_space.consts.ESosStatus;
+import com.vn.smart_space.consts.ESosVerificationStatus;
 import com.vn.smart_space.consts.EUserStatus;
 import com.vn.smart_space.dto.PageResponse;
+import com.vn.smart_space.dto.request.sos.CloseSosRequest;
 import com.vn.smart_space.dto.request.sos.ResolveSosRequest;
 import com.vn.smart_space.dto.request.sos.SosLocationRequest;
 import com.vn.smart_space.dto.request.sos.StartSosRequest;
 import com.vn.smart_space.dto.response.sos.SosAlertResponse;
+import com.vn.smart_space.dto.response.sos.SosCountsResponse;
 import com.vn.smart_space.dto.response.sos.SosLocationPointResponse;
 import com.vn.smart_space.dto.response.sos.SosUserResponse;
 import com.vn.smart_space.exception.BadRequestException;
+import com.vn.smart_space.exception.ConflictException;
 import com.vn.smart_space.exception.ResourceNotFoundException;
 import com.vn.smart_space.model.EmergencyContact;
 import com.vn.smart_space.model.SosAlert;
@@ -45,7 +50,7 @@ import lombok.experimental.FieldDefaults;
 
 /**
  * SOS của cư dân: báo toàn bộ admin và các liên hệ khẩn cấp đã đồng ý,
- * nhận vị trí định kỳ cho tới khi người gửi an toàn hoặc admin kết thúc.
+ * nhận vị trí định kỳ cho tới khi người gửi tự đóng hoặc admin xác minh kết thúc.
  */
 @Service
 @RequiredArgsConstructor
@@ -95,6 +100,7 @@ public class SosServiceImpl implements ISosService {
         SosAlert sos = SosAlert.builder()
                 .user(user)
                 .status(ESosStatus.ACTIVE)
+                .verificationStatus(ESosVerificationStatus.UNVERIFIED)
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
                 .accuracy(request.getAccuracy())
@@ -118,6 +124,23 @@ public class SosServiceImpl implements ISosService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<SosAlertResponse> getMyHistory(String userId, String status, int page, int size) {
+        List<ESosStatus> statuses = switch (status == null ? "" : status.trim().toLowerCase()) {
+            case "open", "active" -> OPEN;
+            case "resolved", "closed" -> List.of(ESosStatus.RESOLVED);
+            case "all", "" -> List.of(ESosStatus.values());
+            default -> throw new BadRequestException("sos.invalid_status");
+        };
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
+        Page<SosAlert> result = sosRepository.findByUserIdAndStatusIn(
+                userId, statuses,
+                PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt")));
+        return toPageResponse(result, safePage, safeSize);
+    }
+
+    @Override
     @Transactional
     public SosAlertResponse updateLocation(String userId, String sosId, SosLocationRequest request) {
         SosAlert sos = findOwnedOpen(userId, sosId);
@@ -131,8 +154,19 @@ public class SosServiceImpl implements ISosService {
 
     @Override
     @Transactional
-    public SosAlertResponse markSafe(String userId, String sosId) {
+    public SosAlertResponse markSafe(String userId, String sosId, CloseSosRequest request) {
+        ESosClientCloseReason reason = request != null
+                ? ESosClientCloseReason.fromApi(request.getReasonType())
+                : ESosClientCloseReason.NOW_SAFE;
+        if (reason == null) {
+            throw new BadRequestException("sos.client_reason.invalid");
+        }
+        String clientNote = request != null ? trimToNull(request.getReasonNote()) : null;
+
         SosAlert sos = findOwnedOpen(userId, sosId);
+        sos.setClientCloseReason(reason);
+        sos.setClientCloseNote(clientNote);
+        sos.setVerificationStatus(ESosVerificationStatus.UNVERIFIED);
         close(sos, sos.getUser(), ESosResolution.SAFE_BY_USER, null);
         return notifyClosed(sos, "safe", false);
     }
@@ -148,7 +182,7 @@ public class SosServiceImpl implements ISosService {
         if (!allowed) {
             throw new AccessDeniedException("sos.forbidden");
         }
-        return toResponse(sos, false);
+        return toResponse(sos, true);
     }
 
     // Admin
@@ -156,29 +190,45 @@ public class SosServiceImpl implements ISosService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<SosAlertResponse> list(String status, int page, int size) {
-        List<ESosStatus> statuses = switch (status == null ? "" : status.trim().toLowerCase()) {
+        String normalized = status == null ? "" : status.trim().toLowerCase();
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
+
+        if ("unverified".equals(normalized)) {
+            Page<SosAlert> result = sosRepository.findUnverifiedByStatus(
+                    ESosStatus.RESOLVED,
+                    ESosVerificationStatus.UNVERIFIED,
+                    PageRequest.of(safePage - 1, safeSize,
+                            Sort.by(Sort.Direction.DESC, "resolvedAt")
+                                    .and(Sort.by(Sort.Direction.DESC, "createdAt"))));
+            return toPageResponse(result, safePage, safeSize);
+        }
+
+        List<ESosStatus> statuses = switch (normalized) {
             case "open" -> OPEN;
             case "resolved" -> List.of(ESosStatus.RESOLVED);
             case "all", "" -> List.of(ESosStatus.values());
             default -> throw new BadRequestException("sos.invalid_status");
         };
-        int safePage = Math.max(1, page);
-        int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
         Page<SosAlert> result = sosRepository.findByStatusIn(statuses,
                 PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt")));
-        return PageResponse.<SosAlertResponse>builder()
-                .currentPage(safePage)
-                .pageSize(safeSize)
-                .totalPages(result.getTotalPages())
-                .totalElements(result.getTotalElements())
-                .content(result.getContent().stream().map(s -> toResponse(s, false)).toList())
-                .build();
+        return toPageResponse(result, safePage, safeSize);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Map<String, Long> openCount() {
-        return Map.of("count", sosRepository.countByStatusIn(OPEN));
+    public SosCountsResponse counts() {
+        long openCount = sosRepository.countByStatusIn(OPEN);
+        long unverifiedCount = sosRepository.countUnverifiedByStatus(
+                ESosStatus.RESOLVED, ESosVerificationStatus.UNVERIFIED);
+        long repeatOffenderCount = sosRepository.countActiveRepeatOffenders(
+                ESosVerificationStatus.FALSE_ALARM, EUserStatus.active);
+        return SosCountsResponse.builder()
+                .count(openCount)
+                .openCount(openCount)
+                .unverifiedCount(unverifiedCount)
+                .repeatOffenderCount(repeatOffenderCount)
+                .build();
     }
 
     @Override
@@ -193,8 +243,11 @@ public class SosServiceImpl implements ISosService {
     @Transactional
     public SosAlertResponse acknowledge(String adminId, String sosId) {
         SosAlert sos = lockDetail(sosId);
+        if (sos.getStatus() == ESosStatus.ACKNOWLEDGED) {
+            throw new ConflictException("sos.already_acknowledged", SosNotifier.displayName(sos.getAcknowledgedBy()));
+        }
         if (sos.getStatus() != ESosStatus.ACTIVE) {
-            throw new BadRequestException("sos.not_active");
+            throw new BadRequestException("sos.already_resolved");
         }
         User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
@@ -214,12 +267,65 @@ public class SosServiceImpl implements ISosService {
         if (!sos.getStatus().isOpen()) {
             throw new BadRequestException("sos.already_resolved");
         }
+        if (sos.getStatus() == ESosStatus.ACKNOWLEDGED
+                && sos.getAcknowledgedBy() != null
+                && !Objects.equals(sos.getAcknowledgedBy().getId(), adminId)) {
+            throw new ConflictException("sos.resolve.assigned_to_other",
+                    SosNotifier.displayName(sos.getAcknowledgedBy()));
+        }
         User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
-        ESosResolution resolution = request.isFalseAlarm() ? ESosResolution.FALSE_ALARM
+
+        ESosResolution resolution = request.isFalseAlarm()
+                ? ESosResolution.FALSE_ALARM
                 : ESosResolution.RESOLVED_BY_ADMIN;
-        close(sos, admin, resolution, trimToNull(request.getNote()));
+        ESosVerificationStatus verdict = request.isFalseAlarm()
+                ? ESosVerificationStatus.FALSE_ALARM
+                : ESosVerificationStatus.REAL_SOS;
+        String note = trimToNull(request.getNote());
+        LocalDateTime now = LocalDateTime.now();
+
+        close(sos, admin, resolution, note, now);
+        sos.setVerificationStatus(verdict);
+        sos.setVerifiedBy(admin);
+        sos.setVerifiedAt(now);
+        sos.setVerificationNote(note);
+
         return notifyClosed(sos, request.isFalseAlarm() ? "false_alarm" : "handled", true);
+    }
+
+    @Override
+    @Transactional
+    public SosAlertResponse verify(String adminId, String sosId, ResolveSosRequest request) {
+        SosAlert sos = lockDetail(sosId);
+        if (sos.getStatus().isOpen()) {
+            throw new BadRequestException("sos.must_be_closed_to_verify");
+        }
+        ESosVerificationStatus currentVerification = effectiveVerification(sos);
+        if (currentVerification != ESosVerificationStatus.UNVERIFIED) {
+            throw new BadRequestException("sos.already_verified");
+        }
+        User admin = userRepository.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
+
+        ESosVerificationStatus verdict = request.isFalseAlarm()
+                ? ESosVerificationStatus.FALSE_ALARM
+                : ESosVerificationStatus.REAL_SOS;
+        String note = trimToNull(request.getNote());
+        LocalDateTime now = LocalDateTime.now();
+
+        sos.setVerificationStatus(verdict);
+        sos.setVerifiedBy(admin);
+        sos.setVerifiedAt(now);
+        sos.setVerificationNote(note);
+
+        if (verdict == ESosVerificationStatus.FALSE_ALARM) {
+            rateLimitService.recordCooldown(sos.getUser().getId(), ESosResolution.FALSE_ALARM);
+        }
+
+        SosAlertResponse response = toResponse(sos, false);
+        notifier.notifyVerified(response, watcherIds(sos));
+        return response;
     }
 
     // Helpers
@@ -241,8 +347,7 @@ public class SosServiceImpl implements ISosService {
     }
 
     /**
-     * Khoá dòng trước khi đọc để các thao tác đổi trạng thái đồng thời chỉ một bên
-     * thắng.
+     * Khoá dòng trước khi đọc để các thao tác đổi trạng thái đồng thời chỉ một bên thắng.
      */
     private SosAlert lockDetail(String sosId) {
         sosRepository.lockById(sosId).orElseThrow(() -> new ResourceNotFoundException("sos.not_found"));
@@ -276,10 +381,14 @@ public class SosServiceImpl implements ISosService {
     }
 
     private static void close(SosAlert sos, User by, ESosResolution resolution, String note) {
+        close(sos, by, resolution, note, LocalDateTime.now());
+    }
+
+    private static void close(SosAlert sos, User by, ESosResolution resolution, String note, LocalDateTime at) {
         sos.setStatus(ESosStatus.RESOLVED);
         sos.setResolution(resolution);
         sos.setResolvedBy(by);
-        sos.setResolvedAt(LocalDateTime.now());
+        sos.setResolvedAt(at);
         sos.setResolutionNote(note);
     }
 
@@ -321,10 +430,6 @@ public class SosServiceImpl implements ISosService {
                 .toList();
     }
 
-    /**
-     * Người đang theo dõi realtime: người gửi, toàn bộ admin, liên hệ có tài khoản
-     * đã đồng ý.
-     */
     private Set<String> watcherIds(SosAlert sos) {
         List<User> linkedContacts = appContacts(
                 contactRepository.findByOwnerAndStatus(sos.getUser().getId(), EEmergencyContactStatus.ACCEPTED));
@@ -339,7 +444,17 @@ public class SosServiceImpl implements ISosService {
         return ids;
     }
 
-    private SosAlertResponse toResponse(SosAlert sos, boolean withTrack) {
+    private PageResponse<SosAlertResponse> toPageResponse(Page<SosAlert> result, int safePage, int safeSize) {
+        return PageResponse.<SosAlertResponse>builder()
+                .currentPage(safePage)
+                .pageSize(safeSize)
+                .totalPages(result.getTotalPages())
+                .totalElements(result.getTotalElements())
+                .content(result.getContent().stream().map(s -> toResponse(s, false)).toList())
+                .build();
+    }
+
+    SosAlertResponse toResponse(SosAlert sos, boolean withTrack) {
         List<SosLocationPointResponse> track = withTrack
                 ? pointRepository.findTop200BySosAlertIdOrderByRecordedAtDesc(sos.getId()).stream()
                         .map(p -> SosLocationPointResponse.builder()
@@ -350,6 +465,11 @@ public class SosServiceImpl implements ISosService {
                                 .build())
                         .toList()
                 : null;
+        return toSummaryResponse(sos, track);
+    }
+
+    static SosAlertResponse toSummaryResponse(SosAlert sos, List<SosLocationPointResponse> track) {
+        ESosVerificationStatus verification = effectiveVerification(sos);
         return SosAlertResponse.builder()
                 .id(sos.getId())
                 .status(sos.getStatus().name())
@@ -366,12 +486,33 @@ public class SosServiceImpl implements ISosService {
                 .resolvedBy(toUser(sos.getResolvedBy()))
                 .resolvedAt(sos.getResolvedAt())
                 .resolutionNote(sos.getResolutionNote())
+                .clientCloseReason(sos.getClientCloseReason() != null ? sos.getClientCloseReason().name() : null)
+                .clientCloseNote(sos.getClientCloseNote())
+                .verificationStatus(verification.name())
+                .verifiedBy(toUser(sos.getVerifiedBy()))
+                .verifiedAt(sos.getVerifiedAt())
+                .verificationNote(sos.getVerificationNote())
                 .createdAt(sos.getCreatedAt())
                 .track(track)
                 .build();
     }
 
-    private static SosUserResponse toUser(User user) {
+    static ESosVerificationStatus effectiveVerification(SosAlert sos) {
+        if (sos.getVerificationStatus() != null) {
+            return sos.getVerificationStatus();
+        }
+        if (sos.getStatus() == ESosStatus.RESOLVED) {
+            if (sos.getResolution() == ESosResolution.RESOLVED_BY_ADMIN) {
+                return ESosVerificationStatus.REAL_SOS;
+            }
+            if (sos.getResolution() == ESosResolution.FALSE_ALARM) {
+                return ESosVerificationStatus.FALSE_ALARM;
+            }
+        }
+        return ESosVerificationStatus.UNVERIFIED;
+    }
+
+    static SosUserResponse toUser(User user) {
         if (user == null) {
             return null;
         }
@@ -384,7 +525,7 @@ public class SosServiceImpl implements ISosService {
                 .build();
     }
 
-    private static String trimToNull(String value) {
+    static String trimToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
 }

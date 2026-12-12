@@ -3247,6 +3247,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Accurate to about {meters} m'**
   String sosAccuracy(Object meters);
+
+  /// No description provided for @sosSendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SOS immediately'**
+  String get sosSendNow;
+
+  /// No description provided for @sosLocationRequiredToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Please turn on device location to send an SOS signal.'**
+  String get sosLocationRequiredToSend;
+
+  /// No description provided for @sosTurnOnLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location'**
+  String get sosTurnOnLocation;
+
+  /// No description provided for @sosStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for response'**
+  String get sosStatusWaiting;
+
+  /// No description provided for @sosStatusHandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Being handled'**
+  String get sosStatusHandling;
+
+  /// No description provided for @sosStatusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get sosStatusResolved;
+
+  /// No description provided for @sosAssignedAdminLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned administrator'**
+  String get sosAssignedAdminLabel;
+
+  /// No description provided for @sosWaitingForAdminShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert sent — waiting for an administrator to accept'**
+  String get sosWaitingForAdminShort;
+
+  /// No description provided for @sosCompletedByAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS completed'**
+  String get sosCompletedByAdminTitle;
+
+  /// No description provided for @sosCompletedByAdminSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has completed and closed your SOS signal.'**
+  String sosCompletedByAdminSubtitle(Object name);
+
+  /// No description provided for @sosAdminNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator notes'**
+  String get sosAdminNoteLabel;
+
+  /// No description provided for @sosAdminNoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional notes from the administrator.'**
+  String get sosAdminNoNote;
+
+  /// No description provided for @sosCloseAndReturnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get sosCloseAndReturnHome;
+
+  /// No description provided for @sosCloseReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End SOS signal'**
+  String get sosCloseReasonTitle;
+
+  /// No description provided for @sosCloseReasonSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please let us know why you are closing this SOS.'**
+  String get sosCloseReasonSubtitle;
+
+  /// No description provided for @sosCloseReasonSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'I am safe now'**
+  String get sosCloseReasonSafe;
+
+  /// No description provided for @sosCloseReasonFalseAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Accidental / False alarm'**
+  String get sosCloseReasonFalseAlarm;
+
+  /// No description provided for @sosCloseReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get sosCloseReasonOther;
+
+  /// No description provided for @sosCloseReasonNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get sosCloseReasonNoteLabel;
+
+  /// No description provided for @sosCloseReasonOtherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe your reason...'**
+  String get sosCloseReasonOtherHint;
+
+  /// No description provided for @sosCloseReasonOtherRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a reason before ending the SOS.'**
+  String get sosCloseReasonOtherRequired;
+
+  /// No description provided for @sosConfirmEndAction.
+  ///
+  /// In en, this message translates to:
+  /// **'End SOS'**
+  String get sosConfirmEndAction;
+
+  /// No description provided for @sosClosedSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS signal has been closed.'**
+  String get sosClosedSuccessToast;
+
+  /// No description provided for @sosHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS History'**
+  String get sosHistory;
+
+  /// No description provided for @sosHistoryTabActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active SOS'**
+  String get sosHistoryTabActive;
+
+  /// No description provided for @sosHistoryTabClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed history'**
+  String get sosHistoryTabClosed;
+
+  /// No description provided for @sosHistoryEmptyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'No active SOS signals right now.'**
+  String get sosHistoryEmptyActive;
+
+  /// No description provided for @sosHistoryEmptyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No closed SOS history yet.'**
+  String get sosHistoryEmptyClosed;
+
+  /// No description provided for @sosHistoryLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load SOS history.'**
+  String get sosHistoryLoadFailed;
+
+  /// No description provided for @sosHistoryAwaitingAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting administrator'**
+  String get sosHistoryAwaitingAdmin;
+
+  /// No description provided for @sosDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS Detail'**
+  String get sosDetailTitle;
+
+  /// No description provided for @sosTimelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get sosTimelineTitle;
+
+  /// No description provided for @sosTimelineCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS sent'**
+  String get sosTimelineCreated;
+
+  /// No description provided for @sosTimelineAcknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted by {name}'**
+  String sosTimelineAcknowledged(Object name);
+
+  /// No description provided for @sosTimelineResolvedByAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed by {name}'**
+  String sosTimelineResolvedByAdmin(Object name);
+
+  /// No description provided for @sosTimelineResolvedByClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended by you'**
+  String get sosTimelineResolvedByClient;
+
+  /// No description provided for @sosClientReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your termination reason'**
+  String get sosClientReasonLabel;
+
+  /// No description provided for @sosVerificationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification result'**
+  String get sosVerificationLabel;
+
+  /// No description provided for @sosVerificationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending administrator verification'**
+  String get sosVerificationPending;
+
+  /// No description provided for @sosVerificationReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified real SOS'**
+  String get sosVerificationReal;
+
+  /// No description provided for @sosVerificationFalse.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified false alarm'**
+  String get sosVerificationFalse;
+
+  /// No description provided for @sosTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location history'**
+  String get sosTrackTitle;
+
+  /// No description provided for @sosEndedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended at {time}'**
+  String sosEndedAt(Object time);
+
+  /// No description provided for @sosNotifiedContactsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} emergency contacts notified'**
+  String sosNotifiedContactsCount(Object count);
 }
 
 class _AppLocalizationsDelegate

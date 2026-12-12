@@ -26,6 +26,7 @@ public class MailService implements IMailService {
     private static final String STAFF_CREDENTIALS_TEMPLATE = "mail/staff-credentials";
     private static final String ADMIN_CREDENTIALS_TEMPLATE = "mail/admin-credentials";
     private static final String ACCOUNT_LOCKED_TEMPLATE = "mail/account-locked";
+    private static final String SOS_FALSE_ALARM_WARNING_TEMPLATE = "mail/sos-false-alarm-warning";
 
     private final JavaMailSender mailSender;
     private final MessageSource messageSource;
@@ -133,6 +134,62 @@ public class MailService implements IMailService {
                 "mail.account.locked.body",
                 new Object[] { displayName, reason },
                 locale);
+
+        sendHtml(toEmail, subject, plainText, html);
+    }
+
+    @Override
+    public void sendAccountLockedDirectlyEmail(String toEmail, String fullName, String reason, String language) {
+        Locale locale = resolveLocale(language);
+        String displayName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : toEmail;
+
+        Context context = new Context(locale);
+        context.setVariable("lang", locale.getLanguage());
+        context.setVariable("fullName", displayName);
+        context.setVariable("reason", reason);
+        context.setVariable("introText",
+                messageSource.getMessage("mail.account.locked.sos_direct.intro", null, locale));
+        context.setVariable("logoUrl", blankToNull(logoUrl));
+        context.setVariable("supportEmail", blankToNull(supportEmail));
+        context.setVariable("year", String.valueOf(Year.now().getValue()));
+
+        String subject = messageSource.getMessage("mail.account.locked.subject", null, locale);
+        String html = templateEngine.process(ACCOUNT_LOCKED_TEMPLATE, context);
+        String plainText = messageSource.getMessage(
+                "mail.account.locked.sos_direct.body",
+                new Object[] { displayName, reason },
+                locale);
+
+        sendHtml(toEmail, subject, plainText, html);
+    }
+
+    @Override
+    public void sendSosFalseAlarmWarningEmail(String toEmail, String fullName, long falseAlarmCount,
+            String note, String language) {
+        Locale locale = resolveLocale(language);
+        String displayName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : toEmail;
+        String cleanNote = blankToNull(note);
+
+        Context context = new Context(locale);
+        context.setVariable("lang", locale.getLanguage());
+        context.setVariable("fullName", displayName);
+        context.setVariable("falseAlarmCount", String.valueOf(falseAlarmCount));
+        context.setVariable("note", cleanNote);
+        context.setVariable("logoUrl", blankToNull(logoUrl));
+        context.setVariable("supportEmail", blankToNull(supportEmail));
+        context.setVariable("year", String.valueOf(Year.now().getValue()));
+
+        String subject = messageSource.getMessage("mail.sos.warning.subject", null, locale);
+        String html = templateEngine.process(SOS_FALSE_ALARM_WARNING_TEMPLATE, context);
+        String plainText = cleanNote != null
+                ? messageSource.getMessage(
+                        "mail.sos.warning.body_with_note",
+                        new Object[] { displayName, String.valueOf(falseAlarmCount), cleanNote },
+                        locale)
+                : messageSource.getMessage(
+                        "mail.sos.warning.body",
+                        new Object[] { displayName, String.valueOf(falseAlarmCount) },
+                        locale);
 
         sendHtml(toEmail, subject, plainText, html);
     }
