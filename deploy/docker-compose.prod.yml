@@ -1,5 +1,6 @@
 # Production stack: Caddy (HTTPS) -> Spring Boot backend -> Redis; MySQL is hosted on TiDB Cloud.
-# Usage (inside deploy/): docker compose -f docker-compose.prod.yml up -d --build
+# Backend image is built by CI, pushed to ECR and swapped in by deploy.sh (see docs/deploy-aws.md).
+# Manual fallback build (inside deploy/): docker compose -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build backend
 
 x-logging: &default-logging
   driver: json-file
@@ -17,7 +18,9 @@ services:
     logging: *default-logging
 
   backend:
-    build: ../SmartSpace_Backend
+    # Local tag maintained by deploy.sh; never pulled directly so a stale registry tag cannot slip in
+    image: smartspace-backend:current
+    pull_policy: never
     restart: unless-stopped
     depends_on: [redis]
     env_file: ./backend.env
@@ -38,6 +41,12 @@ services:
       JAVA_OPTS: "${JAVA_OPTS:--Xms256m -Xmx1g} -Duser.timezone=Asia/Ho_Chi_Minh"
     volumes:
       - ./secrets/firebase-adminsdk.json:/app/secrets/firebase-adminsdk.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8989/v3/api-docs || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 150s
     logging: *default-logging
 
   caddy:

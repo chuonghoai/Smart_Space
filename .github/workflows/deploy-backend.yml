@@ -1,0 +1,276 @@
+name: Deploy Backend
+
+# Build backend image -> push ECR -> deploy to EC2 via AWS SSM (no SSH; least-privilege IAM user key in env "production").
+# Setup & operations: docs/deploy-aws.md (Bước 7).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'SmartSpace_Backend/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit SHA / tag thuộc main cần deploy (để trống = HEAD của main). Dùng để rollback.'
+        required: false
+        default: ''
+      skip_test_gate:
+        description: 'Bỏ qua chờ CI test (chỉ dùng khi rollback khẩn cấp về commit đã từng chạy ổn)'
+        type: boolean
+        default: false
+
+# Never cancel a deploy midway; newer runs queue behind the current one
+concurrency:
+  group: deploy-backend-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+
+jobs:
+  resolve:
+    name: Resolve Target Commit
+    # Skip silently until AWS is configured; only main may deploy
+    if: ${{ vars.EC2_INSTANCE_ID != '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate commit
+        id: resolve
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          ref="${INPUT_REF:-$GITHUB_SHA}"
+          if [[ ! "$ref" =~ ^[A-Za-z0-9._/-]+$ || "$ref" == -* ]]; then
+            echo "::error::Ref không hợp lệ: '$ref'"
+            exit 1
+          fi
+          sha="$(git rev-parse --verify --quiet "${ref}^{commit}" || git rev-parse --verify --quiet "origin/${ref}^{commit}" || true)"
+          if [ -z "$sha" ]; then
+            echo "::error::Không tìm thấy commit '$ref'"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::Commit $sha không thuộc nhánh main, từ chối deploy"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Target commit: $sha"
+
+  test-gate:
+    name: Wait for CI Tests
+    needs: resolve
+    if: ${{ !inputs.skip_test_gate }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      checks: read
+    steps:
+      - name: Wait for "Final Summary" of Playwright Automation Testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          CHECK_NAME: Final Summary
+        run: |
+          # Deploy only commits whose test workflow finished green on this exact SHA
+          deadline=$((SECONDS + 70 * 60))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            read -r status conclusion <<<"$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" \
+              -f check_name="$CHECK_NAME" \
+              --jq '.check_runs | sort_by(.started_at) | last | "\(.status // "none") \(.conclusion // "none")"')"
+            echo "$(date +%T) $CHECK_NAME: status=$status conclusion=$conclusion"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                exit 0
+              fi
+              echo "::error::CI test của commit $SHA kết thúc với '$conclusion', huỷ deploy"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::Quá 70 phút chưa có kết quả CI test cho $SHA"
+          exit 1
+
+  build:
+    name: Build & Push Image
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # AWS keys are environment secrets of "production" (main only), so this job must use that environment too
+    environment: production
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - name: Checkout target commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+          # Image URI contains the account ID and is passed to the deploy job; masked outputs get dropped
+          mask-aws-account-id: false
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Check existing image
+        id: meta
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          echo "image=$REGISTRY/$ECR_REPOSITORY" >> "$GITHUB_OUTPUT"
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Image $SHA đã có trên ECR, bỏ qua build"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Docker Buildx
+        if: ${{ steps.meta.outputs.exists == 'false' }}
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        if: ${{ steps.meta.outputs.exists == 'false' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: SmartSpace_Backend
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.image }}:${{ needs.resolve.outputs.sha }}
+          labels: org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  deploy:
+    name: Deploy to EC2
+    needs: [resolve, test-gate, build]
+    if: >-
+      ${{ !cancelled()
+          && needs.resolve.result == 'success'
+          && needs.build.result == 'success'
+          && (needs.test-gate.result == 'success' || needs.test-gate.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ vars.PROD_DOMAIN != '' && format('https://{0}/swagger-ui/index.html', vars.PROD_DOMAIN) || '' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Run deploy.sh on EC2 via SSM
+        env:
+          SHA: ${{ needs.resolve.outputs.sha }}
+          IMAGE: ${{ needs.build.outputs.image }}
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          APP_DIR: ${{ vars.EC2_APP_DIR || '/home/ubuntu/Smart_Space' }}
+          APP_USER: ${{ vars.EC2_APP_USER || 'ubuntu' }}
+        run: |
+          set -euo pipefail
+          # Values end up in a remote shell command, so restrict them to safe characters
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]               || { echo "::error::SHA không hợp lệ"; exit 1; }
+          [[ "$IMAGE" =~ ^[a-z0-9.-]+/[a-z0-9._/-]+$ ]] || { echo "::error::Image URI không hợp lệ"; exit 1; }
+          [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]+$ ]]         || { echo "::error::EC2_INSTANCE_ID không hợp lệ"; exit 1; }
+          [[ "$APP_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]       || { echo "::error::EC2_APP_DIR không hợp lệ"; exit 1; }
+          [[ "$APP_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]      || { echo "::error::EC2_APP_USER không hợp lệ"; exit 1; }
+          [[ "$AWS_REGION" =~ ^[a-z0-9-]+$ ]]           || { echo "::error::AWS_REGION không hợp lệ"; exit 1; }
+
+          inner='set -eu; cd "$APP_DIR"; git fetch --quiet origin; git checkout --quiet --detach "$DEPLOY_SHA"; exec bash deploy/deploy.sh "$DEPLOY_SHA"'
+          remote="sudo -u $APP_USER -H env APP_DIR=$APP_DIR AWS_REGION=$AWS_REGION BACKEND_IMAGE=$IMAGE DEPLOY_SHA=$SHA bash -c '$inner'"
+          params="$(jq -cn --arg cmd "$remote" '{commands: [$cmd], executionTimeout: ["1200"]}')"
+
+          cmd_id="$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "SmartSpace backend deploy ${SHA:0:12}" \
+            --timeout-seconds 300 \
+            --parameters "$params" \
+            --query 'Command.CommandId' --output text)"
+          echo "SSM command id: $cmd_id"
+
+          status="Pending"
+          for _ in $(seq 1 150); do
+            sleep 8
+            status="$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)"
+            case "$status" in
+              Pending|InProgress|Delayed) ;;
+              *) break ;;
+            esac
+          done
+
+          echo "::group::EC2 output"
+          aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text || true
+          echo "::endgroup::"
+          echo "::group::EC2 errors"
+          aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID" \
+            --query StandardErrorContent --output text || true
+          echo "::endgroup::"
+
+          if [ "$status" != "Success" ]; then
+            echo "::error::Deploy trên EC2 thất bại (SSM status: $status). Xem nhóm log 'EC2 output' / 'EC2 errors'."
+            exit 1
+          fi
+
+      - name: Smoke test public endpoint
+        if: ${{ vars.PROD_DOMAIN != '' }}
+        env:
+          DOMAIN: ${{ vars.PROD_DOMAIN }}
+        run: |
+          code=000
+          for _ in $(seq 1 12); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/v3/api-docs" || true)"
+            if [ "$code" = "200" ]; then
+              echo "https://$DOMAIN/v3/api-docs -> 200"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://$DOMAIN/v3/api-docs trả về HTTP $code"
+          exit 1
+
+      - name: Deployment summary
+        if: ${{ always() }}
+        env:
+          SHA: ${{ needs.resolve.outputs.sha }}
+          IMAGE: ${{ needs.build.outputs.image }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Backend deploy: $JOB_STATUS"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Commit | \`$SHA\` |"
+            echo "| Image | \`$IMAGE:$SHA\` |"
+            echo "| Rollback | Actions → Deploy Backend → Run workflow → \`ref\` = SHA cũ |"
+          } >> "$GITHUB_STEP_SUMMARY"

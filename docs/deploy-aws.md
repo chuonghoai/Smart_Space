@@ -18,7 +18,10 @@ File deploy trong repo:
 |---|---|
 | `SmartSpace_Backend/Dockerfile` | Build jar bằng Maven → chạy trên JRE 17, múi giờ `Asia/Ho_Chi_Minh` |
 | `SmartSpace_Backend/.dockerignore` | Loại `target/`, `.env`, Firebase key khỏi image |
-| `deploy/docker-compose.prod.yml` | Stack backend + Redis + Caddy |
+| `deploy/docker-compose.prod.yml` | Stack backend + Redis + Caddy (backend dùng image do CI build) |
+| `deploy/docker-compose.build.yml` | Override build image ngay trên server (lần đầu / khi CI lỗi) |
+| `deploy/deploy.sh` | Script deploy chạy trên EC2: pull image ECR → đổi container → health check → tự rollback |
+| `.github/workflows/deploy-backend.yml` | CI/CD: build image → push ECR → deploy qua AWS SSM (xem Bước 7) |
 | `deploy/Caddyfile` | HTTPS + reverse proxy |
 | `deploy/.env.example` | Mẫu biến môi trường (domain, TiDB) |
 
@@ -135,7 +138,8 @@ chmod 600 ~/Smart_Space/deploy/.env ~/Smart_Space/deploy/backend.env ~/Smart_Spa
 *(EC2)*
 ```bash
 cd ~/Smart_Space/deploy
-docker compose -f docker-compose.prod.yml up -d --build     # lần đầu ~5–10 phút
+# Lần đầu build ngay trên server (~5–10 phút); từ lần sau CI/CD lo (Bước 7)
+docker compose -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build
 docker compose -f docker-compose.prod.yml logs -f backend   # chờ "Started SmartSpaceApplication", Ctrl+C để thoát
 ```
 
@@ -170,7 +174,10 @@ cd D:\Smart-Space-Project\Smart_Space
 
 | Việc | Lệnh / thao tác |
 |---|---|
-| Cập nhật code | `cd ~/Smart_Space && git pull && cd deploy && docker compose -f docker-compose.prod.yml up -d --build backend` |
+| Cập nhật code | **Tự động**: merge vào `main` → workflow *Deploy Backend* (Bước 7). Không `git pull` tay trên server nữa |
+| Rollback | Actions → *Deploy Backend* → *Run workflow* → `ref` = SHA cũ |
+| Commit đang chạy | `cat ~/Smart_Space/deploy/.state/last_good_sha` |
+| Build tay (CI/ECR lỗi) | `cd ~/Smart_Space/deploy && docker compose -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build backend` |
 | Xem log | `docker compose -f docker-compose.prod.yml logs -f --tail=200 backend` |
 | Restart backend | `docker compose -f docker-compose.prod.yml restart backend` |
 | RAM/CPU | `docker stats`, `free -h` |
@@ -192,3 +199,165 @@ cd D:\Smart-Space-Project\Smart_Space
 ### Gọi thoại khác mạng (tuỳ chọn)
 
 Mặc định `WEBRTC_TURN_MODE=stun_only` — đủ khi 2 máy demo cùng Wi-Fi. Gọi 4G ↔ Wi-Fi cần chạy coturn (`docker-compose.coturn.yml` ở thư mục gốc) với `--external-ip=<EIP>/<private-IP>`, mở UDP `3478` + `49152-49252` trong Security Group, và đặt `WEBRTC_TURN_MODE=coturn_hmac`, `WEBRTC_TURN_URLS=turn:<EIP>:3478`, `WEBRTC_TURN_SHARED_SECRET` trong `backend.env`.
+
+---
+
+## Bước 7 — CI/CD tự động deploy backend
+
+```
+Merge vào main (đổi SmartSpace_Backend/** hoặc deploy/**)  ── hoặc ──  Actions → Run workflow (deploy/rollback tay)
+  └─► .github/workflows/deploy-backend.yml
+       ├─ Resolve Target Commit : commit phải thuộc main
+       ├─ Wait for CI Tests     : chờ check "Final Summary" (Playwright Automation Testing) của đúng commit đó pass
+       ├─ Build & Push Image    : docker build → ECR, tag = full commit SHA (bỏ qua nếu image đã có)
+       └─ Deploy to EC2         : AWS SSM Run Command → git checkout <sha> → deploy/deploy.sh <sha>
+                                    ├─ pull image ECR (EC2 dùng IAM role, không lưu secret)
+                                    ├─ đổi container backend, chờ healthcheck /v3/api-docs (≤ 5 phút)
+                                    ├─ lỗi → tự rollback về image + commit chạy tốt trước đó
+                                    └─ áp dụng thay đổi compose/Caddyfile, smoke test https://<DOMAIN>
+```
+
+GitHub Actions ra lệnh cho EC2 qua **SSM**: không mở cổng 22 cho GitHub, không lưu SSH key. GitHub gọi AWS bằng access key của một IAM user **chỉ có quyền tối thiểu** (push 1 repo ECR + gửi lệnh tới 1 EC2), lưu trong *environment secrets* `production` — tài khoản AWS **Free plan** không tạo được OIDC identity provider nên chưa dùng token ngắn hạn được.
+
+> Làm **7.1 → 7.3 trước khi merge** các file CI/CD vào `main`. Khi chưa đặt variable `EC2_INSTANCE_ID`, workflow tự bỏ qua (không báo lỗi).
+
+### 7.1 — AWS
+
+Làm trên **AWS Console** (đúng region của EC2). Có thể dùng **CloudShell** (biểu tượng `>_`) với các lệnh CLI bên dưới, nhưng tài khoản mới đang xác minh sẽ chưa mở được CloudShell.
+
+**Account ID**: bấm tên tài khoản góc trên phải. **Instance ID / Region**: chạy trên EC2:
+```bash
+TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id; echo
+curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/region; echo
+```
+
+*CLI (CloudShell)* — điền 3 giá trị đầu rồi chạy lần lượt từng khối:
+
+```bash
+REGION=ap-southeast-1
+INSTANCE_ID=i-xxxxxxxxxxxxxxxxx          # EC2 → Instances → Instance ID
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+ECR_REPO=smartspace/backend
+```
+
+**a) ECR** — tag bất biến, scan lỗ hổng khi push, chỉ giữ 15 image gần nhất.
+
+*Console*: **Elastic Container Registry → Private registry → Repositories → Create repository** → name `smartspace/backend`, *Image tag mutability* **Immutable** → Create. Mở repo → **Lifecycle Policy → Create rule**: priority `1`, *Image status* **Any**, *Image count more than* `15` → Save.
+
+*CLI*:
+```bash
+aws ecr create-repository --region $REGION --repository-name $ECR_REPO \
+  --image-tag-mutability IMMUTABLE --image-scanning-configuration scanOnPush=true
+aws ecr put-lifecycle-policy --region $REGION --repository-name $ECR_REPO --lifecycle-policy-text \
+  '{"rules":[{"rulePriority":1,"description":"Keep last 15 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":15},"action":{"type":"expire"}}]}'
+```
+
+**b) IAM role cho EC2** (SSM + pull ECR).
+
+*Console*: **EC2 → Instances** → chọn instance → tab **Security** → xem *IAM Role*.
+- Đã có role → **IAM → Roles** → mở role đó → **Add permissions → Attach policies** → thêm `AmazonSSMManagedInstanceCore`, `AmazonEC2ContainerRegistryReadOnly`.
+- Trống → **IAM → Roles → Create role** → *AWS service* / *EC2* → tick 2 policy trên → name `smartspace-ec2-role` → Create. Rồi **EC2 → Instances** → chọn instance → **Actions → Security → Modify IAM role** → chọn `smartspace-ec2-role` → Update.
+
+*CLI* — kiểm tra trước instance đã có role chưa:
+```bash
+aws ec2 describe-iam-instance-profile-associations --region $REGION \
+  --filters Name=instance-id,Values=$INSTANCE_ID --query 'IamInstanceProfileAssociations[].IamInstanceProfile.Arn'
+```
+- Đã có role → chỉ cần `attach-role-policy` 2 policy bên dưới vào role đó.
+- Chưa có (`[]`) → tạo mới:
+```bash
+aws iam create-role --role-name smartspace-ec2-role --assume-role-policy-document \
+  '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
+aws iam attach-role-policy --role-name smartspace-ec2-role --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+aws iam attach-role-policy --role-name smartspace-ec2-role --policy-arn arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+aws iam create-instance-profile --instance-profile-name smartspace-ec2-profile
+aws iam add-role-to-instance-profile --instance-profile-name smartspace-ec2-profile --role-name smartspace-ec2-role
+sleep 15
+aws ec2 associate-iam-instance-profile --region $REGION --instance-id $INSTANCE_ID \
+  --iam-instance-profile Name=smartspace-ec2-profile
+```
+
+**c) IAM user cho GitHub Actions** (quyền tối thiểu: push đúng 1 repo ECR, gửi lệnh đúng 1 instance):
+
+1. **IAM → Users → Create user** → name `smartspace-github-deploy`, **không** tick *Provide user access to the AWS Management Console* → Next → *Attach policies directly*, **không chọn policy nào** → Next → **Create user**.
+2. Mở user → tab **Permissions → Add permissions → Create inline policy** → chế độ **JSON** → dán đoạn dưới, thay `<REGION>`, `<ACCOUNT_ID>`, `<INSTANCE_ID>` (mỗi giá trị 2 chỗ) → Next → name `deploy` → **Create policy**:
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       { "Sid": "EcrAuth", "Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*" },
+       { "Sid": "EcrPush", "Effect": "Allow",
+         "Action": ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages",
+                    "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart"],
+         "Resource": "arn:aws:ecr:<REGION>:<ACCOUNT_ID>:repository/smartspace/backend" },
+       { "Sid": "SsmRunDeploy", "Effect": "Allow", "Action": "ssm:SendCommand",
+         "Resource": ["arn:aws:ec2:<REGION>:<ACCOUNT_ID>:instance/<INSTANCE_ID>",
+                      "arn:aws:ssm:<REGION>::document/AWS-RunShellScript"] },
+       { "Sid": "SsmReadResult", "Effect": "Allow", "Action": "ssm:GetCommandInvocation", "Resource": "*" }
+     ]
+   }
+   ```
+3. Tab **Security credentials → Access keys → Create access key** → use case *Application running outside AWS* → Next → description `github-actions` → **Create access key**.
+4. Copy **Access key ID** và **Secret access key** (secret chỉ hiện **một lần**) → dán thẳng vào GitHub ở bước 7.3. **Không** lưu ra file, không gửi qua chat/Zalo/Messenger.
+
+> **Bảo quản key:** đổi key mỗi ~90 ngày (tạo key mới → cập nhật GitHub secret → *Deactivate* rồi *Delete* key cũ). Nghi lộ key → vào user → **Deactivate** key ngay. Khi tài khoản nâng lên Paid plan, nên chuyển sang OIDC để bỏ hẳn access key.
+
+### 7.2 — Chuẩn bị EC2 *(EC2, qua SSH)*
+
+```bash
+sudo snap install aws-cli --classic
+aws sts get-caller-identity                    # "Arn" phải chứa assumed-role/smartspace-ec2-role
+sudo snap restart amazon-ssm-agent             # để agent nhận IAM role mới
+docker run --rm eclipse-temurin:17-jre curl --version   # healthcheck cần curl trong image
+cd ~/Smart_Space && git status                 # phải sạch (chỉ file đã git-ignore) và `git fetch` chạy không hỏi mật khẩu
+```
+
+Kiểm tra trên console: **Systems Manager → Fleet Manager** thấy instance ở trạng thái **Online** (có thể mất 1–5 phút).
+
+### 7.3 — GitHub *(cần quyền admin repo)*
+
+1. **Settings → Environments → New environment** `production` → *Deployment branches and tags*: **Selected branches** → thêm `main`. *(Không bật Required reviewers: job build và deploy đều dùng environment này nên sẽ bị hỏi duyệt 2 lần.)*
+2. Trong environment `production` → **Environment secrets → Add environment secret** (để ở environment chứ không ở repository: chỉ job chạy từ `main` mới đọc được key):
+
+   | Secret | Giá trị |
+   |---|---|
+   | `AWS_ACCESS_KEY_ID` | Access key ID ở 7.1 c) |
+   | `AWS_SECRET_ACCESS_KEY` | Secret access key ở 7.1 c) |
+
+3. **Settings → Secrets and variables → Actions → tab Variables** (để ở *Variables*, **không** để ở *Secrets*: giá trị secret bị che làm hỏng output giữa các job):
+
+   | Variable | Ví dụ |
+   |---|---|
+   | `AWS_REGION` | `ap-southeast-1` |
+   | `ECR_REPOSITORY` | `smartspace/backend` |
+   | `EC2_INSTANCE_ID` | `i-0abc...` |
+   | `PROD_DOMAIN` | `<DOMAIN>` (không có `https://`) — dùng cho smoke test |
+   | `EC2_APP_DIR`, `EC2_APP_USER` | *Tuỳ chọn*, mặc định `/home/ubuntu/Smart_Space`, `ubuntu` |
+
+4. **Settings → Branches (hoặc Rules) → `main`**: *Require a pull request* + *Require status checks* → chọn **Final Summary**.
+
+### 7.4 — Deploy lần đầu & diễn tập rollback
+
+1. Merge PR chứa các file CI/CD vào `main` → workflow *Deploy Backend* tự chạy (hoặc **Actions → Deploy Backend → Run workflow**, nhánh `main`, để trống `ref`).
+2. Theo dõi tab **Actions**: *Wait for CI Tests* chờ test xong (~15–40 phút) trong khi *Build & Push Image* chạy song song.
+3. Lần đầu, `deploy.sh` lấy image đang chạy (build tay ở Bước 4) làm bản `previous` → vẫn rollback được nếu lỗi.
+4. Kiểm tra `https://<DOMAIN>/swagger-ui/index.html` + test app qua 4G.
+5. **Diễn tập rollback**: Run workflow với `ref` = SHA commit trước đó trên `main` → xác nhận backend chạy lại bản cũ → Run workflow lần nữa (để trống `ref`) để về bản mới nhất.
+
+> **Lưu ý schema:** backend dùng `ddl-auto: update`, rollback image **không** rollback cột/bảng đã thêm. Mọi thay đổi entity phải tương thích ngược (chỉ thêm cột nullable, không đổi tên/xoá cột đang dùng).
+
+### 7.5 — Xử lý lỗi CI/CD
+
+| Triệu chứng | Nguyên nhân / Cách xử lý |
+|---|---|
+| Mọi job đều *skipped* | Chưa đặt variable `EC2_INSTANCE_ID`, hoặc chạy workflow từ nhánh khác `main` |
+| `Credentials could not be loaded` / `security token ... is invalid` | Chưa đặt 2 secret trong environment `production` (không phải repository secrets), hoặc copy thiếu ký tự |
+| `AccessDenied ... not authorized to perform ecr:...` / `ssm:SendCommand` | Inline policy `deploy` còn sót `<REGION>`/`<ACCOUNT_ID>`/`<INSTANCE_ID>` hoặc sai giá trị |
+| *Wait for CI Tests* fail | Test của commit đó fail/bị huỷ → sửa rồi merge lại. Rollback khẩn cấp: tick `skip_test_gate` |
+| SSM `Undeliverable` / `InvalidInstanceId` | Instance chưa *Online* trong Fleet Manager → kiểm tra IAM role EC2, `sudo snap restart amazon-ssm-agent` |
+| `aws CLI not found` | Chưa cài ở Bước 7.2 |
+| `git checkout` báo *would be overwritten* | Có file tracked bị sửa trực tiếp trên server → `git status`, bỏ thay đổi đó (secrets đã git-ignore, không bị ảnh hưởng) |
+| `backend did not become healthy` | Mở nhóm log *EC2 output* (có 80 dòng log backend). Script đã tự rollback về bản trước |
+| `Caddy rejected the new Caddyfile` | Backend đã chạy bản mới; sửa Caddyfile và merge lại, Caddy vẫn dùng cấu hình cũ |
+| Smoke test fail nhưng EC2 báo thành công | Kiểm tra DNS DuckDNS / Caddy / Security Group cổng 443 |
