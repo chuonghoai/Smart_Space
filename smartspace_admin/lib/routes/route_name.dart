@@ -166,10 +166,28 @@ class RouteName {
     icon: Icons.sos,
     priority: 1,
   );
+  static const sosIncoming = AppRouteInfo(
+    path: '/sos/incoming/:id',
+    nameKey: 'routeSosCenter',
+    icon: Icons.sos,
+    isHiddenInSearch: true,
+  );
+  static const sosOffenderDetail = AppRouteInfo(
+    path: '/sos/offenders/:userId',
+    nameKey: 'routeSosCenter',
+    icon: Icons.sos,
+    isHiddenInSearch: true,
+  );
   static const sosDetail = AppRouteInfo(
     path: '/sos/:id',
     nameKey: 'routeSosCenter',
     icon: Icons.sos,
+    isHiddenInSearch: true,
+  );
+  static const sosMap = AppRouteInfo(
+    path: '/sos/:id/map',
+    nameKey: 'routeSosCenter',
+    icon: Icons.map_outlined,
     isHiddenInSearch: true,
   );
   static const reportDashboard = AppRouteInfo(
@@ -290,7 +308,10 @@ class RouteName {
     autoAssignCenter,
     adminBoard,
     sosCenter,
+    sosIncoming,
+    sosOffenderDetail,
     sosDetail,
+    sosMap,
     reportDashboard,
     reportList,
     unsatisfactoryReports,

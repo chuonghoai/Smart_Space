@@ -45,6 +45,10 @@ public class SosRateLimitService {
         }
     }
 
+    public long getFalseAlarmCooldownSeconds() {
+        return falseAlarmCooldownSeconds;
+    }
+
     /** Đặt cooldown sau khi kết thúc SOS: báo động nhầm bị chờ lâu hơn tự báo an toàn. */
     public void recordCooldown(String userId, ESosResolution resolution) {
         long seconds = resolution == ESosResolution.FALSE_ALARM ? falseAlarmCooldownSeconds : safeCooldownSeconds;

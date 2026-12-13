@@ -14,9 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_shared/mobile_shared.dart';
 import 'package:mobile_shared/features/auth/services/session_ws_service.dart';
 import 'firebase_options.dart';
-import 'package:smartspace_admin/features/app_services/ws_services_registry.dart';
 import 'package:smartspace_admin/features/app_services/app_services_initializer.dart';
 import 'package:smartspace_admin/features/notifications/services/notification_ws_service.dart';
+import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 import 'package:mobile_shared/features/sos/services/sos_ws_service.dart';
 
 
@@ -33,7 +33,11 @@ void main() async {
     mapbox.MapboxOptions.setAccessToken(mapboxToken);
   }
 
-  await FirebaseService.initialize(DefaultFirebaseOptions.currentPlatform);
+  await FirebaseService.initialize(
+    DefaultFirebaseOptions.currentPlatform,
+    onBackgroundMessage: adminSosBackgroundFcmHandler,
+  );
+  await adminSosAlertService.init();
   
   ErrorInterceptor.unauthenticatedStream.stream.listen((String reason) {
     appRouter.go(RouterPath.login);

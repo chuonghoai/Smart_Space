@@ -28,4 +28,22 @@ public interface IMailService {
      */
     void sendAccountLockedEmail(String toEmail, String fullName, String reason, String language);
 
+    /**
+     * Báo cho người dùng biết tài khoản đã bị quản trị viên khóa trực tiếp do tái phạm báo động SOS nhầm
+     * sau khi đã nhận cảnh báo (không qua nghị quyết Hội đồng quản trị).
+     *
+     * @param language "vi" | "en" (mặc định vi)
+     */
+    void sendAccountLockedDirectlyEmail(String toEmail, String fullName, String reason, String language);
+
+    /**
+     * Gửi email cảnh báo cho cư dân có nhiều lần báo động SOS nhầm.
+     *
+     * @param falseAlarmCount tổng số lần báo động SOS nhầm đã được xác minh
+     * @param note            ghi chú riêng từ quản trị viên (tùy chọn)
+     * @param language        "vi" | "en" (mặc định vi)
+     */
+    void sendSosFalseAlarmWarningEmail(String toEmail, String fullName, long falseAlarmCount,
+            String note, String language);
+
 }

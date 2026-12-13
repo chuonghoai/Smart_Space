@@ -21,8 +21,13 @@ import 'package:smartspace_admin/ui/screen/position/position_management_screen.d
 import 'package:smartspace_admin/ui/screen/category/category_management_screen.dart';
 import 'package:smartspace_admin/ui/screen/auto_assign/auto_assign_center_screen.dart';
 import 'package:smartspace_admin/ui/screen/admin_board/admin_board_screen.dart';
+import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 import 'package:smartspace_admin/ui/screen/sos/sos_center_screen.dart';
 import 'package:smartspace_admin/ui/screen/sos/sos_detail_screen.dart';
+import 'package:smartspace_admin/ui/screen/sos/sos_incoming_alert_screen.dart';
+import 'package:smartspace_admin/ui/screen/sos/sos_map_screen.dart';
+import 'package:smartspace_admin/ui/screen/sos/sos_offender_detail_screen.dart';
+import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
 import 'package:smartspace_admin/ui/shared/splash/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_shared/mobile_shared.dart';
@@ -35,7 +40,6 @@ import 'package:smartspace_admin/ui/screen/home/admin_all_activities_screen.dart
 import 'package:smartspace_admin/ui/screen/chat/admin_conversations_screen.dart';
 import 'package:smartspace_admin/ui/screen/chat/admin_chat_detail_screen.dart';
 import 'package:smartspace_admin/ui/screen/chat/admin_conversation_info_screen.dart';
-import 'package:mobile_shared/features/call/widgets/voice_call_screen.dart';
 
 /// Re-export for convenience so existing callers of navigatorKey still compile.
 final GlobalKey<NavigatorState> navigatorKey = sharedNavigatorKey;
@@ -143,11 +147,38 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: RouterPath.sosCenter,
-      builder: (context, state) => const SosCenterScreen(),
+      builder: (context, state) => SosCenterScreen(
+        key: ValueKey(state.uri.query),
+        initialTab: state.uri.queryParameters['tab'],
+        initialUnverifiedOnly: state.uri.queryParameters['unverified'] == 'true',
+      ),
+    ),
+    GoRoute(
+      path: RouterPath.sosIncoming,
+      builder: (context, state) => SosIncomingAlertScreen(
+        sosId: state.pathParameters['id'] ?? '',
+        initialPayload: state.extra is SosIncomingAlertPayload
+            ? state.extra as SosIncomingAlertPayload
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: RouterPath.sosOffenderDetail,
+      builder: (context, state) => SosOffenderDetailScreen(
+        userId: state.pathParameters['userId'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: RouterPath.sosMap,
+      builder: (context, state) => SosMapScreen(
+        sosId: state.pathParameters['id'] ?? '',
+        initialSos: state.extra is SosAlertModel ? state.extra as SosAlertModel : null,
+      ),
     ),
     GoRoute(
       path: RouterPath.sosDetail,
-      builder: (context, state) => SosDetailScreen(sosId: state.pathParameters['id'] ?? ''),
+      builder: (context, state) =>
+          SosDetailScreen(sosId: state.pathParameters['id'] ?? ''),
     ),
     GoRoute(
       path: RouterPath.reportDashboard,

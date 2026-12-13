@@ -157,6 +157,14 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
+                    icon: Icons.sos_outlined,
+                    label: l10n.sosHistory,
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.push(RouterPath.sosHistory);
+                    },
+                  ),
+                  _SidebarItem(
                     icon: Icons.dynamic_feed_outlined,
                     label: l10n.routeCommunityFeed,
                     onTap: () {

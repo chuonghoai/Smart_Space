@@ -102,6 +102,19 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    // Lỗi 409: Xung đột trạng thái tài nguyên (vd. SOS đã có admin khác tiếp nhận)
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiResponse> handleConflict(ConflictException e) {
+        String translated = (e.getArgs() != null && e.getArgs().length > 0)
+                ? messageService.get(e.getMessage(), e.getArgs())
+                : messageService.get(e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.builder()
+                        .success(false)
+                        .message(translated)
+                        .build());
+    }
+
     // Lỗi 401: Chưa xác thực hoặc token không hợp lệ
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ApiResponse> handleUnauthorized(UnauthorizedException e) {

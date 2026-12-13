@@ -79,7 +79,14 @@ class _MobileSosWatchScreenState extends ConsumerState<MobileSosWatchScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           ref.read(sosProvider.notifier).syncOwn(sos);
-          context.pushReplacement(RouterPath.sosActive);
+          final target = sos.isOpen ? RouterPath.sosActive : RouterPath.sosDetailWithId(sos.id);
+          if (context.canPop()) {
+            final router = GoRouter.of(context);
+            context.pop();
+            router.push(target);
+          } else {
+            context.go(target);
+          }
         });
       }
       return Scaffold(
@@ -134,18 +141,22 @@ class _MobileSosWatchScreenState extends ConsumerState<MobileSosWatchScreen> {
             SosMapboxView(
               sos: sos,
               height: 240,
-              onExpand: () => showSosMapboxFullscreen(
-                context,
-                title: l10n.sosWatchTitle(name),
-                initialSos: sos,
+              onExpand: () => context.push(
+                RouterPath.sosMapWithId(sos.id),
+                extra: SosMapboxFullscreenArgs(
+                  title: l10n.sosWatchTitle(name),
+                  initialSos: sos,
+                ),
               ),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: () => showSosMapboxFullscreen(
-                context,
-                title: l10n.sosWatchTitle(name),
-                initialSos: sos,
+              onPressed: () => context.push(
+                RouterPath.sosMapWithId(sos.id),
+                extra: SosMapboxFullscreenArgs(
+                  title: l10n.sosWatchTitle(name),
+                  initialSos: sos,
+                ),
               ),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               icon: const Icon(Icons.map_outlined),

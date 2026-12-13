@@ -1,6 +1,7 @@
 package com.vn.smart_space.service.sos;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -24,12 +25,15 @@ import org.springframework.context.MessageSource;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.response.notification.NotificationEvent;
 import com.vn.smart_space.dto.response.sos.SosAlertResponse;
 import com.vn.smart_space.dto.response.sos.SosRealtimeEvent;
+import com.vn.smart_space.dto.response.sos.SosUserResponse;
 import com.vn.smart_space.model.User;
+import com.vn.smart_space.service.mail.IMailService;
 import com.vn.smart_space.service.notification.IFCMService;
 import com.vn.smart_space.service.notification.INotificationService;
 
@@ -44,6 +48,8 @@ class SosNotifierTest {
     INotificationService notificationService;
     @Mock
     SimpMessagingTemplate messagingTemplate;
+    @Mock
+    IMailService mailService;
 
     SosNotifier notifier;
 
@@ -56,6 +62,7 @@ class SosNotifierTest {
                 notificationService,
                 messagingTemplate,
                 new ObjectMapper(),
+                mailService,
                 directExecutor);
     }
 
@@ -65,7 +72,13 @@ class SosNotifierTest {
         User sender = user("sender-1", "Nguyen Van A", "vi");
         User admin = user("admin-1", "Admin", "vi");
         User contact = user("contact-1", "Guardian", "en");
-        SosAlertResponse sos = SosAlertResponse.builder().id("sos-1").status("ACTIVE").build();
+        SosAlertResponse sos = SosAlertResponse.builder()
+                .id("sos-1")
+                .status("ACTIVE")
+                .latitude(10.77)
+                .longitude(106.70)
+                .user(SosUserResponse.builder().id("sender-1").fullName("Nguyen Van A").build())
+                .build();
 
         notifier.notifyStarted(sos, sender, List.of(admin), List.of(contact));
 
@@ -88,7 +101,12 @@ class SosNotifierTest {
         ArgumentCaptor<NotificationRequest> fcmCaptor = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(fcmService).sendToUser(eq("admin-1"), fcmCaptor.capture());
         assertEquals(SosNotifier.TYPE, fcmCaptor.getValue().data().get("type"));
+        assertTrue(fcmCaptor.getValue().highPriority());
+        assertTrue(fcmCaptor.getValue().androidDataOnly());
+        assertNull(fcmCaptor.getValue().androidChannelId());
         assertTrue(fcmCaptor.getValue().data().get("payload").contains("sos-1"));
+        assertTrue(fcmCaptor.getValue().data().get("payload").contains("10.77"));
+        assertTrue(fcmCaptor.getValue().data().get("payload").contains("Nguyen Van A"));
         verify(fcmService).sendToUser(eq("contact-1"), any(NotificationRequest.class));
 
         ArgumentCaptor<SosRealtimeEvent> wsCaptor = ArgumentCaptor.forClass(SosRealtimeEvent.class);
@@ -183,6 +201,93 @@ class SosNotifierTest {
                 eq("admin-1"), eq("/queue/sos"), eq(new SosRealtimeEvent(SosNotifier.EVENT_STARTED, sos)));
         verify(messagingTemplate).convertAndSendToUser(
                 eq("admin-2"), eq("/queue/sos"), eq(new SosRealtimeEvent(SosNotifier.EVENT_STARTED, sos)));
+    }
+
+    @Test
+    void notifyAcknowledgedCapturesAdminAvatarUrlInPayload() throws Exception {
+        stubMessages();
+        User sender = user("sender-1", "Nguyen Van A", "vi");
+        User admin = user("admin-1", "Admin", "vi");
+        admin.setAvatarUrl("https://cdn.test/admin.png");
+        SosAlertResponse sos = SosAlertResponse.builder().id("sos-1").status("ACKNOWLEDGED").build();
+
+        notifier.notifyAcknowledged(sos, sender, admin, List.of("sender-1"));
+
+        ArgumentCaptor<NotificationRequest> fcmCaptor = ArgumentCaptor.forClass(NotificationRequest.class);
+        verify(fcmService).sendToUser(eq("sender-1"), fcmCaptor.capture());
+        JsonNode payload = new ObjectMapper().readTree(fcmCaptor.getValue().data().get("payload"));
+        assertEquals("Admin", payload.get("adminName").asText());
+        assertEquals("https://cdn.test/admin.png", payload.get("adminAvatarUrl").asText());
+    }
+
+    @Test
+    void notifyFalseAlarmWarningDispatchesStructuredActionDataFcmAndEmailInUserLanguage() throws Exception {
+        stubMessages();
+        User offender = user("client-1", "Resident One", "en");
+        offender.setEmail("resident@test.vn");
+
+        notifier.notifyFalseAlarmWarning(offender, 3L, "Please stop testing");
+
+        ArgumentCaptor<String> actionCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService).createNotification(
+                eq("client-1"),
+                eq("notification.sos.false_alarm_warning.title"),
+                eq("notification.sos.false_alarm_warning.with_note.message"),
+                actionCaptor.capture());
+
+        JsonNode actionNode = new ObjectMapper().readTree(actionCaptor.getValue());
+        assertEquals(SosNotifier.TYPE_FALSE_ALARM_WARNING, actionNode.get("type").asText());
+        assertEquals("client-1", actionNode.get("payload").get("userId").asText());
+        assertEquals(3L, actionNode.get("payload").get("falseAlarmCount").asLong());
+        assertEquals("Please stop testing", actionNode.get("payload").get("note").asText());
+
+        ArgumentCaptor<NotificationEvent> wsCaptor = ArgumentCaptor.forClass(NotificationEvent.class);
+        verify(messagingTemplate).convertAndSendToUser(eq("client-1"), eq("/queue/notifications"), wsCaptor.capture());
+        assertEquals(actionCaptor.getValue(), wsCaptor.getValue().getActionData());
+
+        ArgumentCaptor<NotificationRequest> fcmCaptor = ArgumentCaptor.forClass(NotificationRequest.class);
+        verify(fcmService).sendToUser(eq("client-1"), fcmCaptor.capture());
+        assertEquals(SosNotifier.TYPE_FALSE_ALARM_WARNING, fcmCaptor.getValue().data().get("type"));
+        JsonNode fcmPayload = new ObjectMapper().readTree(fcmCaptor.getValue().data().get("payload"));
+        assertEquals("client-1", fcmPayload.get("userId").asText());
+        assertEquals(3L, fcmPayload.get("falseAlarmCount").asLong());
+
+        verify(messageSource).getMessage(eq("notification.sos.false_alarm_warning.title"), any(), anyString(),
+                eq(Locale.ENGLISH));
+        verify(mailService).sendSosFalseAlarmWarningEmail(
+                "resident@test.vn", "Resident One", 3L, "Please stop testing", "en");
+    }
+
+    @Test
+    void notifyAccountDirectlyLockedDispatchesStructuredActionDataFcmAndEmail() throws Exception {
+        stubMessages();
+        User target = user("client-2", "Resident Two", "vi");
+        target.setEmail("two@test.vn");
+
+        notifier.notifyAccountDirectlyLocked(target, "Repeated false SOS alerts");
+
+        ArgumentCaptor<String> actionCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService).createNotification(
+                eq("client-2"),
+                eq("notification.account.locked.title"),
+                eq("notification.account.locked.message"),
+                actionCaptor.capture());
+
+        JsonNode actionNode = new ObjectMapper().readTree(actionCaptor.getValue());
+        assertEquals(SosNotifier.TYPE_ACCOUNT_LOCKED, actionNode.get("type").asText());
+        assertEquals("client-2", actionNode.get("payload").get("userId").asText());
+        assertEquals("Repeated false SOS alerts", actionNode.get("payload").get("reason").asText());
+
+        ArgumentCaptor<NotificationRequest> fcmCaptor = ArgumentCaptor.forClass(NotificationRequest.class);
+        verify(fcmService).sendToUser(eq("client-2"), fcmCaptor.capture());
+        assertEquals(SosNotifier.TYPE_ACCOUNT_LOCKED, fcmCaptor.getValue().data().get("type"));
+        JsonNode fcmPayload = new ObjectMapper().readTree(fcmCaptor.getValue().data().get("payload"));
+        assertEquals("Repeated false SOS alerts", fcmPayload.get("reason").asText());
+
+        verify(messageSource).getMessage(eq("notification.account.locked.title"), any(), anyString(),
+                eq(Locale.forLanguageTag("vi")));
+        verify(mailService).sendAccountLockedDirectlyEmail(
+                "two@test.vn", "Resident Two", "Repeated false SOS alerts", "vi");
     }
 
     private void stubMessages() {

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
-import 'package:smartspace_client/features/sos/providers/sos_provider.dart';
+import 'package:smartspace_client/features/sos/providers/sos_detail_provider.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 
 /// Bản đồ Mapbox hiển thị vị trí SOS trực tiếp (kèm đường di chuyển nếu có).
@@ -82,90 +82,126 @@ class _SosMapboxViewState extends State<SosMapboxView> {
     });
   }
 
-  void _onMapCreated(MapboxMap mapboxMap) async {
+  Future<void> _onMapCreated(MapboxMap mapboxMap) async {
     _mapboxMap = mapboxMap;
-    await mapboxMap.setCamera(
-      CameraOptions(
-        center: Point(coordinates: Position(widget.sos.longitude, widget.sos.latitude)),
-        zoom: 16.0,
-        pitch: 0.0,
-        bearing: 0.0,
-      ),
-    );
+    _styleReady = false;
+    try {
+      await mapboxMap.setCamera(
+        CameraOptions(
+          center: Point(coordinates: Position(widget.sos.longitude, widget.sos.latitude)),
+          zoom: 16.0,
+          pitch: 0.0,
+          bearing: 0.0,
+        ),
+      );
+    } catch (e) {
+      debugPrint('[SosMapboxView] setCamera failed: $e');
+    }
   }
 
-  void _onStyleLoaded(StyleLoadedEventData _) async {
+  Future<void> _onStyleLoaded(StyleLoadedEventData _) async {
     final map = _mapboxMap;
     if (map == null || !mounted) return;
     final cs = Theme.of(context).colorScheme;
     final style = map.style;
 
-    if (!await style.styleSourceExists(_trackSourceId)) {
-      await style.addSource(GeoJsonSource(id: _trackSourceId, data: _trackGeoJson(widget.sos)));
-    }
-    if (!await style.styleLayerExists(_trackLayerId)) {
-      await style.addLayer(
-        LineLayer(
-          id: _trackLayerId,
-          sourceId: _trackSourceId,
-          lineColor: cs.error.toARGB32(),
-          lineWidth: 3.5,
-          lineOpacity: 0.85,
-          lineCap: LineCap.ROUND,
-          lineJoin: LineJoin.ROUND,
-        ),
-      );
-    }
+    try {
+      if (!await style.styleSourceExists(_trackSourceId)) {
+        if (!mounted || _mapboxMap != map) return;
+        await style.addSource(GeoJsonSource(id: _trackSourceId, data: _trackGeoJson(widget.sos)));
+      }
+      if (!mounted || _mapboxMap != map) return;
+      if (!await style.styleLayerExists(_trackLayerId)) {
+        if (!mounted || _mapboxMap != map) return;
+        await style.addLayer(
+          LineLayer(
+            id: _trackLayerId,
+            sourceId: _trackSourceId,
+            lineColor: cs.error.toARGB32(),
+            lineWidth: 3.5,
+            lineOpacity: 0.85,
+            lineCap: LineCap.ROUND,
+            lineJoin: LineJoin.ROUND,
+          ),
+        );
+      }
 
-    if (!await style.styleSourceExists(_pointSourceId)) {
-      await style.addSource(GeoJsonSource(id: _pointSourceId, data: _pointGeoJson(widget.sos)));
+      if (!mounted || _mapboxMap != map) return;
+      if (!await style.styleSourceExists(_pointSourceId)) {
+        if (!mounted || _mapboxMap != map) return;
+        await style.addSource(GeoJsonSource(id: _pointSourceId, data: _pointGeoJson(widget.sos)));
+      }
+      if (!mounted || _mapboxMap != map) return;
+      if (!await style.styleLayerExists(_haloLayerId)) {
+        if (!mounted || _mapboxMap != map) return;
+        await style.addLayer(
+          CircleLayer(
+            id: _haloLayerId,
+            sourceId: _pointSourceId,
+            circleRadius: 22.0,
+            circleColor: cs.error.toARGB32(),
+            circleOpacity: 0.22,
+          ),
+        );
+      }
+      if (!mounted || _mapboxMap != map) return;
+      if (!await style.styleLayerExists(_pinLayerId)) {
+        if (!mounted || _mapboxMap != map) return;
+        await style.addLayer(
+          CircleLayer(
+            id: _pinLayerId,
+            sourceId: _pointSourceId,
+            circleRadius: 9.0,
+            circleColor: cs.error.toARGB32(),
+            circleStrokeWidth: 3.0,
+            circleStrokeColor: cs.surface.toARGB32(),
+          ),
+        );
+      }
+      if (!mounted || _mapboxMap != map) return;
+      _styleReady = true;
+    } catch (e) {
+      debugPrint('[SosMapboxView] onStyleLoaded failed: $e');
     }
-    if (!await style.styleLayerExists(_haloLayerId)) {
-      await style.addLayer(
-        CircleLayer(
-          id: _haloLayerId,
-          sourceId: _pointSourceId,
-          circleRadius: 22.0,
-          circleColor: cs.error.toARGB32(),
-          circleOpacity: 0.22,
-        ),
-      );
-    }
-    if (!await style.styleLayerExists(_pinLayerId)) {
-      await style.addLayer(
-        CircleLayer(
-          id: _pinLayerId,
-          sourceId: _pointSourceId,
-          circleRadius: 9.0,
-          circleColor: cs.error.toARGB32(),
-          circleStrokeWidth: 3.0,
-          circleStrokeColor: cs.surface.toARGB32(),
-        ),
-      );
-    }
-    _styleReady = true;
   }
 
   Future<void> _syncData({required bool flyToLatest}) async {
     final map = _mapboxMap;
-    if (map == null || !_styleReady) return;
-    await map.style.setStyleSourceProperty(_pointSourceId, 'data', _pointGeoJson(widget.sos));
-    await map.style.setStyleSourceProperty(_trackSourceId, 'data', _trackGeoJson(widget.sos));
-    if (flyToLatest) {
-      await _recenter();
+    if (map == null || !_styleReady || !mounted) return;
+    try {
+      await map.style.setStyleSourceProperty(_pointSourceId, 'data', _pointGeoJson(widget.sos));
+      if (!mounted || _mapboxMap != map) return;
+      await map.style.setStyleSourceProperty(_trackSourceId, 'data', _trackGeoJson(widget.sos));
+      if (!mounted || _mapboxMap != map) return;
+      if (flyToLatest) {
+        await _recenter();
+      }
+    } catch (e) {
+      debugPrint('[SosMapboxView] syncData failed: $e');
     }
   }
 
   Future<void> _recenter() async {
     final map = _mapboxMap;
-    if (map == null) return;
-    await map.flyTo(
-      CameraOptions(
-        center: Point(coordinates: Position(widget.sos.longitude, widget.sos.latitude)),
-        zoom: 16.0,
-      ),
-      MapAnimationOptions(duration: 450),
-    );
+    if (map == null || !mounted) return;
+    try {
+      await map.flyTo(
+        CameraOptions(
+          center: Point(coordinates: Position(widget.sos.longitude, widget.sos.latitude)),
+          zoom: 16.0,
+        ),
+        MapAnimationOptions(duration: 450),
+      );
+    } catch (e) {
+      debugPrint('[SosMapboxView] recenter failed: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapboxMap = null;
+    _styleReady = false;
+    super.dispose();
   }
 
   @override
@@ -245,48 +281,81 @@ class _MapActionIcon extends StatelessWidget {
     return Material(
       color: cs.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: cs.outline),
       ),
       child: IconButton(
         onPressed: onTap,
         tooltip: tooltip,
-        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         icon: Icon(icon, size: 20, color: cs.onSurface),
       ),
     );
   }
 }
 
-/// Mở bản đồ Mapbox toàn màn hình ngay trong app, tự cập nhật vị trí realtime qua provider.
-Future<void> showSosMapboxFullscreen(
-  BuildContext context, {
-  required String title,
-  required SosAlertModel initialSos,
-}) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => _SosMapboxFullscreenPage(title: title, initialSos: initialSos),
-    ),
-  );
+/// Tham số truyền sang màn bản đồ SOS toàn màn hình qua GoRouter (`context.push`).
+class SosMapboxFullscreenArgs {
+  final String title;
+  final SosAlertModel? initialSos;
+
+  const SosMapboxFullscreenArgs({
+    required this.title,
+    this.initialSos,
+  });
 }
 
-class _SosMapboxFullscreenPage extends ConsumerWidget {
-  final String title;
-  final SosAlertModel initialSos;
+/// Màn bản đồ Mapbox toàn màn hình cho SOS (mở bằng `context.push(RouterPath.sosMapWithId(id))`).
+class SosMapboxFullscreenScreen extends ConsumerWidget {
+  final String sosId;
+  final String? title;
+  final SosAlertModel? initialSos;
 
-  const _SosMapboxFullscreenPage({
-    required this.title,
-    required this.initialSos,
+  const SosMapboxFullscreenScreen({
+    super.key,
+    required this.sosId,
+    this.title,
+    this.initialSos,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final liveSos = ref.watch(watchedSosProvider(initialSos.id)).sos ?? initialSos;
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final detailState = ref.watch(sosDetailProvider(sosId));
+    final liveSos = detailState.sos ?? initialSos;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SosMapboxView(sos: liveSos, height: null),
+      appBar: AppBar(title: Text(title ?? l10n.sosOpenMap)),
+      body: liveSos != null
+          ? SosMapboxView(sos: liveSos, height: null)
+          : detailState.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.error_outline_rounded,
+                          size: 44,
+                          color: theme.colorScheme.error,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.sosLoadFailed,
+                          style: theme.textTheme.bodyLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: () => ref.read(sosDetailProvider(sosId).notifier).load(),
+                          child: Text(l10n.retry),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
     );
   }
 }
