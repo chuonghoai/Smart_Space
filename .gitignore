@@ -16,6 +16,7 @@ test-results/
 native-results/
 .env.playwright
 .env.prod
+env.prod
 playwright/.cache/
 apk_release/
 apk_debug/
@@ -24,3 +25,4 @@ apk_debug/
 deploy/.env
 deploy/backend.env
 deploy/secrets/
+deploy/.state/
