@@ -183,13 +183,13 @@ class ClientConversationItem extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
+                              color: theme.colorScheme.error,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               conv.unreadCount > 99 ? '99+' : conv.unreadCount.toString(),
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onPrimary,
+                                color: theme.colorScheme.onError,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),

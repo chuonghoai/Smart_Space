@@ -7,6 +7,7 @@ import 'package:mobile_shared/core/interceptors/error_interceptor.dart';
 import 'package:mobile_shared/core/localization/locale_provider.dart';
 import 'package:mobile_shared/core/theme/theme_provider.dart';
 import 'package:mobile_shared/features/auth/services/auth_service.dart';
+import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 import 'package:smartspace_admin/routes/router_path.dart';
 import 'package:mobile_shared/util/location_service.dart';
 import 'package:mobile_shared/core/connection/connection_manager.dart';
@@ -48,6 +49,7 @@ class SplashController extends ChangeNotifier {
         if (currentUser?.registrationStatus == ERegistrationStatus.completed) {
           connectionManager.startConnections();
           context.go(RouterPath.home);
+          adminSosAlertService.notifyHomeReady();
         } else if(currentUser?.registrationStatus == ERegistrationStatus.incomplete) {
           context.go(RouterPath.completeProfile);
         } else {
@@ -76,6 +78,7 @@ class SplashController extends ChangeNotifier {
               ERegistrationStatus.completed) {
             connectionManager.startConnections();
             context.go(RouterPath.home);
+            adminSosAlertService.notifyHomeReady();
           } else if(currentUser?.registrationStatus == ERegistrationStatus.incomplete) {
             context.go(RouterPath.completeProfile);
           } else {

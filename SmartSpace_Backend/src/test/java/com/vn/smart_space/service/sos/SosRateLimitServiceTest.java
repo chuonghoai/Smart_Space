@@ -1,10 +1,6 @@
 package com.vn.smart_space.service.sos;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,7 +29,7 @@ class SosRateLimitServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SosRateLimitService(redisTemplate, 180, 1800, 2);
+        service = new SosRateLimitService(redisTemplate, 180, 1800);
     }
 
     @Test
@@ -58,26 +54,5 @@ class SosRateLimitServiceTest {
 
         verify(valueOps).set("sos:cooldown:u1", "SAFE_BY_USER", Duration.ofSeconds(180));
         verify(valueOps).set("sos:cooldown:u2", "FALSE_ALARM", Duration.ofSeconds(1800));
-    }
-
-    @Test
-    void enforcesDailySmsQuotaAndSetsTtlOnFirstSend() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOps);
-        when(valueOps.increment("sos:sms:daily:u1")).thenReturn(1L, 2L, 3L);
-
-        assertTrue(service.tryConsumeSmsQuota("u1"));
-        assertTrue(service.tryConsumeSmsQuota("u1"));
-        assertFalse(service.tryConsumeSmsQuota("u1"));
-        verify(redisTemplate).expire(eq("sos:sms:daily:u1"), any(Duration.class));
-    }
-
-    @Test
-    void checksIfWithinSmsQuotaForResolvedNotification() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOps);
-        when(valueOps.get("sos:sms:daily:u1")).thenReturn("2");
-        when(valueOps.get("sos:sms:daily:u2")).thenReturn("3");
-
-        assertTrue(service.isWithinSmsQuota("u1"));
-        assertFalse(service.isWithinSmsQuota("u2"));
     }
 }

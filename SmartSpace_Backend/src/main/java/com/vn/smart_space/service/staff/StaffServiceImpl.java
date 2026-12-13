@@ -39,13 +39,16 @@ import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.dto.request.admin.CreateStaffRequest;
 import com.vn.smart_space.dto.request.admin.UpdateStaffRequest;
 import com.vn.smart_space.dto.request.admin.UpdateStaffStatusRequest;
+import com.vn.smart_space.dto.request.staff.UpdateStaffBaseLocationRequest;
 import com.vn.smart_space.dto.response.admin.StaffListResponse;
 import com.vn.smart_space.dto.response.admin.StaffResponse;
 import com.vn.smart_space.dto.response.admin.StaffStatisticsResponse;
 import com.vn.smart_space.dto.response.admin.StaffSummaryResponse;
 import com.vn.smart_space.dto.response.admin.StaffTrendResponse;
+import com.vn.smart_space.dto.response.user.UserResponse;
 import com.vn.smart_space.exception.BadRequestException;
 import com.vn.smart_space.exception.ResourceNotFoundException;
+import com.vn.smart_space.mapper.UserMapper;
 import com.vn.smart_space.model.ActivityHistory;
 import com.vn.smart_space.model.Position;
 import com.vn.smart_space.model.User;
@@ -82,6 +85,7 @@ public class StaffServiceImpl implements IStaffService {
         PasswordEncoder passwordEncoder;
         IMailService mailService;
         IAuthenticationService authenticationService;
+        UserMapper userMapper;
 
         @Override
         public List<StaffResponse> getStaffs() {
@@ -140,7 +144,8 @@ public class StaffServiceImpl implements IStaffService {
                 LocalDateTime now = LocalDateTime.now();
                 List<Report> activeProcessing = reportRepository.findActiveReportsWithStaff(
                                 List.of(EReportStatus.processing));
-                List<User> allActiveStaffs = userRepository.findByRole(ERole.staff).stream()
+                List<User> allStaffUsers = userRepository.findByRole(ERole.staff);
+                List<User> allActiveStaffs = allStaffUsers.stream()
                                 .filter(u -> u.getStatus() != EUserStatus.blocked)
                                 .collect(Collectors.toList());
                 if (allActiveStaffs.isEmpty()) {
@@ -177,12 +182,16 @@ public class StaffServiceImpl implements IStaffService {
                 long blockedStaffs = userRepository.countByRoleAndStatus(ERole.staff, EUserStatus.blocked);
 
                 long totalProcessing = reportRepository.countByStatus(EReportStatus.processing);
+                long missingBaseLocationCount = allStaffUsers.stream()
+                                .filter(u -> !GeoUtils.isValidCoordinate(u.getBaseLatitude(), u.getBaseLongitude()))
+                                .count();
 
                 StaffSummaryResponse summary = StaffSummaryResponse.builder()
                                 .total(totalStaffs)
                                 .active(activeStaffs)
                                 .blocked(blockedStaffs)
                                 .totalProcessing(totalProcessing)
+                                .missingBaseLocationCount(missingBaseLocationCount)
                                 .build();
 
                 // 8. Return combined response
@@ -359,6 +368,43 @@ public class StaffServiceImpl implements IStaffService {
 
                 // 5. Return response
                 return toStaffResponse(staff);
+        }
+
+        @Override
+        @Transactional
+        public UserResponse updateOwnBaseLocation(String staffId, UpdateStaffBaseLocationRequest request) {
+                User staff = userRepository.findById(staffId)
+                                .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
+
+                if (staff.getRole() != ERole.staff) {
+                        throw new BadRequestException("staff.not_staff");
+                }
+
+                if (!Boolean.TRUE.equals(request.clearBaseLocation())
+                                && request.baseLatitude() == null
+                                && request.baseLongitude() == null
+                                && !GeoUtils.isValidCoordinate(staff.getBaseLatitude(), staff.getBaseLongitude())) {
+                        throw new BadRequestException("staff.location.coordinates_pair_required");
+                }
+
+                applyBaseLocation(
+                                staff,
+                                request.baseLatitude(),
+                                request.baseLongitude(),
+                                request.baseAddress(),
+                                request.clearBaseLocation());
+
+                staff = userRepository.save(staff);
+
+                String staffName = resolveDisplayName(staff, staff.getEmail());
+                ActivityHistory activity = ActivityHistory.builder()
+                                .actor(staff)
+                                .i18nKey("activity.staff.location_updated|" + staffName)
+                                .targetId(staff.getId())
+                                .build();
+                activityHistoryRepository.save(activity);
+
+                return userMapper.toUserResponse(staff);
         }
 
         /** Trả về Position hợp lệ (đang active), null nếu chuỗi rỗng. */

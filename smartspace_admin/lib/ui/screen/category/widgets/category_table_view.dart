@@ -144,7 +144,6 @@ class _CategoryTable extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final semantic = AppSemanticColors.of(context);
 
     Widget header(String text, {Alignment align = Alignment.centerLeft}) =>
         Padding(
@@ -266,13 +265,7 @@ class _CategoryTable extends StatelessWidget {
                         ),
                         cell(
                           c.positions.isEmpty
-                              ? Text(
-                                  l10n.categoryNoPositionsMapped,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: semantic.warning,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                )
+                              ? const CategoryUnmappedPositionsBadge()
                               : Wrap(
                                   spacing: 6,
                                   runSpacing: 6,
@@ -387,6 +380,41 @@ class _CategoryStatusPill extends StatelessWidget {
               style: TextStyle(
                 color: fg,
                 fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CategoryUnmappedPositionsBadge extends StatelessWidget {
+  const CategoryUnmappedPositionsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: cs.error.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: cs.error.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline_rounded, size: 13, color: cs.error),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              l10n.categoryNoPositionsMapped,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.error,
                 fontWeight: FontWeight.w600,
               ),
             ),

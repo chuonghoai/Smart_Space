@@ -1,0 +1,78 @@
+name: 'Resolve CI Credentials & Firebase Secret'
+description: 'Resolve CI test account credentials, optional JWT signer key, and write runtime Firebase service account JSON.'
+
+inputs:
+  pw-admin-email:
+    required: false
+    default: ''
+  pw-admin-password:
+    required: false
+    default: ''
+  pw-staff-email:
+    required: false
+    default: ''
+  pw-staff-password:
+    required: false
+    default: ''
+  pw-client-email:
+    required: false
+    default: ''
+  pw-client-password:
+    required: false
+    default: ''
+  jwt-signer-key:
+    required: false
+    default: ''
+  resolve-jwt-key:
+    required: false
+    default: 'false'
+  firebase-service-account-json:
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Resolve CI Test Credentials
+      shell: bash
+      env:
+        SEC_PW_ADMIN_EMAIL: ${{ inputs.pw-admin-email }}
+        SEC_PW_ADMIN_PASSWORD: ${{ inputs.pw-admin-password }}
+        SEC_PW_STAFF_EMAIL: ${{ inputs.pw-staff-email }}
+        SEC_PW_STAFF_PASSWORD: ${{ inputs.pw-staff-password }}
+        SEC_PW_CLIENT_EMAIL: ${{ inputs.pw-client-email }}
+        SEC_PW_CLIENT_PASSWORD: ${{ inputs.pw-client-password }}
+        SEC_JWT_SIGNER_KEY: ${{ inputs.jwt-signer-key }}
+        RESOLVE_JWT_KEY: ${{ inputs.resolve-jwt-key }}
+      run: |
+        node -e '
+          const fs = require("node:fs");
+          const dataInit = fs.readFileSync("SmartSpace_Backend/src/main/java/com/vn/smart_space/configuration/DataInitializer.java", "utf8");
+          for (const m of dataInit.matchAll(/@Value\("\$\{(PW_[A-Z_]+):([^}]+)\}"\)/g)) {
+            const key = m[1];
+            const val = (process.env["SEC_" + key] || "").trim() || m[2].trim();
+            if (key.includes("PASSWORD")) console.log("::add-mask::" + val);
+            fs.appendFileSync(process.env.GITHUB_ENV, `${key}=${val}\n`);
+          }
+          if (process.env.RESOLVE_JWT_KEY === "true") {
+            const ctrlTest = fs.readFileSync("SmartSpace_Backend/src/test/java/com/vn/smart_space/controller/admin/AccountLockRequestManagementTest.java", "utf8");
+            const skMatch = ctrlTest.match(/SIGNER_KEY\s*=\s*"([^"]+)"/);
+            const jwtKey = (process.env.SEC_JWT_SIGNER_KEY || "").trim() || (skMatch ? skMatch[1] : "");
+            if (!jwtKey) throw new Error("Không xác định được JWT_SIGNER_KEY cho CI.");
+            console.log("::add-mask::" + jwtKey);
+            fs.appendFileSync(process.env.GITHUB_ENV, `JWT_SIGNER_KEY=${jwtKey}\n`);
+          }
+        '
+
+    - name: Prepare Backend Firebase service account
+      shell: bash
+      env:
+        FIREBASE_JSON: ${{ inputs.firebase-service-account-json }}
+      run: |
+        if [ -z "$FIREBASE_JSON" ]; then
+          echo "::error::Thiếu GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON để khởi chạy Spring Boot Backend."
+          exit 1
+        fi
+        TARGET_PATH="${GITHUB_WORKSPACE}/SmartSpace_Backend/src/main/resources/smart-space-36687-firebase-adminsdk-fbsvc-5c08d9199a.json"
+        printf '%s' "$FIREBASE_JSON" > "$TARGET_PATH"
+        chmod 600 "$TARGET_PATH"
+        echo "FIREBASE_SERVICE_ACCOUNT_PATH=file:${TARGET_PATH}" >> "$GITHUB_ENV"

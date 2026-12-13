@@ -87,7 +87,7 @@ public class Report extends AbstractEntity {
     String resolvedImageUrls;
 
     @Column(name = "resolved_at")
-    java.util.Date resolvedAt;
+    Date resolvedAt;
 
     @Column(name = "is_review_resolved")
     Boolean isReviewResolved;
@@ -102,7 +102,7 @@ public class Report extends AbstractEntity {
     String reviewImageUrls;
 
     @Column(name = "reviewed_at")
-    java.util.Date reviewedAt;
+    Date reviewedAt;
 
     @Column(name = "deadline")
     LocalDateTime deadline;
@@ -111,7 +111,7 @@ public class Report extends AbstractEntity {
     String rejectedReason;
 
     @Column(name = "rejected_at")
-    java.util.Date rejectedAt;
+    Date rejectedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "assignment_source", length = 30)

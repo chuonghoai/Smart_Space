@@ -45,6 +45,12 @@ class AppRouteInfo {
         return l10n.sosActiveTitle;
       case 'routeSosWatch':
         return l10n.sosSlideSemantics;
+      case 'routeSosHistory':
+        return l10n.sosHistory;
+      case 'routeSosDetail':
+        return l10n.sosDetailTitle;
+      case 'routeSosMap':
+        return l10n.sosOpenMap;
       case 'routeNotifications':
         return l10n.routeNotifications;
       case 'routeConversations':
@@ -148,6 +154,24 @@ class RouteName {
     icon: Icons.sos,
     isHiddenInSearch: true,
   );
+  static const sosHistory = AppRouteInfo(
+    path: '/sos/history',
+    nameKey: 'routeSosHistory',
+    icon: Icons.sos_outlined,
+    priority: 5,
+  );
+  static const sosDetail = AppRouteInfo(
+    path: '/sos/:id/detail',
+    nameKey: 'routeSosDetail',
+    icon: Icons.sos,
+    isHiddenInSearch: true,
+  );
+  static const sosMap = AppRouteInfo(
+    path: '/sos/:id/map',
+    nameKey: 'routeSosMap',
+    icon: Icons.map_outlined,
+    isHiddenInSearch: true,
+  );
   static const editProfile = AppRouteInfo(
     path: '/edit-profile',
     nameKey: 'routeEditProfile',
@@ -249,6 +273,9 @@ class RouteName {
     sosCountdown,
     sosActive,
     sosWatch,
+    sosHistory,
+    sosDetail,
+    sosMap,
     editProfile,
     createReport,
     map,

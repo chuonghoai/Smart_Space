@@ -10,9 +10,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vn.smart_space.dto.ApiResponse;
+import com.vn.smart_space.dto.request.sos.CloseSosRequest;
 import com.vn.smart_space.dto.request.sos.SosLocationRequest;
 import com.vn.smart_space.dto.request.sos.StartSosRequest;
 import com.vn.smart_space.service.sos.ISosService;
@@ -22,7 +24,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** SOS phía cư dân: gửi tín hiệu, cập nhật vị trí, báo an toàn, và xem SOS của người mình bảo hộ. */
+/** SOS phía cư dân: gửi tín hiệu, cập nhật vị trí, tự kết thúc kèm lý do, xem lịch sử và chi tiết SOS. */
 @RestController
 @RequestMapping("/sos")
 @PreAuthorize("hasRole('client')")
@@ -43,6 +45,17 @@ public class SosController {
         return ResponseEntity.ok(ApiResponse.success("system.success", sosService.getActive(userId(jwt))));
     }
 
+    /** status: open | resolved | all */
+    @GetMapping("/history")
+    public ResponseEntity<ApiResponse> history(
+            @RequestParam(defaultValue = "open") String status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.success("system.success",
+                sosService.getMyHistory(userId(jwt), status, page, size)));
+    }
+
     @PatchMapping("/{id}/location")
     public ResponseEntity<ApiResponse> updateLocation(@PathVariable String id,
             @Valid @RequestBody SosLocationRequest request, @AuthenticationPrincipal Jwt jwt) {
@@ -51,8 +64,10 @@ public class SosController {
     }
 
     @PostMapping("/{id}/safe")
-    public ResponseEntity<ApiResponse> markSafe(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(ApiResponse.success("sos.safe", sosService.markSafe(userId(jwt), id)));
+    public ResponseEntity<ApiResponse> markSafe(@PathVariable String id,
+            @Valid @RequestBody(required = false) CloseSosRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.success("sos.safe", sosService.markSafe(userId(jwt), id, request)));
     }
 
     @GetMapping("/{id}")

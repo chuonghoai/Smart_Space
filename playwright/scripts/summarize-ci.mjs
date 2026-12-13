@@ -138,8 +138,25 @@ function addStats(a, b) {
   };
 }
 
+function writeSummaryAndLog(md) {
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md, 'utf8');
+  }
+  console.log(md);
+}
+
 function main() {
   const artifactsRoot = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(process.cwd(), 'artifacts');
+  const detectResult = process.env.RES_DETECT_CHANGES || '';
+  const buildBackendResult = process.env.RES_BUILD_BACKEND || '';
+  const runTestsFlag = process.env.RUN_TESTS || '';
+  const filterReason = process.env.FILTER_REASON || '';
+  const targetFlags = {
+    backend: (process.env.RUN_BACKEND ?? 'true') !== 'false',
+    admin: (process.env.RUN_ADMIN ?? 'true') !== 'false',
+    staff: (process.env.RUN_STAFF ?? 'true') !== 'false',
+    client: (process.env.RUN_CLIENT ?? 'true') !== 'false',
+  };
   const jobResults = {
     backend: process.env.RES_BACKEND || 'unknown',
     admin: process.env.RES_ADMIN || 'unknown',
@@ -147,16 +164,77 @@ function main() {
     client: process.env.RES_CLIENT || 'unknown',
   };
 
+  if (detectResult && detectResult !== 'success') {
+    const md = [
+      '## SmartSpace Full Automation Summary (Playwright + Native)',
+      '',
+      `> **Lỗi Path Filtering:** Job \`Detect Changed Paths\` kết thúc với trạng thái \`${detectResult}\`.`,
+      ...(filterReason ? ['', `**Chi tiết:** ${filterReason}`] : []),
+    ].join('\n') + '\n';
+    writeSummaryAndLog(md);
+    process.exit(1);
+  }
+
+  if (runTestsFlag === 'false' && (!detectResult || detectResult === 'success')) {
+    const unexpectedFailure = Object.values(jobResults).some(
+      (res) => res === 'failure' || res === 'cancelled',
+    );
+    const lines = [
+      '## SmartSpace Full Automation Summary (Playwright + Native)',
+      '',
+      'Automation Testing đã được bỏ qua chủ động (skipped) vì chỉ có thay đổi tài liệu / file không ảnh hưởng build & test.',
+      ...(filterReason ? ['', `**Lý do:** ${filterReason}`] : []),
+      '',
+      '| Project | Kết quả Job |',
+      '|---|---|',
+      `| Backend | ${jobResults.backend} |`,
+      `| Admin | ${jobResults.admin} |`,
+      `| Staff | ${jobResults.staff} |`,
+      `| Client | ${jobResults.client} |`,
+    ];
+    writeSummaryAndLog(`${lines.join('\n')}\n`);
+    if (unexpectedFailure) {
+      process.exit(1);
+    }
+    return;
+  }
+
+  if (buildBackendResult && buildBackendResult !== 'success' && buildBackendResult !== 'skipped') {
+    const lines = [
+      '## SmartSpace Full Automation Summary (Playwright + Native)',
+      '',
+      `> **Lỗi Build Backend JAR:** Job \`build-backend\` kết thúc với trạng thái \`${buildBackendResult}\`.`,
+      ...(filterReason ? ['', `**Phạm vi thay đổi:** ${filterReason}`] : []),
+      '',
+      '| Project | Kết quả Job |',
+      '|---|---|',
+      `| Backend | ${jobResults.backend} |`,
+      `| Admin | ${jobResults.admin} |`,
+      `| Staff | ${jobResults.staff} |`,
+      `| Client | ${jobResults.client} |`,
+    ];
+    writeSummaryAndLog(`${lines.join('\n')}\n`);
+    process.exit(1);
+  }
+
   const backendDir = path.join(artifactsRoot, 'backend');
   const adminDir = path.join(artifactsRoot, 'admin');
   const staffDir = path.join(artifactsRoot, 'staff');
   const clientDir = path.join(artifactsRoot, 'client');
 
+  const formatJobLabel = (key) => {
+    const res = jobResults[key];
+    if (res === 'skipped' && !targetFlags[key]) {
+      return 'skipped (filtered)';
+    }
+    return res;
+  };
+
   const pwRows = [
-    { label: 'Backend', job: jobResults.backend, ...readPlaywrightStats(backendDir, 'backend') },
-    { label: 'Admin', job: jobResults.admin, ...readPlaywrightStats(adminDir, 'admin') },
-    { label: 'Staff', job: jobResults.staff, ...readPlaywrightStats(staffDir, 'staff') },
-    { label: 'Client', job: jobResults.client, ...readPlaywrightStats(clientDir, 'client') },
+    { label: 'Backend', job: formatJobLabel('backend'), ...readPlaywrightStats(backendDir, 'backend') },
+    { label: 'Admin', job: formatJobLabel('admin'), ...readPlaywrightStats(adminDir, 'admin') },
+    { label: 'Staff', job: formatJobLabel('staff'), ...readPlaywrightStats(staffDir, 'staff') },
+    { label: 'Client', job: formatJobLabel('client'), ...readPlaywrightStats(clientDir, 'client') },
   ];
 
   const beUnit = readSurefireDirStats(backendDir, 'surefire-unit');
@@ -200,12 +278,13 @@ function main() {
   ];
 
   const md = `${lines.join('\n')}\n`;
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md, 'utf8');
-  }
-  console.log(md);
+  writeSummaryAndLog(md);
 
-  const knownJobFailure = Object.values(jobResults).some((res) => res !== 'unknown' && res !== 'success');
+  const knownJobFailure = Object.entries(jobResults).some(([key, res]) => {
+    if (res === 'unknown' || res === 'success') return false;
+    if (res === 'skipped' && !targetFlags[key]) return false;
+    return true;
+  });
   if (knownJobFailure || grandSum.fail > 0) {
     process.exit(1);
   }

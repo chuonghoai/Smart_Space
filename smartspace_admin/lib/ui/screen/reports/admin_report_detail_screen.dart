@@ -14,6 +14,7 @@ import 'package:smartspace_admin/features/reports/models/staff_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/ui/shared/image/app_network_image.dart';
 import 'package:smartspace_admin/features/reports/models/auto_assign_models.dart';
+import 'package:smartspace_admin/ui/screen/reports/widgets/assign_report_category_dialog.dart';
 import 'package:smartspace_admin/ui/screen/reports/widgets/auto_assign_widgets.dart';
 import 'package:smartspace_admin/ui/shared/position/position_widgets.dart';
 import 'package:smartspace_admin/ui/screen/staff/widgets/staff_workload_badge.dart';
@@ -392,6 +393,7 @@ class _AdminReportDetailScreenState
             onAssignNow: (candidate) =>
                 _submitAssignCandidate(context, l10n, candidate),
             onAutoAssign: () => _submitAutoAssign(context, l10n),
+            onAssignCategory: () => _openAssignCategoryDialog(context, report),
           ),
           const SizedBox(height: 16),
           _buildAssignStaffTwoColumnSection(context, report, l10n, theme),
@@ -2331,6 +2333,16 @@ class _AdminReportDetailScreenState
         );
       }
     }
+  }
+
+  Future<void> _openAssignCategoryDialog(
+    BuildContext context,
+    ReportDetailModel report,
+  ) async {
+    await showDialog<ReportDetailModel>(
+      context: context,
+      builder: (_) => AssignReportCategoryDialog(reportId: report.id),
+    );
   }
 
   Future<void> _openReassignStaffSheet(

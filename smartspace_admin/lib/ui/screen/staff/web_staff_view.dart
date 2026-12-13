@@ -11,11 +11,13 @@ import 'package:smartspace_admin/ui/shared/dashboard/kpi_card.dart';
 class WebStaffView extends ConsumerStatefulWidget {
   final String? initialStaffId;
   final StaffModel? initialStaff;
+  final bool scrollToList;
 
   const WebStaffView({
     super.key,
     this.initialStaffId,
     this.initialStaff,
+    this.scrollToList = false,
   });
 
   @override
@@ -24,7 +26,9 @@ class WebStaffView extends ConsumerStatefulWidget {
 
 class _WebStaffViewState extends ConsumerState<WebStaffView> {
   final _searchController = TextEditingController();
+  final _staffListSectionKey = GlobalKey();
   bool _didAutoOpenDetail = false;
+  bool _didAutoScrollToList = false;
 
   @override
   void initState() {
@@ -84,6 +88,24 @@ class _WebStaffViewState extends ConsumerState<WebStaffView> {
     });
   }
 
+  void _maybeAutoScrollToList(AsyncValue<StaffListResponse> staffAsync) {
+    if (!widget.scrollToList || _didAutoScrollToList || !staffAsync.hasValue) {
+      return;
+    }
+    _didAutoScrollToList = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _staffListSectionKey.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        alignment: 0.0,
+      );
+    });
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -97,6 +119,7 @@ class _WebStaffViewState extends ConsumerState<WebStaffView> {
     final staffAsync = ref.watch(staffListProvider);
     ref.watch(staffStatisticsProvider);
     _maybeAutoOpenFromStatsOrList();
+    _maybeAutoScrollToList(staffAsync);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -136,8 +159,20 @@ class _WebStaffViewState extends ConsumerState<WebStaffView> {
           const SizedBox(height: 24),
 
           // Search + Filter
-          _buildWebSearchBar(l10n, theme),
-          const SizedBox(height: 16),
+          Container(
+            key: _staffListSectionKey,
+            child: _buildWebSearchBar(l10n, theme),
+          ),
+          const SizedBox(height: 12),
+          if ((staffAsync.valueOrNull?.summary.missingBaseLocationCount ?? 0) >
+              0) ...[
+            StaffMissingLocationAlertBanner(
+              missingCount:
+                  staffAsync.valueOrNull!.summary.missingBaseLocationCount,
+            ),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 4),
 
           // Data Table
           staffAsync.when(
@@ -358,18 +393,40 @@ class _WebStaffViewState extends ConsumerState<WebStaffView> {
                         ),
                         DataCell(
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 200),
-                            child: Text(
-                              staff.formattedBaseLocation ?? '—',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: staff.hasBaseLocation
-                                    ? theme.colorScheme.onSurfaceVariant
-                                    : theme.colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.5),
-                              ),
-                            ),
+                            constraints: const BoxConstraints(maxWidth: 220),
+                            child: staff.hasBaseLocation &&
+                                    staff.formattedBaseLocation != null
+                                ? Text(
+                                    staff.formattedBaseLocation!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.location_off_outlined,
+                                        size: 15,
+                                        color: theme.colorScheme.error,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          l10n.staffLocationUnassigned,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: theme.colorScheme.error,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                           ),
                         ),
                         DataCell(

@@ -59,10 +59,29 @@ public class SosAlertResponse {
     @JsonProperty("resolution_note")
     String resolutionNote;
 
+    @JsonProperty("client_close_reason")
+    String clientCloseReason;
+
+    @JsonProperty("client_close_note")
+    String clientCloseNote;
+
+    /** UNVERIFIED | REAL_SOS | FALSE_ALARM */
+    @JsonProperty("verification_status")
+    String verificationStatus;
+
+    @JsonProperty("verified_by")
+    SosUserResponse verifiedBy;
+
+    @JsonProperty("verified_at")
+    LocalDateTime verifiedAt;
+
+    @JsonProperty("verification_note")
+    String verificationNote;
+
     @JsonProperty("created_at")
     LocalDateTime createdAt;
 
-    /** Đường di chuyển, mới nhất trước; chỉ có ở màn chi tiết của admin. */
+    /** Đường di chuyển, mới nhất trước. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     List<SosLocationPointResponse> track;
 }

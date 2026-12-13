@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
 import 'package:smartspace_admin/features/staff/application/staff_providers.dart';
+import 'package:smartspace_admin/features/staff/models/staff_list_response.dart';
 import 'package:smartspace_admin/features/staff/models/staff_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/ui/screen/staff/staff_dashboard_widgets.dart';
@@ -10,11 +11,13 @@ import 'package:smartspace_admin/ui/screen/staff/staff_shared_widgets.dart';
 class MobileStaffView extends ConsumerStatefulWidget {
   final String? initialStaffId;
   final StaffModel? initialStaff;
+  final bool scrollToList;
 
   const MobileStaffView({
     super.key,
     this.initialStaffId,
     this.initialStaff,
+    this.scrollToList = false,
   });
 
   @override
@@ -23,8 +26,10 @@ class MobileStaffView extends ConsumerStatefulWidget {
 
 class _MobileStaffViewState extends ConsumerState<MobileStaffView> {
   final _searchController = TextEditingController();
+  final _staffListSectionKey = GlobalKey();
   bool _showStatistics = true;
   bool _didAutoOpenDetail = false;
+  bool _didAutoScrollToList = false;
 
   @override
   void initState() {
@@ -84,6 +89,24 @@ class _MobileStaffViewState extends ConsumerState<MobileStaffView> {
     });
   }
 
+  void _maybeAutoScrollToList(AsyncValue<StaffListResponse> staffAsync) {
+    if (!widget.scrollToList || _didAutoScrollToList || !staffAsync.hasValue) {
+      return;
+    }
+    _didAutoScrollToList = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _staffListSectionKey.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        alignment: 0.0,
+      );
+    });
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -137,6 +160,7 @@ class _MobileStaffViewState extends ConsumerState<MobileStaffView> {
     final staffAsync = ref.watch(staffListProvider);
     ref.watch(staffStatisticsProvider);
     _maybeAutoOpenFromStatsOrList();
+    _maybeAutoScrollToList(staffAsync);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -211,6 +235,7 @@ class _MobileStaffViewState extends ConsumerState<MobileStaffView> {
 
                   // Search bar + filter icon
                   Row(
+                    key: _staffListSectionKey,
                     children: [
                       Expanded(
                         child: TextField(
@@ -246,6 +271,20 @@ class _MobileStaffViewState extends ConsumerState<MobileStaffView> {
                       ),
                     ],
                   ),
+                  if ((staffAsync
+                              .valueOrNull
+                              ?.summary
+                              .missingBaseLocationCount ??
+                          0) >
+                      0) ...[
+                    const SizedBox(height: 10),
+                    StaffMissingLocationAlertBanner(
+                      missingCount: staffAsync
+                          .valueOrNull!
+                          .summary
+                          .missingBaseLocationCount,
+                    ),
+                  ],
                   const SizedBox(height: 12),
                 ],
               ),

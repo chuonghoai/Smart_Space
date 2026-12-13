@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-/** Executor riêng cho việc gửi SMS/FCM để không chặn request (vd. tạo SOS phải trả về ngay). */
+/** Executor riêng cho việc gửi thông báo/FCM của SOS để không chặn request (vd. tạo SOS phải trả về ngay). */
 @Configuration
 public class NotificationExecutorConfig {
 

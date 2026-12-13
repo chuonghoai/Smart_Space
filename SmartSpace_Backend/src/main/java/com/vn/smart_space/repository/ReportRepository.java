@@ -51,7 +51,7 @@ public interface ReportRepository extends JpaRepository<Report, String> {
        @Query("SELECT r FROM Report r WHERE r.status IN :statuses ORDER BY r.createdAt DESC")
        List<Report> findByStatusInOrderByCreatedAtDesc(
                      @Param("statuses") List<EReportStatus> statuses,
-                     org.springframework.data.domain.Pageable pageable);
+                     Pageable pageable);
 
        long countByStatusIn(List<EReportStatus> statuses);
 
@@ -518,10 +518,10 @@ public interface ReportRepository extends JpaRepository<Report, String> {
                      "     OR (r.status = com.vn.smart_space.consts.EReportStatus.processed AND r.isReviewResolved = false)) "
                      +
                      "ORDER BY r.createdAt DESC")
-       org.springframework.data.domain.Page<Report> findActiveReportsByClientAndStaff(
+       Page<Report> findActiveReportsByClientAndStaff(
                      @Param("clientId") String clientId,
                      @Param("staffId") String staffId,
-                     org.springframework.data.domain.Pageable pageable);
+                     Pageable pageable);
 
        boolean existsByUserIdAndAssignedStaffIdAndIsAnonymous(String userId, String staffId, Boolean isAnonymous);
 
@@ -542,11 +542,11 @@ public interface ReportRepository extends JpaRepository<Report, String> {
                      "     OR (r.status = com.vn.smart_space.consts.EReportStatus.processed AND r.isReviewResolved = false)) "
                      +
                      "ORDER BY r.createdAt DESC")
-       org.springframework.data.domain.Page<Report> findActiveReportsByClientAndStaffAndAnonymous(
+       Page<Report> findActiveReportsByClientAndStaffAndAnonymous(
                      @Param("clientId") String clientId,
                      @Param("staffId") String staffId,
                      @Param("isAnonymous") Boolean isAnonymous,
-                     org.springframework.data.domain.Pageable pageable);
+                     Pageable pageable);
 
        long countByCategoryId(String categoryId);
 

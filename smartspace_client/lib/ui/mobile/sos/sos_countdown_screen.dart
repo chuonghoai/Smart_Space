@@ -20,7 +20,9 @@ class MobileSosCountdownScreen extends ConsumerWidget {
 
     ref.listen(sosCountdownControllerProvider, (previous, next) {
       if (next.phase == SosCountdownPhase.sent) {
-        context.pushReplacement(RouterPath.sosActive);
+        final router = GoRouter.of(context);
+        if (context.canPop()) context.pop();
+        router.push(RouterPath.sosActive);
       }
     });
 
@@ -60,15 +62,35 @@ class MobileSosCountdownScreen extends ConsumerWidget {
             ? null
             : SafeArea(
                 minimum: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: OutlinedButton(
-                  onPressed: () => context.pop(),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    foregroundColor: failed ? scheme.onSurface : scheme.onErrorContainer,
-                    side: BorderSide(color: failed ? scheme.outline : scheme.onErrorContainer, width: 1.5),
-                    textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  child: Text(l10n.cancel),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.phase == SosCountdownPhase.counting) ...[
+                      FilledButton.icon(
+                        onPressed: controller.sendNow,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                          backgroundColor: scheme.error,
+                          foregroundColor: scheme.onError,
+                          textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        icon: const Icon(Icons.sos_rounded),
+                        label: Text(l10n.sosSendNow),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    OutlinedButton(
+                      onPressed: () => context.pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        foregroundColor: failed ? scheme.onSurface : scheme.onErrorContainer,
+                        side: BorderSide(color: failed ? scheme.outline : scheme.onErrorContainer, width: 1.5),
+                        textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      child: Text(l10n.cancel),
+                    ),
+                  ],
                 ),
               ),
       ),

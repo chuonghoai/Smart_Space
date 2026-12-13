@@ -32,6 +32,46 @@ enum ESosResolution {
   }
 }
 
+/// Lý do người dùng tự kết thúc SOS, khớp enum ESosClientCloseReason ở backend.
+enum ESosClientCloseReason {
+  nowSafe('NOW_SAFE'),
+  falseAlarm('FALSE_ALARM'),
+  other('OTHER');
+
+  final String apiValue;
+
+  const ESosClientCloseReason(this.apiValue);
+
+  static ESosClientCloseReason? fromApi(String? value) {
+    final normalized = value?.trim().toUpperCase();
+    if (normalized == null || normalized.isEmpty) return null;
+    if (normalized == 'SAFE_BY_USER') return ESosClientCloseReason.nowSafe;
+    for (final r in ESosClientCloseReason.values) {
+      if (r.apiValue == normalized) return r;
+    }
+    return null;
+  }
+}
+
+/// Trạng thái xác minh của Admin đối với SOS, khớp enum ESosVerificationStatus ở backend.
+enum ESosVerificationStatus {
+  unverified('UNVERIFIED'),
+  realSos('REAL_SOS'),
+  falseAlarm('FALSE_ALARM');
+
+  final String apiValue;
+
+  const ESosVerificationStatus(this.apiValue);
+
+  static ESosVerificationStatus fromApi(String? value) {
+    final normalized = value?.trim().toUpperCase();
+    for (final s in ESosVerificationStatus.values) {
+      if (s.apiValue == normalized) return s;
+    }
+    return ESosVerificationStatus.unverified;
+  }
+}
+
 class SosUserModel {
   final String id;
   final String fullName;
@@ -102,9 +142,15 @@ class SosAlertModel {
   final SosUserModel? resolvedBy;
   final DateTime? resolvedAt;
   final String? resolutionNote;
+  final ESosClientCloseReason? clientCloseReason;
+  final String? clientCloseNote;
+  final ESosVerificationStatus verificationStatus;
+  final SosUserModel? verifiedBy;
+  final DateTime? verifiedAt;
+  final String? verificationNote;
   final DateTime? createdAt;
 
-  /// Đường di chuyển, mới nhất trước; chỉ có ở màn chi tiết của admin.
+  /// Đường di chuyển, mới nhất trước; có ở màn chi tiết của client và admin.
   final List<SosLocationPointModel> track;
 
   const SosAlertModel({
@@ -123,11 +169,21 @@ class SosAlertModel {
     this.resolvedBy,
     this.resolvedAt,
     this.resolutionNote,
+    this.clientCloseReason,
+    this.clientCloseNote,
+    this.verificationStatus = ESosVerificationStatus.unverified,
+    this.verifiedBy,
+    this.verifiedAt,
+    this.verificationNote,
     this.createdAt,
     this.track = const [],
   });
 
   bool get isOpen => status.isOpen;
+  bool get isVerified => verificationStatus != ESosVerificationStatus.unverified;
+  bool get isRealSosVerified => verificationStatus == ESosVerificationStatus.realSos;
+  bool get isFalseAlarmVerified => verificationStatus == ESosVerificationStatus.falseAlarm;
+  bool get needsAdminVerification => !isOpen && !isVerified;
 
   factory SosAlertModel.fromJson(Map<String, dynamic> json) {
     SosUserModel? user(String key) {
@@ -152,6 +208,12 @@ class SosAlertModel {
       resolvedBy: user('resolved_by'),
       resolvedAt: DateTime.tryParse(json['resolved_at']?.toString() ?? ''),
       resolutionNote: json['resolution_note'] as String?,
+      clientCloseReason: ESosClientCloseReason.fromApi(json['client_close_reason'] as String?),
+      clientCloseNote: json['client_close_note'] as String?,
+      verificationStatus: ESosVerificationStatus.fromApi(json['verification_status'] as String?),
+      verifiedBy: user('verified_by'),
+      verifiedAt: DateTime.tryParse(json['verified_at']?.toString() ?? ''),
+      verificationNote: json['verification_note'] as String?,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       track: track is List
           ? track.map((e) => SosLocationPointModel.fromJson(e as Map<String, dynamic>)).toList()
@@ -176,9 +238,67 @@ class SosAlertModel {
       'resolved_by': resolvedBy?.toJson(),
       'resolved_at': resolvedAt?.toIso8601String(),
       'resolution_note': resolutionNote,
+      'client_close_reason': clientCloseReason?.apiValue,
+      'client_close_note': clientCloseNote,
+      'verification_status': verificationStatus.apiValue,
+      'verified_by': verifiedBy?.toJson(),
+      'verified_at': verifiedAt?.toIso8601String(),
+      'verification_note': verificationNote,
       'created_at': createdAt?.toIso8601String(),
       'track': track.map((p) => p.toJson()).toList(),
     };
+  }
+
+  SosAlertModel copyWith({
+    String? id,
+    ESosStatus? status,
+    ESosResolution? resolution,
+    SosUserModel? user,
+    double? latitude,
+    double? longitude,
+    double? accuracy,
+    DateTime? lastLocationAt,
+    String? message,
+    int? notifiedContacts,
+    SosUserModel? acknowledgedBy,
+    DateTime? acknowledgedAt,
+    SosUserModel? resolvedBy,
+    DateTime? resolvedAt,
+    String? resolutionNote,
+    ESosClientCloseReason? clientCloseReason,
+    String? clientCloseNote,
+    ESosVerificationStatus? verificationStatus,
+    SosUserModel? verifiedBy,
+    DateTime? verifiedAt,
+    String? verificationNote,
+    DateTime? createdAt,
+    List<SosLocationPointModel>? track,
+  }) {
+    return SosAlertModel(
+      id: id ?? this.id,
+      status: status ?? this.status,
+      resolution: resolution ?? this.resolution,
+      user: user ?? this.user,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      accuracy: accuracy ?? this.accuracy,
+      lastLocationAt: lastLocationAt ?? this.lastLocationAt,
+      message: message ?? this.message,
+      notifiedContacts: notifiedContacts ?? this.notifiedContacts,
+      acknowledgedBy: acknowledgedBy ?? this.acknowledgedBy,
+      acknowledgedAt: acknowledgedAt ?? this.acknowledgedAt,
+      resolvedBy: resolvedBy ?? this.resolvedBy,
+      resolvedAt: resolvedAt ?? this.resolvedAt,
+      resolutionNote: resolutionNote ?? this.resolutionNote,
+      clientCloseReason: clientCloseReason ?? this.clientCloseReason,
+      clientCloseNote: clientCloseNote ?? this.clientCloseNote,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      verifiedBy: verifiedBy ?? this.verifiedBy,
+      verifiedAt: verifiedAt ?? this.verifiedAt,
+      verificationNote: verificationNote ?? this.verificationNote,
+      createdAt: createdAt ?? this.createdAt,
+      track: track ?? this.track,
+    );
   }
 
   /// Sự kiện realtime không mang track: giữ track cũ khi gộp.
@@ -216,6 +336,12 @@ class SosAlertModel {
       resolvedBy: update.resolvedBy,
       resolvedAt: update.resolvedAt,
       resolutionNote: update.resolutionNote,
+      clientCloseReason: update.clientCloseReason ?? clientCloseReason,
+      clientCloseNote: update.clientCloseNote ?? clientCloseNote,
+      verificationStatus: update.verificationStatus,
+      verifiedBy: update.verifiedBy ?? verifiedBy,
+      verifiedAt: update.verifiedAt ?? verifiedAt,
+      verificationNote: update.verificationNote ?? verificationNote,
       createdAt: update.createdAt,
       track: merged,
     );
@@ -224,7 +350,7 @@ class SosAlertModel {
 
 /// Sự kiện từ /user/queue/sos.
 class SosRealtimeEvent {
-  /// STARTED | LOCATION | ACKNOWLEDGED | RESOLVED
+  /// STARTED | LOCATION | ACKNOWLEDGED | RESOLVED | VERIFIED
   final String event;
   final SosAlertModel sos;
 

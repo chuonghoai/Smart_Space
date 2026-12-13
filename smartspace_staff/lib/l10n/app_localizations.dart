@@ -2495,13 +2495,13 @@ abstract class AppLocalizations {
   /// No description provided for @baseStationNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Representative station not configured by administrator'**
+  /// **'Representative location not configured'**
   String get baseStationNotConfigured;
 
   /// No description provided for @baseStationReadOnlyHint.
   ///
   /// In en, this message translates to:
-  /// **'Position and representative station are managed by the system administrator.'**
+  /// **'Assigned position is managed by the administrator. You can customize your representative location in Settings.'**
   String get baseStationReadOnlyHint;
 
   /// No description provided for @callFreeVoiceDesc.
@@ -2515,6 +2515,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice call unavailable for this conversation'**
   String get callPermissionDenied;
+
+  /// No description provided for @routeBaseLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Location'**
+  String get routeBaseLocation;
+
+  /// No description provided for @missingBaseLocationBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned location not set'**
+  String get missingBaseLocationBannerTitle;
+
+  /// No description provided for @missingBaseLocationBannerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your assigned area and coordinates so smart dispatch can assign nearby reports to you.'**
+  String get missingBaseLocationBannerDesc;
+
+  /// No description provided for @missingBaseLocationBannerAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up now'**
+  String get missingBaseLocationBannerAction;
+
+  /// No description provided for @staffBaseLocationScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Representative Location'**
+  String get staffBaseLocationScreenTitle;
+
+  /// No description provided for @staffBaseLocationScreenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your representative area and coordinates to support smart report assignment.'**
+  String get staffBaseLocationScreenDesc;
+
+  /// No description provided for @staffBaseAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Representative Address / Area'**
+  String get staffBaseAddressLabel;
+
+  /// No description provided for @staffBaseAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. District 1, HCMC or Station A'**
+  String get staffBaseAddressHint;
+
+  /// No description provided for @staffBaseLatitudeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get staffBaseLatitudeLabel;
+
+  /// No description provided for @staffBaseLongitudeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get staffBaseLongitudeLabel;
+
+  /// No description provided for @staffPickLocationOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on Map'**
+  String get staffPickLocationOnMap;
+
+  /// No description provided for @staffUseCurrentGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Current GPS'**
+  String get staffUseCurrentGps;
+
+  /// No description provided for @staffClearLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Location'**
+  String get staffClearLocation;
+
+  /// No description provided for @staffLocationPairRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Both latitude and longitude are required'**
+  String get staffLocationPairRequired;
+
+  /// No description provided for @staffLocationInvalidLat.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude must be between -90 and 90'**
+  String get staffLocationInvalidLat;
+
+  /// No description provided for @staffLocationInvalidLng.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude must be between -180 and 180'**
+  String get staffLocationInvalidLng;
+
+  /// No description provided for @staffLocationPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick Representative Location'**
+  String get staffLocationPickerTitle;
+
+  /// No description provided for @staffLocationPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan the map or tap a point to select location'**
+  String get staffLocationPickerHint;
+
+  /// No description provided for @staffLocationPickerOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get staffLocationPickerOk;
+
+  /// No description provided for @staffLocationWebNoToken.
+  ///
+  /// In en, this message translates to:
+  /// **'MAPBOX_ACCESS_TOKEN is not configured. Please enter coordinates manually.'**
+  String get staffLocationWebNoToken;
+
+  /// No description provided for @staffLocationGpsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not obtain current GPS position. Please check location permissions.'**
+  String get staffLocationGpsFailed;
+
+  /// No description provided for @staffLocationUpdateSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Representative location updated'**
+  String get staffLocationUpdateSuccess;
+
+  /// No description provided for @staffLocationUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update representative location'**
+  String get staffLocationUpdateFailed;
+
+  /// No description provided for @staffLocationEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get staffLocationEditAction;
+
+  /// No description provided for @staffLocationRequiredToSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Please pick or enter representative coordinates'**
+  String get staffLocationRequiredToSave;
 }
 
 class _AppLocalizationsDelegate

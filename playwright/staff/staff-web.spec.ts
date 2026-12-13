@@ -76,4 +76,34 @@ test.describe('Flutter Staff Web Automation (Playwright)', () => {
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await expect.poll(() => page.url(), { timeout: 30_000 }).toContain('/home');
   });
+
+  // Test Case ID: SMP-373
+  // Description: Kiểm tra sau khi đăng nhập Staff Web vào /#/home, hiển thị bảng điều khiển công việc và mở danh sách toàn bộ công việc được giao không lỗi runtime.
+  test('[SMP-373] Luồng E2E Staff Web hiển thị bảng điều khiển và mở danh sách công việc được giao', async ({ page }) => {
+    const creds = PW_ENV.getCredentials('staff');
+    test.skip(!creds, 'Chưa cấu hình PW_STAFF_EMAIL / PW_STAFF_PASSWORD trong biến môi trường');
+
+    const { pageErrors } = await bootFlutterWeb(page, '/', { expectedUrlPart: '/login' });
+
+    const textboxes = page.getByRole('textbox');
+    await fillFlutterInput(page, textboxes.nth(0), creds!.email);
+    await fillFlutterInput(page, textboxes.nth(1), creds!.password);
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+
+    await expect.poll(() => page.url(), { timeout: 30_000 }).toContain('/home');
+    await expect
+      .poll(() => getSemanticText(page), { timeout: 20_000 })
+      .toContain('Công việc của tôi');
+
+    // Nút mở toàn bộ công việc ở mục "Cần bạn xử lý" là TextButton mang nhãn "Tất cả" (khác nút "Xem tất cả →" của mục Tin tức)
+    await page.getByRole('button', { name: 'Tất cả', exact: true }).first().click();
+    await expect
+      .poll(async () => {
+        const text = await getSemanticText(page);
+        return text.includes('Quay lại') && text.includes('Quá hạn') && text.includes('Tất cả');
+      }, { timeout: 15_000 })
+      .toBe(true);
+
+    expect(pageErrors, `Lỗi runtime trên browser: ${pageErrors.join('; ')}`).toEqual([]);
+  });
 });

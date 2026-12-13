@@ -18,6 +18,7 @@ import com.vn.smart_space.model.User;
 import com.vn.smart_space.repository.ReportDelegationRepository;
 import com.vn.smart_space.repository.ReportRepository;
 import com.vn.smart_space.repository.UserRepository;
+import com.vn.smart_space.service.conversation.IConversationService;
 import com.vn.smart_space.service.i18n.MessageService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,7 +53,7 @@ public class ReportDelegationServiceImpl implements IReportDelegationService {
         UserRepository userRepository;
         MessageService messageService;
         DelegationNotifier notifier;
-        com.vn.smart_space.service.conversation.IConversationService conversationService;
+        IConversationService conversationService;
 
         // Đọc
 
@@ -193,7 +195,7 @@ public class ReportDelegationServiceImpl implements IReportDelegationService {
                         throw new BadRequestException("delegation.report_changed");
 
                 report.setAssignedStaff(delegation.getHelper());
-                report.setAssignedAt(new java.util.Date());
+                report.setAssignedAt(new Date());
                 report.setAssignmentSource(EAssignmentSource.DELEGATION);
                 reportRepository.save(report);
 

@@ -1,0 +1,10 @@
+# Profile local: chi ket noi MySQL local tren may tinh, bo qua DB_CONNECTION (TiDB Cloud) trong .env
+spring:
+  datasource:
+    url: ${DB_LOCAL_CONNECTION:jdbc:mysql://localhost:3306/smart_space?createDatabaseIfNotExist=true}
+    username: ${DB_LOCAL_USERNAME:${DB_USERNAME:root}}
+    password: ${DB_LOCAL_PASSWORD:${DB_PASSWORD:}}
+
+smartspace:
+  database:
+    local-only: true

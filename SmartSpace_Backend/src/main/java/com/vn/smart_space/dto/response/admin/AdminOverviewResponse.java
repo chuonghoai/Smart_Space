@@ -31,6 +31,7 @@ public class AdminOverviewResponse {
     long pendingAtRiskCount;
     long processingAtRiskCount;
     long overloadedStaffCount;
+    long missingBaseLocationStaffCount;
     long pendingOver24hCount;
     List<DailyPulseItem> pulse7Days;
 

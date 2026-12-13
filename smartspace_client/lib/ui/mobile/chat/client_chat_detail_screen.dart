@@ -611,13 +611,13 @@ class _ClientChatDetailScreenState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
+                    color: theme.colorScheme.error,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     unreadCount > 99 ? '99+' : unreadCount.toString(),
                     style: TextStyle(
-                      color: theme.colorScheme.onPrimary,
+                      color: theme.colorScheme.onError,
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
                     ),

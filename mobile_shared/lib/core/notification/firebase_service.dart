@@ -42,12 +42,28 @@ class FirebaseService {
   static Stream<Map<String, dynamic>> get onNotificationTapped =>
       _tapController.stream;
 
-  static Future<void> initialize(FirebaseOptions options) async {
+  /// Broadcast stream of raw foreground FCM messages (including data-only messages).
+  static final StreamController<RemoteMessage> _foregroundController =
+      StreamController<RemoteMessage>.broadcast();
+  static Stream<RemoteMessage> get foregroundMessages =>
+      _foregroundController.stream;
+
+  /// Initializes Firebase, local notifications, and FCM listeners.
+  ///
+  /// Note: If a custom [onBackgroundMessage] handler is passed, it MUST be a
+  /// top-level or static function annotated with `@pragma('vm:entry-point')`
+  /// so Flutter AOT / tree-shaking retains the entry point in background isolates.
+  static Future<void> initialize(
+    FirebaseOptions options, {
+    Future<void> Function(RemoteMessage)? onBackgroundMessage,
+  }) async {
     await Firebase.initializeApp(options: options);
 
     await _initLocalNotifications();
 
-    FirebaseMessaging.onBackgroundMessage(_firebaseBackgroundHandler);
+    FirebaseMessaging.onBackgroundMessage(
+      onBackgroundMessage ?? _firebaseBackgroundHandler,
+    );
 
     _listenForeground();
     _listenOnMessageOpenedApp();
@@ -245,7 +261,8 @@ class FirebaseService {
 
   static void _listenForeground() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('[FCM] Foreground: ${message.notification?.title}');
+      debugPrint('[FCM] Foreground: ${message.notification?.title ?? message.data['type']}');
+      _foregroundController.add(message);
       final notification = message.notification;
       if (notification != null) {
         final payload =

@@ -38,12 +38,15 @@ public class DatabaseConfig {
             @Value("${spring.datasource.url}") String rawUrl,
             @Value("${spring.datasource.username:}") String fallbackUsername,
             @Value("${spring.datasource.password:}") String fallbackPassword,
-            @Value("${spring.datasource.driver-class-name:com.mysql.cj.jdbc.Driver}") String driverClassName) {
+            @Value("${spring.datasource.driver-class-name:com.mysql.cj.jdbc.Driver}") String driverClassName,
+            @Value("${smartspace.database.local-only:false}") boolean localOnly) {
 
-        ResolvedDatabaseSettings settings = parseDatabaseUrl(rawUrl, fallbackUsername, fallbackPassword);
+        ResolvedDatabaseSettings settings = parseDatabaseUrl(rawUrl, fallbackUsername, fallbackPassword, localOnly);
+        String mode = isLocalHost(settings.host()) ? "LOCAL" : "CLOUD";
 
         log.info(
-                "Initializing MySQL DataSource [tls={}, sslMode={}, host={}, port={}, database={}]",
+                "Initializing MySQL DataSource [mode={}, tls={}, sslMode={}, host={}, port={}, database={}]",
+                mode,
                 settings.tls(),
                 settings.sslMode(),
                 settings.host(),
@@ -123,16 +126,30 @@ public class DatabaseConfig {
             String rawUrl,
             String fallbackUsername,
             String fallbackPassword) {
+        return parseDatabaseUrl(rawUrl, fallbackUsername, fallbackPassword, false);
+    }
+
+    static ResolvedDatabaseSettings parseDatabaseUrl(
+            String rawUrl,
+            String fallbackUsername,
+            String fallbackPassword,
+            boolean localOnly) {
 
         if (!StringUtils.hasText(rawUrl)) {
             throw new IllegalArgumentException("Database connection URL must not be blank");
         }
 
         String trimmed = rawUrl.trim();
-        if (trimmed.regionMatches(true, 0, "jdbc:", 0, 5)) {
-            return parseJdbcUrl(trimmed, fallbackUsername, fallbackPassword);
+        ResolvedDatabaseSettings settings = trimmed.regionMatches(true, 0, "jdbc:", 0, 5)
+                ? parseJdbcUrl(trimmed, fallbackUsername, fallbackPassword)
+                : parseConnectionUri(trimmed, fallbackUsername, fallbackPassword);
+
+        if (localOnly && !isLocalHost(settings.host())) {
+            throw new IllegalStateException(
+                    "Local database mode (profile=local) forbids connecting to non-local host '" + settings.host() + "'"
+            );
         }
-        return parseConnectionUri(trimmed, fallbackUsername, fallbackPassword);
+        return settings;
     }
 
     private static ResolvedDatabaseSettings parseJdbcUrl(

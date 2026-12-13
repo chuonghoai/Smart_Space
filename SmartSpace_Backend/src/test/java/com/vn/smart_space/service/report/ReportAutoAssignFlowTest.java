@@ -18,6 +18,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import com.vn.smart_space.consts.EAssignmentOutcome;
+import com.vn.smart_space.consts.EAssignmentSource;
 import com.vn.smart_space.consts.EAutoAssignMode;
 import com.vn.smart_space.consts.EReportSeverity;
 import com.vn.smart_space.consts.EReportStatus;
@@ -26,9 +27,11 @@ import com.vn.smart_space.dto.request.report.ReportCreateRequest;
 import com.vn.smart_space.dto.response.autoassign.AssignmentDecisionSummaryResponse;
 import com.vn.smart_space.dto.response.report.ReportDetailResponse;
 import com.vn.smart_space.exception.BadRequestException;
+import com.vn.smart_space.model.ActivityHistory;
 import com.vn.smart_space.model.AssignmentDecisionLog;
 import com.vn.smart_space.model.AutoAssignConfig;
 import com.vn.smart_space.model.Report;
+import com.vn.smart_space.model.ReportCategory;
 import com.vn.smart_space.model.User;
 import com.vn.smart_space.repository.ActivityHistoryRepository;
 import com.vn.smart_space.repository.ReportCategoryRepository;
@@ -211,5 +214,154 @@ class ReportAutoAssignFlowTest {
 
         verify(autoAssignService, never()).evaluateOnReportCreated(any(), any());
         verify(reportRepository, never()).save(any());
+    }
+
+    @Test
+    void assignCategoryToPendingReportAutoModeAssignsStaffAndSendsNotifications() {
+        Report report = pendingReport("rep-cat-auto");
+        ReportCategory category = ReportCategory.builder()
+                .code("ELECTRIC")
+                .nameVi("Điện chiếu sáng")
+                .nameEn("Electrical Lighting")
+                .isActive(true)
+                .build();
+        category.setId("cat-1");
+
+        User admin = User.builder().fullName("Admin One").role(ERole.admin).language("vi").build();
+        admin.setId("admin-1");
+        User staff = User.builder().fullName("Staff One").role(ERole.staff).language("vi").build();
+        staff.setId("staff-1");
+
+        AutoAssignConfig autoConfig = config(EAutoAssignMode.AUTO);
+        AssignmentDecisionLog assignedLog = AssignmentDecisionLog.builder()
+                .outcome(EAssignmentOutcome.ASSIGNED)
+                .finalScore(91.5)
+                .build();
+        assignedLog.setId("adl-auto-1");
+        AssignmentDecisionSummaryResponse decisionSummary = AssignmentDecisionSummaryResponse.builder()
+                .id("adl-auto-1")
+                .outcome("ASSIGNED")
+                .build();
+
+        when(autoAssignService.lockDispatchConfig()).thenReturn(autoConfig);
+        when(reportRepository.findById("rep-cat-auto")).thenReturn(Optional.of(report));
+        when(reportCategoryRepository.findById("cat-1")).thenReturn(Optional.of(category));
+        when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
+        when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));
+        when(messageSource.getMessage(anyString(), any(), anyString(), any())).thenAnswer(inv -> inv.getArgument(2));
+        when(autoAssignService.evaluateOnReportCreated(report, autoConfig)).thenReturn(
+                AutoAssignDispatchResult.builder()
+                        .assigned(true)
+                        .mode(EAutoAssignMode.AUTO)
+                        .selectedStaff(staff)
+                        .decisionLog(assignedLog)
+                        .build());
+        when(autoAssignService.getDecisionSummary(eq(report), any())).thenReturn(decisionSummary);
+
+        ReportDetailResponse res = reportService.assignCategoryToPendingReport("rep-cat-auto", "cat-1", "admin-1");
+
+        assertEquals("cat-1", res.getCategoryId());
+        assertEquals("ELECTRIC", res.getCategoryCode());
+        assertEquals("Điện chiếu sáng", res.getCategoryNameVi());
+        assertEquals("Electrical Lighting", res.getCategoryNameEn());
+        assertEquals("processing", res.getStatus());
+        assertEquals("staff-1", res.getAssignedStaffId());
+        assertEquals(EAssignmentSource.AUTO.name(), res.getAssignmentSource());
+        assertNotNull(res.getAssignedAt());
+        assertNotNull(res.getDeadline());
+        assertSame(decisionSummary, res.getAutoAssignDecision());
+
+        verify(activityHistoryRepository).save(argThat((ActivityHistory a) ->
+                a.getI18nKey() != null && a.getI18nKey().startsWith("activity.report.category_assigned|")));
+        verify(notificationService).createNotification(eq("staff-1"), anyString(), anyString(), anyString(), any());
+        verify(fcmService).sendToUser(eq("staff-1"), any());
+        verify(notificationService).createNotification(eq("client-1"), anyString(), anyString(), anyString(), any());
+        verify(fcmService).sendToUser(eq("client-1"), any());
+    }
+
+    @Test
+    void assignCategoryToPendingReportAssistModeKeepsPendingWithDecisionLog() {
+        Report report = pendingReport("rep-cat-assist");
+        ReportCategory category = ReportCategory.builder()
+                .code("WATER")
+                .nameVi("Cấp thoát nước")
+                .nameEn("Water & Drainage")
+                .isActive(true)
+                .build();
+        category.setId("cat-water");
+
+        AutoAssignConfig assistConfig = config(EAutoAssignMode.ASSIST);
+        AssignmentDecisionLog recLog = AssignmentDecisionLog.builder()
+                .outcome(EAssignmentOutcome.RECOMMENDED)
+                .build();
+        recLog.setId("adl-rec-2");
+        AssignmentDecisionSummaryResponse decisionSummary = AssignmentDecisionSummaryResponse.builder()
+                .id("adl-rec-2")
+                .outcome("RECOMMENDED")
+                .build();
+
+        when(autoAssignService.lockDispatchConfig()).thenReturn(assistConfig);
+        when(reportRepository.findById("rep-cat-assist")).thenReturn(Optional.of(report));
+        when(reportCategoryRepository.findById("cat-water")).thenReturn(Optional.of(category));
+        when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(autoAssignService.evaluateOnReportCreated(report, assistConfig)).thenReturn(
+                AutoAssignDispatchResult.builder()
+                        .assigned(false)
+                        .mode(EAutoAssignMode.ASSIST)
+                        .decisionLog(recLog)
+                        .build());
+        when(autoAssignService.getDecisionSummary(eq(report), any())).thenReturn(decisionSummary);
+
+        ReportDetailResponse res = reportService.assignCategoryToPendingReport("rep-cat-assist", "cat-water", "admin-1");
+
+        assertEquals("cat-water", res.getCategoryId());
+        assertEquals("pending", res.getStatus());
+        assertNull(res.getAssignedStaffId());
+        assertEquals("adl-rec-2", report.getDecisionLogId());
+        assertSame(decisionSummary, res.getAutoAssignDecision());
+        verifyNoInteractions(notificationService, fcmService);
+    }
+
+    @Test
+    void assignCategoryToPendingReportRejectsNonPendingReport() {
+        Report processing = pendingReport("rep-non-pending");
+        processing.setStatus(EReportStatus.processing);
+
+        when(autoAssignService.lockDispatchConfig()).thenReturn(config(EAutoAssignMode.AUTO));
+        when(reportRepository.findById("rep-non-pending")).thenReturn(Optional.of(processing));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> reportService.assignCategoryToPendingReport("rep-non-pending", "cat-1", "admin-1"));
+        assertEquals("report.category.only_pending", ex.getMessage());
+
+        var order = inOrder(autoAssignService, reportRepository);
+        order.verify(autoAssignService).lockDispatchConfig();
+        order.verify(reportRepository).findById("rep-non-pending");
+        verify(reportCategoryRepository, never()).findById(any());
+        verify(reportRepository, never()).save(any());
+    }
+
+    @Test
+    void assignCategoryToPendingReportRejectsInactiveCategory() {
+        Report report = pendingReport("rep-inactive-cat");
+        ReportCategory inactive = ReportCategory.builder()
+                .code("LEGACY")
+                .nameVi("Cũ")
+                .nameEn("Legacy")
+                .isActive(false)
+                .build();
+        inactive.setId("cat-old");
+
+        when(autoAssignService.lockDispatchConfig()).thenReturn(config(EAutoAssignMode.AUTO));
+        when(reportRepository.findById("rep-inactive-cat")).thenReturn(Optional.of(report));
+        when(reportCategoryRepository.findById("cat-old")).thenReturn(Optional.of(inactive));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> reportService.assignCategoryToPendingReport("rep-inactive-cat", "cat-old", "admin-1"));
+        assertEquals("category.inactive", ex.getMessage());
+
+        verify(reportRepository, never()).save(any());
+        verify(autoAssignService, never()).evaluateOnReportCreated(any(), any());
     }
 }

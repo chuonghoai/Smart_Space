@@ -66,6 +66,7 @@ class AdminOverviewModel {
   final int processingAtRiskCount;
   final int overloadedStaffCount;
   final int pendingOver24hCount;
+  final int missingBaseLocationStaffCount;
   final List<DailyPulseItem> pulse7Days;
 
   const AdminOverviewModel({
@@ -84,6 +85,7 @@ class AdminOverviewModel {
     this.processingAtRiskCount = 0,
     this.overloadedStaffCount = 0,
     this.pendingOver24hCount = 0,
+    this.missingBaseLocationStaffCount = 0,
     this.pulse7Days = const [],
   });
 
@@ -108,6 +110,12 @@ class AdminOverviewModel {
       processingAtRiskCount: (json['processingAtRiskCount'] as num?)?.toInt() ?? 0,
       overloadedStaffCount: (json['overloadedStaffCount'] as num?)?.toInt() ?? 0,
       pendingOver24hCount: (json['pendingOver24hCount'] as num?)?.toInt() ?? 0,
+      missingBaseLocationStaffCount:
+          ((json['missingBaseLocationStaffCount'] ??
+                      json['missing_base_location_staff_count'])
+                  as num?)
+              ?.toInt() ??
+          0,
       pulse7Days: pulseRaw
           .map((e) => DailyPulseItem.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -130,6 +138,7 @@ class AdminOverviewModel {
       'processingAtRiskCount': processingAtRiskCount,
       'overloadedStaffCount': overloadedStaffCount,
       'pendingOver24hCount': pendingOver24hCount,
+      'missingBaseLocationStaffCount': missingBaseLocationStaffCount,
     };
   }
 
@@ -149,6 +158,7 @@ class AdminOverviewModel {
     int? processingAtRiskCount,
     int? overloadedStaffCount,
     int? pendingOver24hCount,
+    int? missingBaseLocationStaffCount,
     List<DailyPulseItem>? pulse7Days,
   }) {
     return AdminOverviewModel(
@@ -167,6 +177,8 @@ class AdminOverviewModel {
       processingAtRiskCount: processingAtRiskCount ?? this.processingAtRiskCount,
       overloadedStaffCount: overloadedStaffCount ?? this.overloadedStaffCount,
       pendingOver24hCount: pendingOver24hCount ?? this.pendingOver24hCount,
+      missingBaseLocationStaffCount:
+          missingBaseLocationStaffCount ?? this.missingBaseLocationStaffCount,
       pulse7Days: pulse7Days ?? this.pulse7Days,
     );
   }

@@ -46,13 +46,13 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
+                    color: theme.colorScheme.error,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     chatUnreadCount > 99 ? '99+' : chatUnreadCount.toString(),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onPrimary,
+                      color: theme.colorScheme.onError,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),

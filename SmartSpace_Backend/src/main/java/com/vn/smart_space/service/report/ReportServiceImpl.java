@@ -1,12 +1,16 @@
 package com.vn.smart_space.service.report;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -14,6 +18,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,6 +28,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,6 +45,7 @@ import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
 import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.request.report.ReportCompleteRequest;
 import com.vn.smart_space.dto.request.report.ReportCreateRequest;
+import com.vn.smart_space.dto.request.report.ReportReviewRequest;
 import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.dto.response.admin.AdminMapReportsResponse;
 import com.vn.smart_space.dto.response.admin.AdminSpatialAnalyticsResponse;
@@ -203,17 +211,17 @@ public class ReportServiceImpl implements IReportService {
         return Math.max(1L, (long) Math.ceil(seconds / 86400.0));
     }
 
-    private static LocalDateTime toLocalDateTime(java.util.Date date) {
+    private static LocalDateTime toLocalDateTime(Date date) {
         return date == null
                 ? null
-                : date.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
+                : date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     private static String formatIsoDateTime(LocalDateTime dt) {
         return dt != null ? dt.format(DateTimeFormatter.ISO_DATE_TIME) : null;
     }
 
-    private static String formatIsoDateTime(java.util.Date date) {
+    private static String formatIsoDateTime(Date date) {
         return formatIsoDateTime(toLocalDateTime(date));
     }
 
@@ -465,7 +473,7 @@ public class ReportServiceImpl implements IReportService {
             if (admins != null && !admins.isEmpty()) {
                 String createdAtStr = report.getCreatedAt() != null
                         ? report.getCreatedAt().format(DateTimeFormatter.ISO_DATE_TIME)
-                        : java.time.LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
+                        : LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
 
                 String adminActionData = String.format(
                         "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"%s\", \"severity\": \"%s\", \"createdAt\": \"%s\", \"imageUrl\": \"%s\", \"address\": \"%s\"}}",
@@ -848,6 +856,70 @@ public class ReportServiceImpl implements IReportService {
 
     @Override
     @Transactional
+    public ReportDetailResponse assignCategoryToPendingReport(String reportId, String categoryId, String adminId) {
+        AutoAssignConfig config = autoAssignService.lockDispatchConfig();
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
+        if (report.getStatus() != EReportStatus.pending) {
+            throw new BadRequestException("report.category.only_pending");
+        }
+        if (categoryId == null || categoryId.isBlank()) {
+            throw new ResourceNotFoundException("category.not_found");
+        }
+        ReportCategory category = reportCategoryRepository.findById(categoryId.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("category.not_found"));
+        if (!Boolean.TRUE.equals(category.getIsActive())) {
+            throw new BadRequestException("category.inactive");
+        }
+
+        report.setCategory(category);
+        Report savedWithCategory = reportRepository.save(report);
+        if (savedWithCategory != null) {
+            report = savedWithCategory;
+        }
+
+        User admin = adminId != null ? userRepository.findById(adminId).orElse(null) : null;
+        String adminName = admin != null && admin.getFullName() != null && !admin.getFullName().isBlank()
+                ? admin.getFullName().trim()
+                : (admin != null && admin.getEmail() != null ? admin.getEmail().trim() : "Admin");
+        String categoryLabel = category.getNameVi() != null && !category.getNameVi().isBlank()
+                ? category.getNameVi().trim()
+                : category.getCode();
+        String reportTitle = report.getTitle() != null && !report.getTitle().isBlank()
+                ? report.getTitle().trim()
+                : "Phản ánh";
+        activityHistoryRepository.save(ActivityHistory.builder()
+                .actor(admin)
+                .i18nKey("activity.report.category_assigned|" + adminName + "|" + categoryLabel + "|" + reportTitle)
+                .targetId(report.getId())
+                .build());
+
+        AutoAssignDispatchResult result = autoAssignService.evaluateOnReportCreated(report, config);
+        if (result.isAssigned() && result.getSelectedStaff() != null) {
+            report = executeAssign(
+                    report,
+                    result.getSelectedStaff(),
+                    report.getSeverity(),
+                    EAssignmentSource.AUTO,
+                    null,
+                    result.getDecisionLog());
+        } else {
+            if (result.getDecisionLog() != null) {
+                report.setDecisionLogId(result.getDecisionLog().getId());
+                Report savedDecision = reportRepository.save(report);
+                if (savedDecision != null) {
+                    report = savedDecision;
+                }
+            }
+            if (result.getFallbackReason() != null && result.getMode() == EAutoAssignMode.AUTO) {
+                notifyAdminsAutoAssignFallback(report, result.getFallbackReason());
+            }
+        }
+        return toAdminDetail(report);
+    }
+
+    @Override
+    @Transactional
     public ReportDetailResponse assignReport(
             String reportId,
             ReportAssignRequest request,
@@ -906,7 +978,7 @@ public class ReportServiceImpl implements IReportService {
 
         report.setAssignedStaff(staff);
         report.setStatus(EReportStatus.processing);
-        java.util.Date assignedNow = new java.util.Date();
+        Date assignedNow = new Date();
         report.setAssignedAt(assignedNow);
         LocalDateTime assignedLdt = toLocalDateTime(assignedNow);
         report.setDeadline(assignedLdt != null
@@ -1055,7 +1127,7 @@ public class ReportServiceImpl implements IReportService {
 
                 notificationService.createNotification(staff.getId(), staffTitle, staffMessage,
                         staffActionData, report.getImageUrl());
-                Map<String, Object> staffData = new java.util.HashMap<>();
+                Map<String, Object> staffData = new HashMap<>();
                 staffData.put("shouldRefresh", true);
                 staffData.put("stats", getStaffReportStatistics(staff.getId()));
                 NotificationEvent staffEvent = new NotificationEvent(staffTitle, staffMessage, staffActionData,
@@ -1197,7 +1269,7 @@ public class ReportServiceImpl implements IReportService {
         report.setResolvedImageUrls(request.getImageUrls() != null && !request.getImageUrls().isEmpty()
                 ? String.join(",", request.getImageUrls())
                 : null);
-        report.setResolvedAt(new java.util.Date());
+        report.setResolvedAt(new Date());
 
         // Reset previous citizen review when report is completed or re-handled so
         // client can submit a new review
@@ -1216,13 +1288,13 @@ public class ReportServiceImpl implements IReportService {
 
         // Send system message to report conversation that report is resolved
         try {
-            com.vn.smart_space.model.Conversation conv = report.getConversation();
+            Conversation conv = report.getConversation();
             if (conv == null) {
                 conv = conversationService.getOrCreateReportConversation(report);
             }
             if (conv != null && report.getUser() != null) {
                 User clientUser = report.getUser();
-                java.util.Locale clientLocale = java.util.Locale.forLanguageTag(
+                Locale clientLocale = Locale.forLanguageTag(
                         clientUser.getLanguage() != null ? clientUser.getLanguage() : "vi");
                 String staffN = staff.getFullName() != null && !staff.getFullName().trim().isEmpty()
                         ? staff.getFullName().trim()
@@ -1318,7 +1390,7 @@ public class ReportServiceImpl implements IReportService {
                         clientTitle, clientMessage,
                         Map.of("type", "REPORT_DETAIL", "payload", "{\"reportId\":\"" + report.getId() + "\"}"));
                 final String clientUserId = report.getUser().getId();
-                java.util.concurrent.CompletableFuture.runAsync(() -> {
+                CompletableFuture.runAsync(() -> {
                     try {
                         fcmService.sendToUser(clientUserId, clientNotif);
                     } catch (Exception ex) {
@@ -1332,7 +1404,7 @@ public class ReportServiceImpl implements IReportService {
         // Notify Staff via In-App Notification, WebSocket & FCM
         if (staff != null) {
             try {
-                java.util.Locale staffLocale = new java.util.Locale(
+                Locale staffLocale = new Locale(
                         staff.getLanguage() != null ? staff.getLanguage() : "vi");
                 String staffTitle = messageSource.getMessage("notification.report.completed.staff.title", null,
                         "Công việc hoàn tất", staffLocale);
@@ -1346,7 +1418,7 @@ public class ReportServiceImpl implements IReportService {
                 notificationService.createNotification(staff.getId(), staffTitle, staffMessage,
                         staffActionData, report.getImageUrl());
 
-                Map<String, Object> staffExtra = new java.util.HashMap<>();
+                Map<String, Object> staffExtra = new HashMap<>();
                 staffExtra.put("shouldRefresh", true);
                 staffExtra.put("stats", getStaffReportStatistics(staff.getId()));
                 NotificationEvent staffEvent = new NotificationEvent(staffTitle, staffMessage, staffActionData,
@@ -1357,7 +1429,7 @@ public class ReportServiceImpl implements IReportService {
                         staffTitle, staffMessage,
                         Map.of("type", "REPORT_DETAIL", "payload", "{\"reportId\":\"" + report.getId() + "\"}"));
                 final String staffUserId = staff.getId();
-                java.util.concurrent.CompletableFuture.runAsync(() -> {
+                CompletableFuture.runAsync(() -> {
                     try {
                         fcmService.sendToUser(staffUserId, staffNotif);
                     } catch (Exception ex) {
@@ -1454,7 +1526,7 @@ public class ReportServiceImpl implements IReportService {
         }
         try {
             return LocalDate.parse(value.trim());
-        } catch (java.time.format.DateTimeParseException e) {
+        } catch (DateTimeParseException e) {
             log.warn("[ClientReports] Invalid date filter: {}", value);
             return null;
         }
@@ -1810,7 +1882,7 @@ public class ReportServiceImpl implements IReportService {
             LocalDateTime explicitDeadline = row[5] instanceof LocalDateTime dt ? dt : null;
             LocalDateTime createdAt = row[6] instanceof LocalDateTime dt ? dt : null;
             String address = row[7] != null ? row[7].toString() : null;
-            java.util.Date assignedAt = row[8] instanceof java.util.Date d ? d : null;
+            Date assignedAt = row[8] instanceof Date d ? d : null;
 
             LocalDateTime resolvedDeadline = explicitDeadline;
             if (resolvedDeadline == null) {
@@ -1851,7 +1923,7 @@ public class ReportServiceImpl implements IReportService {
         List<AnalyticsStatHelper.DurationSample> samples = new ArrayList<>();
         for (Object[] row : reportRepository.findCompletedDurationsSince(EReportStatus.processed, now.minusDays(90))) {
             EReportSeverity sev = row[0] instanceof EReportSeverity s ? s : null;
-            LocalDateTime assignedAt = toLocalDateTime(row[1] instanceof java.util.Date d ? d : null);
+            LocalDateTime assignedAt = toLocalDateTime(row[1] instanceof Date d ? d : null);
             LocalDateTime resolvedAt = row[2] instanceof LocalDateTime ldt ? ldt : null;
             if (sev != null && assignedAt != null && resolvedAt != null && !resolvedAt.isBefore(assignedAt)) {
                 samples.add(new AnalyticsStatHelper.DurationSample(
@@ -1897,7 +1969,7 @@ public class ReportServiceImpl implements IReportService {
                 }
             }
             report.setRejectedReason(trimmedReason);
-            report.setRejectedAt(new java.util.Date());
+            report.setRejectedAt(new Date());
         }
 
         report.setStatus(next);
@@ -1906,7 +1978,7 @@ public class ReportServiceImpl implements IReportService {
                 report.setDeadline(resolveDeadline(report));
             }
             if (report.getResolvedAt() == null) {
-                report.setResolvedAt(new java.util.Date());
+                report.setResolvedAt(new Date());
             }
             report.setIsReviewResolved(null);
             report.setRating(null);
@@ -1974,7 +2046,7 @@ public class ReportServiceImpl implements IReportService {
             User staff = saved.getAssignedStaff();
             if (staff != null) {
                 try {
-                    java.util.Locale staffLocale = new java.util.Locale(
+                    Locale staffLocale = new Locale(
                             staff.getLanguage() != null ? staff.getLanguage() : "vi");
                     String title = messageSource.getMessage(
                             "notification.report.reopened.staff.title",
@@ -1992,7 +2064,7 @@ public class ReportServiceImpl implements IReportService {
                     notificationService.createNotification(staff.getId(), title, message, actionData,
                             saved.getImageUrl());
 
-                    Map<String, Object> staffExtra = new java.util.HashMap<>();
+                    Map<String, Object> staffExtra = new HashMap<>();
                     staffExtra.put("shouldRefresh", true);
                     staffExtra.put("stats", getStaffReportStatistics(staff.getId()));
                     if (updatedDeadline != null) {
@@ -2015,7 +2087,7 @@ public class ReportServiceImpl implements IReportService {
                 List<User> admins = userRepository.findByRole(ERole.admin);
                 for (User a : admins) {
                     try {
-                        java.util.Locale adminLocale = new java.util.Locale(
+                        Locale adminLocale = new Locale(
                                 a.getLanguage() != null ? a.getLanguage() : "vi");
                         String adminTitle = messageSource.getMessage(
                                 "notification.report.reopened.admin.title",
@@ -2030,7 +2102,7 @@ public class ReportServiceImpl implements IReportService {
                                 adminLocale);
                         notificationService.createNotification(a.getId(), adminTitle, adminMsg, actionData,
                                 saved.getImageUrl());
-                        Map<String, Object> adminExtra = new java.util.HashMap<>();
+                        Map<String, Object> adminExtra = new HashMap<>();
                         adminExtra.put("shouldRefresh", true);
                         if (updatedDeadline != null) {
                             adminExtra.put("deadline", formatIsoDateTime(updatedDeadline));
@@ -2086,7 +2158,7 @@ public class ReportServiceImpl implements IReportService {
                     "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\"}}", report.getId());
             notificationService.createNotification(recipient.getId(), title, message, actionData, report.getImageUrl());
 
-            Map<String, Object> extra = new java.util.HashMap<>();
+            Map<String, Object> extra = new HashMap<>();
             extra.put("shouldRefresh", true);
             if (isStaff) {
                 extra.put("stats", getStaffReportStatistics(recipient.getId()));
@@ -2212,7 +2284,7 @@ public class ReportServiceImpl implements IReportService {
             statuses = List.of(EReportStatus.processing, EReportStatus.processed);
         }
 
-        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(safePage,
+        Pageable pageable = PageRequest.of(safePage,
                 safeLimit);
         List<Report> reports = reportRepository.findStaffAssignedFiltered(
                 staffId, statuses, rehandling, overdueOnly, LocalDateTime.now(), pageable);
@@ -2268,7 +2340,7 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse reviewReport(String reportId,
-            com.vn.smart_space.dto.request.report.ReportReviewRequest request, String userId) {
+            ReportReviewRequest request, String userId) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
@@ -2312,16 +2384,16 @@ public class ReportServiceImpl implements IReportService {
             report.setReviewImageUrls(String.join(",", request.getImageUrls()));
         }
 
-        report.setReviewedAt(new java.util.Date());
+        report.setReviewedAt(new Date());
         Report saved = reportRepository.save(report);
 
         // Send system message to report conversation for staff
         try {
-            com.vn.smart_space.model.Conversation conv = conversationService.getOrCreateReportConversation(saved);
+            Conversation conv = conversationService.getOrCreateReportConversation(saved);
             User assignedStaff = saved.getAssignedStaff();
             if (conv != null && assignedStaff != null) {
                 User clientUser = saved.getUser();
-                java.util.Locale staffLocale = java.util.Locale.forLanguageTag(
+                Locale staffLocale = Locale.forLanguageTag(
                         assignedStaff.getLanguage() != null ? assignedStaff.getLanguage() : "vi");
                 String clientName;
                 if (Boolean.TRUE.equals(saved.getIsAnonymous())) {
@@ -2420,9 +2492,9 @@ public class ReportServiceImpl implements IReportService {
 
     private static class UserNearbyAlertRecord {
         private final Set<String> reportIds;
-        private final java.time.Instant lastAlertTime;
+        private final Instant lastAlertTime;
 
-        public UserNearbyAlertRecord(Set<String> reportIds, java.time.Instant lastAlertTime) {
+        public UserNearbyAlertRecord(Set<String> reportIds, Instant lastAlertTime) {
             this.reportIds = reportIds;
             this.lastAlertTime = lastAlertTime;
         }
@@ -2431,12 +2503,12 @@ public class ReportServiceImpl implements IReportService {
             return reportIds;
         }
 
-        public java.time.Instant getLastAlertTime() {
+        public Instant getLastAlertTime() {
             return lastAlertTime;
         }
     }
 
-    private final Map<String, UserNearbyAlertRecord> userLastAlertCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, UserNearbyAlertRecord> userLastAlertCache = new ConcurrentHashMap<>();
 
     @Override
     @Transactional
@@ -2494,8 +2566,8 @@ public class ReportServiceImpl implements IReportService {
         if (shouldNotify) {
             UserNearbyAlertRecord lastAlert = userLastAlertCache.get(userId);
             if (lastAlert != null && lastAlert.getReportIds().equals(currentReportIds)) {
-                long minutesSinceLastAlert = java.time.Duration
-                        .between(lastAlert.getLastAlertTime(), java.time.Instant.now()).toMinutes();
+                long minutesSinceLastAlert = Duration
+                        .between(lastAlert.getLastAlertTime(), Instant.now()).toMinutes();
                 if (minutesSinceLastAlert < 10) {
                     shouldNotify = false;
                 }
@@ -2504,15 +2576,15 @@ public class ReportServiceImpl implements IReportService {
 
         // If allowed, trigger notifications (WebSocket & FCM) and DB notification
         if (shouldNotify) {
-            userLastAlertCache.put(userId, new UserNearbyAlertRecord(currentReportIds, java.time.Instant.now()));
+            userLastAlertCache.put(userId, new UserNearbyAlertRecord(currentReportIds, Instant.now()));
             try {
                 User user = userRepository.findById(userId).orElse(null);
-                java.util.Locale userLocale = (user != null && user.getLanguage() != null
+                Locale userLocale = (user != null && user.getLanguage() != null
                         && !user.getLanguage().isBlank())
-                                ? new java.util.Locale(user.getLanguage())
-                                : (org.springframework.context.i18n.LocaleContextHolder.getLocale() != null
-                                        ? org.springframework.context.i18n.LocaleContextHolder.getLocale()
-                                        : new java.util.Locale("vi"));
+                                ? new Locale(user.getLanguage())
+                                : (LocaleContextHolder.getLocale() != null
+                                        ? LocaleContextHolder.getLocale()
+                                        : new Locale("vi"));
 
                 String title = messageSource.getMessage(
                         "notification.report.nearby.title",

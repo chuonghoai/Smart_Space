@@ -9,11 +9,13 @@ import 'package:smartspace_admin/ui/screen/staff/web_staff_view.dart';
 class StaffManagementScreen extends StatelessWidget {
   final String? initialStaffId;
   final StaffModel? initialStaff;
+  final bool scrollToList;
 
   const StaffManagementScreen({
     super.key,
     this.initialStaffId,
     this.initialStaff,
+    this.scrollToList = false,
   });
 
   @override
@@ -23,10 +25,12 @@ class StaffManagementScreen extends StatelessWidget {
           ? WebStaffView(
               initialStaffId: initialStaffId,
               initialStaff: initialStaff,
+              scrollToList: scrollToList,
             )
           : MobileStaffView(
               initialStaffId: initialStaffId,
               initialStaff: initialStaff,
+              scrollToList: scrollToList,
             ),
     );
   }

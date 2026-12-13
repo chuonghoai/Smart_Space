@@ -14,6 +14,7 @@ import 'package:smartspace_staff/ui/mobile/reports/all_reports_screen.dart';
 import 'package:smartspace_staff/ui/mobile/map/map_screen.dart';
 import 'package:smartspace_staff/ui/mobile/news/staff_news_detail_screen.dart';
 import 'package:smartspace_staff/ui/mobile/news/staff_news_list_screen.dart';
+import 'package:smartspace_staff/ui/mobile/settings/base_location_screen.dart';
 import 'package:smartspace_staff/ui/mobile/settings/change_password_screen.dart';
 import 'package:smartspace_staff/ui/mobile/settings/edit_profile_screen.dart';
 import 'package:smartspace_staff/ui/mobile/settings/manage_devices_screen.dart';
@@ -116,6 +117,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: RouterPath.manageDevices,
       builder: (context, state) => const MobileManageDevicesScreen(),
+    ),
+    GoRoute(
+      path: RouterPath.baseLocation,
+      builder: (context, state) => const MobileBaseLocationScreen(),
     ),
     GoRoute(
       path: RouterPath.conversations,

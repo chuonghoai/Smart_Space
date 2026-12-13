@@ -17,4 +17,5 @@ public class StaffSummaryResponse {
     long active;
     long blocked;
     long totalProcessing;
+    long missingBaseLocationCount;
 }

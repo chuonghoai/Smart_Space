@@ -39,6 +39,8 @@ class AppRouteInfo {
         return l10n.routeChatDetail;
       case 'routeConversationInfo':
         return l10n.routeConversationInfo;
+      case 'routeBaseLocation':
+        return l10n.routeBaseLocation;
       // Add more routes here as needed
       default:
         return nameKey;
@@ -90,6 +92,13 @@ class RouteName {
     nameKey: 'routeManageDevices',
     icon: Icons.phone_android,
     isHiddenInSearch: true,
+  );
+  static const baseLocation = AppRouteInfo(
+    path: '/base-location',
+    nameKey: 'routeBaseLocation',
+    icon: Icons.location_on_outlined,
+    isHiddenInSearch: false,
+    priority: 7,
   );
   static const reportDetail = AppRouteInfo(
     path: '/reports/:id',
@@ -195,6 +204,7 @@ class RouteName {
     changePassword,
     editProfile,
     manageDevices,
+    baseLocation,
     reportDetail,
     handleReport,
     search,

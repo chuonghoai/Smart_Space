@@ -78,6 +78,26 @@ class ReportAssignNotifier extends StateNotifier<ReportAssignState> {
 
   ReportAssignNotifier(this.ref) : super(const ReportAssignState());
 
+  void _invalidateAfterReportMutation(
+    String reportId, {
+    bool includeRecommendations = true,
+    bool includeStaffs = true,
+  }) {
+    ref.invalidate(reportDetailProvider(reportId));
+    if (includeRecommendations) {
+      ref.invalidate(reportRecommendationsProvider(reportId));
+    }
+    if (includeStaffs) {
+      ref.invalidate(staffsProvider);
+    }
+    ref.read(adminOverviewProvider.notifier).refresh();
+    ref.read(recentActivityProvider.notifier).refresh();
+    ref.invalidate(recentReportProvider);
+    ref.invalidate(reportListProvider);
+    ref.invalidate(reportStatisticsProvider);
+    ref.invalidate(kanbanColumnProvider);
+  }
+
   Future<bool> assignReport({
     required String reportId,
     required String staffId,
@@ -95,20 +115,7 @@ class ReportAssignNotifier extends StateNotifier<ReportAssignState> {
 
       if (response.success && response.data != null) {
         state = const ReportAssignState(isSuccess: true);
-
-        // Refresh detail & recommendations
-        ref.invalidate(reportDetailProvider(reportId));
-        ref.invalidate(reportRecommendationsProvider(reportId));
-        ref.invalidate(staffsProvider);
-
-        // Refresh home APIs
-        ref.read(adminOverviewProvider.notifier).refresh();
-        ref.read(recentActivityProvider.notifier).refresh();
-        ref.invalidate(recentReportProvider);
-        ref.invalidate(reportListProvider);
-        ref.invalidate(reportStatisticsProvider);
-        ref.invalidate(kanbanColumnProvider);
-
+        _invalidateAfterReportMutation(reportId);
         return true;
       } else {
         state = ReportAssignState(error: response.message);
@@ -129,17 +136,7 @@ class ReportAssignNotifier extends StateNotifier<ReportAssignState> {
 
       if (response.success && response.data != null) {
         state = const ReportAssignState(isSuccess: true);
-
-        ref.invalidate(reportDetailProvider(reportId));
-        ref.invalidate(reportRecommendationsProvider(reportId));
-        ref.invalidate(staffsProvider);
-        ref.read(adminOverviewProvider.notifier).refresh();
-        ref.read(recentActivityProvider.notifier).refresh();
-        ref.invalidate(recentReportProvider);
-        ref.invalidate(reportListProvider);
-        ref.invalidate(reportStatisticsProvider);
-        ref.invalidate(kanbanColumnProvider);
-
+        _invalidateAfterReportMutation(reportId);
         return true;
       } else {
         state = ReportAssignState(error: response.message);
@@ -148,6 +145,31 @@ class ReportAssignNotifier extends StateNotifier<ReportAssignState> {
     } catch (e) {
       state = ReportAssignState(error: e.toString());
       return false;
+    }
+  }
+
+  Future<ReportDetailModel?> assignReportCategory({
+    required String reportId,
+    required String categoryId,
+  }) async {
+    state = const ReportAssignState(isLoading: true);
+    try {
+      final response = await reportRepository.assignReportCategory(
+        reportId,
+        categoryId: categoryId,
+      );
+
+      if (response.success && response.data != null) {
+        state = const ReportAssignState(isSuccess: true);
+        _invalidateAfterReportMutation(reportId);
+        return response.data!;
+      } else {
+        state = ReportAssignState(error: response.message);
+        return null;
+      }
+    } catch (e) {
+      state = ReportAssignState(error: e.toString());
+      return null;
     }
   }
 
@@ -165,13 +187,11 @@ class ReportAssignNotifier extends StateNotifier<ReportAssignState> {
 
       if (response.success) {
         state = const ReportAssignState(isSuccess: true);
-        ref.invalidate(reportDetailProvider(reportId));
-        ref.read(adminOverviewProvider.notifier).refresh();
-        ref.read(recentActivityProvider.notifier).refresh();
-        ref.invalidate(recentReportProvider);
-        ref.invalidate(reportListProvider);
-        ref.invalidate(reportStatisticsProvider);
-        ref.invalidate(kanbanColumnProvider);
+        _invalidateAfterReportMutation(
+          reportId,
+          includeRecommendations: false,
+          includeStaffs: false,
+        );
         return true;
       } else {
         state = ReportAssignState(error: response.message);

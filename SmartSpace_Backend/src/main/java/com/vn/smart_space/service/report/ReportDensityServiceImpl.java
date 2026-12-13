@@ -1,5 +1,6 @@
 package com.vn.smart_space.service.report;
 
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -332,7 +333,7 @@ public class ReportDensityServiceImpl implements IReportDensityService {
                 if (row.length > 3 && row[3] != null) {
                     if (row[3] instanceof LocalDateTime ldt) {
                         createdAt = ldt;
-                    } else if (row[3] instanceof java.sql.Timestamp ts) {
+                    } else if (row[3] instanceof Timestamp ts) {
                         createdAt = ts.toLocalDateTime();
                     } else if (row[3] instanceof Date d) {
                         createdAt = d.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();

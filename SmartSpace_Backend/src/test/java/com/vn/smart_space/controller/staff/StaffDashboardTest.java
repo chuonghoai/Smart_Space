@@ -15,6 +15,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -67,7 +68,7 @@ public class StaffDashboardTest {
     @Test
     @DisplayName("Trend zero-fill du so bucket va co 2 series assigned/resolved")
     void testTrend_BucketCount() throws Exception {
-        int expectedDailyBuckets = java.time.LocalDate.now().getDayOfMonth();
+        int expectedDailyBuckets = LocalDate.now().getDayOfMonth();
         String daily = send("GET", "/admin/staffs/trend?period=daily", adminToken(), null).body();
         assertEquals(expectedDailyBuckets, countMatches(daily, "\"date\""));
         assertEquals(expectedDailyBuckets, countMatches(daily, "\"assigned\""));

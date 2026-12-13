@@ -1,5 +1,6 @@
 package com.vn.smart_space.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -82,7 +83,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Stri
             @Param("userId") String userId,
             @Param("role") ERole role,
             @Param("hasPositions") boolean hasPositions,
-            @Param("positionIds") java.util.List<String> positionIds,
+            @Param("positionIds") List<String> positionIds,
             @Param("hasQuery") boolean hasQuery,
             @Param("query") String query,
             Pageable pageable);
@@ -119,6 +120,6 @@ public interface ConversationRepository extends JpaRepository<Conversation, Stri
             "WHERE c.conversationType = com.vn.smart_space.consts.EConversationType.PRIVATE " +
             "AND EXISTS (SELECT p1 FROM c.participants p1 WHERE p1.user.id = :clientId AND p1.user.role = com.vn.smart_space.consts.ERole.client) " +
             "AND EXISTS (SELECT p2 FROM c.participants p2 WHERE p2.user.role = com.vn.smart_space.consts.ERole.admin)")
-    java.util.List<Conversation> findAdminClientConversationsByClientId(@Param("clientId") String clientId);
+    List<Conversation> findAdminClientConversationsByClientId(@Param("clientId") String clientId);
 
 }

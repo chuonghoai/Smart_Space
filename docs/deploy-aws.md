@@ -27,7 +27,7 @@ File **bí mật** (đã git-ignore, chỉ tồn tại trên server):
 | File trên server | Nguồn |
 |---|---|
 | `deploy/.env` | Copy từ `.env.example`, điền thông tin TiDB + domain |
-| `deploy/backend.env` | Copy từ `SmartSpace_Backend/.env` ở máy dev (JWT, Mail, Cloudinary, Google, eSMS…) |
+| `deploy/backend.env` | Copy từ `SmartSpace_Backend/.env` ở máy dev (JWT, Mail, Cloudinary, Google…) |
 | `deploy/secrets/firebase-adminsdk.json` | Copy từ `SmartSpace_Backend/src/main/resources/*-firebase-adminsdk-*.json` |
 
 > **Chạy lệnh ở đâu?** Dấu nhắc `PS D:\...>` là **máy Windows**; dấu nhắc `ubuntu@ip-...:~$` là **server EC2** (sau khi `ssh`). Mỗi bước bên dưới đều ghi rõ.
@@ -126,7 +126,7 @@ scp -i D:\aws\smartspace-key.pem `
 chmod 600 ~/Smart_Space/deploy/.env ~/Smart_Space/deploy/backend.env ~/Smart_Space/deploy/secrets/*
 ```
 
-> `DB_PASSWORD`, `REDIS_URL` trong `backend.env` bị compose ghi đè — không cần sửa. Giữ `ESMS_SANDBOX=true` khi demo. `MAIL_PASSWORD` phải là Gmail **App Password**.
+> `DB_PASSWORD`, `REDIS_URL` trong `backend.env` bị compose ghi đè — không cần sửa. `MAIL_PASSWORD` phải là Gmail **App Password**.
 
 ---
 

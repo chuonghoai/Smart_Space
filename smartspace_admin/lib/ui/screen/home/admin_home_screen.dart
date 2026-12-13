@@ -8,12 +8,15 @@ import 'package:smartspace_admin/features/home/models/recent_report_model.dart';
 import 'package:smartspace_admin/features/notifications/providers/notification_provider.dart';
 import 'package:smartspace_admin/features/reports/application/report_list_providers.dart';
 import 'package:smartspace_admin/features/reports/models/report_filter_model.dart';
+import 'package:smartspace_admin/features/sos/application/sos_admin_providers.dart';
+import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/routes/router_path.dart';
 import 'package:smartspace_admin/ui/layout/app_layout.dart';
 import 'package:smartspace_admin/ui/screen/home/widgets/new_reports_slider.dart';
 import 'package:smartspace_admin/ui/screen/home/widgets/admin_quick_access_bar.dart';
 import 'package:smartspace_admin/ui/screen/home/widgets/smart_alerts_section.dart';
+import 'package:smartspace_admin/ui/screen/home/widgets/sos_home_banners.dart';
 import 'package:smartspace_admin/ui/screen/news/widgets/news_card.dart';
 import 'package:smartspace_admin/ui/shared/dashboard/stat_card_grid.dart';
 import 'package:smartspace_admin/ui/shared/image/app_network_image.dart';
@@ -36,6 +39,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       connectionManager.resumeConnections();
+      if (mounted) {
+        adminSosAlertService.promptFullScreenPermissionIfNeeded(context);
+      }
     });
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
@@ -53,6 +59,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
   Future<void> _onRefresh() async {
     final currentTab = _tabs[_tabController.index];
     ref.invalidate(newsListProvider);
+    ref.invalidate(sosCountsProvider);
+    ref.invalidate(sosListProvider(SosFilter.open));
     final futures = <Future<void>>[
       userStorageService.getUser(),
       ref.read(adminOverviewProvider.notifier).refresh(),
@@ -295,12 +303,21 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
         final hasUnsatisfactory =
             (data.unsatisfactoryProcessedCount > 0 ||
                 data.rehandlingProcessingCount > 0);
+        final hasMissingStaffLocation = data.missingBaseLocationStaffCount > 0;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (hasUnsatisfactory) ...[
               _buildUnsatisfactoryBanner(context, data, theme, l10n),
+              const SizedBox(height: 16),
+            ],
+            // R11: Banner SOS đang hoạt động đặt ngay dưới banner phản ánh chưa thỏa đáng
+            const ActiveSosHomeBanner(),
+            // R17: Banner nhắc bổ sung xác minh cho SOS chưa được Admin xác minh
+            const UnverifiedSosHomeBanner(),
+            if (hasMissingStaffLocation) ...[
+              _buildMissingStaffLocationBanner(context, data, theme, l10n),
               const SizedBox(height: 16),
             ],
             if (!isDesktop) ...[
@@ -526,6 +543,89 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                 Icons.arrow_forward_ios_rounded,
                 size: 16,
                 color: isDark ? const Color(0xFFFDBA74) : const Color(0xFFEA580C),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMissingStaffLocationBanner(
+    BuildContext context,
+    dynamic data,
+    ThemeData theme,
+    AppLocalizations l10n,
+  ) {
+    final cs = theme.colorScheme;
+    final warning = AppSemanticColors.of(context).warning;
+    final bg = Color.alphaBlend(warning.withValues(alpha: 0.12), cs.surface);
+    final border = warning.withValues(alpha: 0.45);
+    final iconBg = warning.withValues(alpha: 0.2);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push(RouterPath.staffManagementScrollToList()),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: cs.shadow.withValues(alpha: 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.location_off_outlined,
+                  color: warning,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.missingStaffLocationBannerTitle(
+                        data.missingBaseLocationStaffCount,
+                      ),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: cs.onSurface,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.missingStaffLocationBannerSubtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: warning,
               ),
             ],
           ),

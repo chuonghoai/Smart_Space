@@ -87,6 +87,17 @@ class ReportRepository {
     );
   }
 
+  Future<ApiResponse<ReportDetailModel>> assignReportCategory(
+    String id, {
+    required String categoryId,
+  }) async {
+    return apiClient.patch(
+      '/admin/reports/$id/category',
+      data: {'categoryId': categoryId},
+      decoder: (json) => ReportDetailModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   Future<ApiResponse<ReportStatisticsModel>> getReportStatistics() async {
     return apiClient.get(
       '/admin/reports/statistics',

@@ -51,7 +51,7 @@ public interface UserRepository extends JpaRepository<User, String> {
             @Param("role") ERole role,
             @Param("excludeUserId") String excludeUserId,
             @Param("hasPositions") boolean hasPositions,
-            @Param("positionIds") java.util.List<String> positionIds,
+            @Param("positionIds") List<String> positionIds,
             @Param("keyword") String keyword,
             Pageable pageable);
 

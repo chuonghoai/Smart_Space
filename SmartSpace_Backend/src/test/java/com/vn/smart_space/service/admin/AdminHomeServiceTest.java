@@ -17,6 +17,9 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.EUserStatus;
+import com.vn.smart_space.dto.response.admin.AdminOverviewResponse;
 import com.vn.smart_space.model.ActivityHistory;
 import com.vn.smart_space.model.User;
 import com.vn.smart_space.repository.ActivityHistoryRepository;
@@ -93,5 +96,49 @@ class AdminHomeServiceTest {
         // Unsupported locale falls back to vi rather than returning raw i18n key
         var fallbackPage = adminHomeService.getPaginatedActivities(1, 10, null, null, null, Locale.FRENCH);
         assertEquals("Trần Thị User đã hủy phản ánh", fallbackPage.getContent().get(0).getMessage());
+    }
+
+    @Test
+    void getOverview_countsStaffMissingBaseLocationAcrossAllStaff() {
+        User withValid = User.builder()
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .baseLatitude(10.7769)
+                .baseLongitude(106.7009)
+                .build();
+        withValid.setId("staff-valid");
+
+        User missingBoth = User.builder()
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .build();
+        missingBoth.setId("staff-missing");
+
+        User missingLngBlocked = User.builder()
+                .role(ERole.staff)
+                .status(EUserStatus.blocked)
+                .baseLatitude(10.8)
+                .baseLongitude(null)
+                .build();
+        missingLngBlocked.setId("staff-blocked-partial");
+
+        User outOfRange = User.builder()
+                .role(ERole.staff)
+                .status(EUserStatus.active)
+                .baseLatitude(95.0)
+                .baseLongitude(106.7)
+                .build();
+        outOfRange.setId("staff-invalid-coord");
+
+        when(userRepository.findByRole(ERole.staff))
+                .thenReturn(List.of(withValid, missingBoth, missingLngBlocked, outOfRange));
+        when(userRepository.countByRole(ERole.client)).thenReturn(10L);
+        when(userRepository.countByRole(ERole.staff)).thenReturn(4L);
+        when(userRepository.countByRole(ERole.admin)).thenReturn(2L);
+
+        AdminOverviewResponse overview = adminHomeService.getOverview();
+
+        assertEquals(3L, overview.getMissingBaseLocationStaffCount());
+        assertEquals(4L, overview.getStaffCount());
     }
 }

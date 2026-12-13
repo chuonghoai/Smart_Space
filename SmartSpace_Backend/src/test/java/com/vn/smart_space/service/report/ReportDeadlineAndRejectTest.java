@@ -8,6 +8,7 @@ import com.vn.smart_space.dto.request.report.ReportCreateRequest;
 import com.vn.smart_space.dto.response.admin.StaffStatisticsResponse;
 import com.vn.smart_space.dto.response.report.ReportDetailResponse;
 import com.vn.smart_space.exception.BadRequestException;
+import com.vn.smart_space.mapper.UserMapper;
 import com.vn.smart_space.model.Report;
 import com.vn.smart_space.model.User;
 import com.vn.smart_space.repository.ActivityHistoryRepository;
@@ -63,6 +64,7 @@ class ReportDeadlineAndRejectTest {
     @Mock PositionRepository positionRepository;
     @Mock PasswordEncoder passwordEncoder;
     @Mock IMailService mailService;
+    @Mock UserMapper userMapper;
 
     @InjectMocks ReportServiceImpl reportService;
     @InjectMocks StaffServiceImpl staffService;

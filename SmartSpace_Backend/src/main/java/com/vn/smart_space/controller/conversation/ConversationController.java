@@ -3,6 +3,7 @@ package com.vn.smart_space.controller.conversation;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,16 +15,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vn.smart_space.dto.ApiResponse;
+import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.dto.request.conversation.CreateConversationRequest;
 import com.vn.smart_space.dto.response.call.CommunicationEligibilityResponse;
 import com.vn.smart_space.dto.response.conversation.ConversationDetailResponse;
 import com.vn.smart_space.dto.response.conversation.ConversationInfoResponse;
 import com.vn.smart_space.dto.response.conversation.CreateConversationResponse;
+import com.vn.smart_space.dto.response.conversation.LinkedReportResponse;
 import com.vn.smart_space.service.chat.ChatPresenceService;
 import com.vn.smart_space.service.conversation.IConversationService;
 import com.vn.smart_space.service.position.IPositionService;
-
-import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -115,7 +116,7 @@ public class ConversationController {
             @RequestParam(required = false, defaultValue = "10") int size) {
 
         var userId = jwt.getClaim("userId").toString();
-        com.vn.smart_space.dto.PageResponse<com.vn.smart_space.dto.response.conversation.LinkedReportResponse> data =
+        PageResponse<LinkedReportResponse> data =
                 conversationService.getConversationReports(userId, id, isAnonymous, page, size);
 
         return ResponseEntity.ok(ApiResponse.builder()

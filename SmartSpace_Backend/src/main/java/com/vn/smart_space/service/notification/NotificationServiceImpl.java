@@ -1,24 +1,34 @@
 package com.vn.smart_space.service.notification;
 
-import com.vn.smart_space.dto.response.notification.NotificationCountResponse;
-import com.vn.smart_space.repository.NotificationRepository;
-import com.vn.smart_space.repository.UserNotificationStateRepository;
-import com.vn.smart_space.model.Notification;
-import com.vn.smart_space.model.User;
-
-import com.vn.smart_space.repository.UserRepository;
-import com.vn.smart_space.dto.request.notification.NotificationRequest;
-import com.vn.smart_space.dto.response.notification.NotificationEvent;
-import org.springframework.context.MessageSource;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-import lombok.extern.slf4j.Slf4j;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.ArrayList;
-import lombok.RequiredArgsConstructor;
+import java.util.stream.Collectors;
+
+import org.springframework.context.MessageSource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.vn.smart_space.dto.PageResponse;
+import com.vn.smart_space.dto.request.notification.NotificationRequest;
+import com.vn.smart_space.dto.response.notification.NotificationCountResponse;
+import com.vn.smart_space.dto.response.notification.NotificationEvent;
+import com.vn.smart_space.dto.response.notification.NotificationResponse;
+import com.vn.smart_space.exception.ResourceNotFoundException;
+import com.vn.smart_space.model.Notification;
+import com.vn.smart_space.model.User;
+import com.vn.smart_space.repository.NotificationRepository;
+import com.vn.smart_space.repository.UserNotificationStateRepository;
+import com.vn.smart_space.repository.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
@@ -71,18 +81,18 @@ public class NotificationServiceImpl implements INotificationService {
 
     @Override
     @Transactional(readOnly = true)
-    public com.vn.smart_space.dto.PageResponse<com.vn.smart_space.dto.response.notification.NotificationResponse> getMyNotifications(String userId, int page, int size, boolean unreadOnly) {
+    public PageResponse<NotificationResponse> getMyNotifications(String userId, int page, int size, boolean unreadOnly) {
         // page 0-based (giữ nguyên hợp đồng API hiện tại); chặn size để tránh tải quá lớn
-        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(
+        Pageable pageable = PageRequest.of(
                 Math.max(0, page), Math.max(1, Math.min(size, MY_NOTIFICATIONS_MAX_PAGE_SIZE)));
-        org.springframework.data.domain.Page<Notification> notifs = unreadOnly
+        Page<Notification> notifs = unreadOnly
                 ? notificationRepository.findUnreadPersonalByUserId(userId, pageable)
                 : notificationRepository.findByUserIdOrUserIsNullOrderByCreatedAtDesc(userId, pageable);
         
-        java.util.List<com.vn.smart_space.dto.response.notification.NotificationResponse> content = notifs.getContent().stream()
+        List<NotificationResponse> content = notifs.getContent().stream()
                 .map(n -> {
-                    long createdAtEpoch = n.getCreatedAt() != null ? n.getCreatedAt().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() : 0L;
-                    return com.vn.smart_space.dto.response.notification.NotificationResponse.builder()
+                    long createdAtEpoch = n.getCreatedAt() != null ? n.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() : 0L;
+                    return NotificationResponse.builder()
                         .id(n.getId())
                         .title(n.getTitle())
                         .message(n.getMessage())
@@ -92,9 +102,9 @@ public class NotificationServiceImpl implements INotificationService {
                         .actionData(n.getActionData())
                         .build();
                 })
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
 
-        return com.vn.smart_space.dto.PageResponse.<com.vn.smart_space.dto.response.notification.NotificationResponse>builder()
+        return PageResponse.<NotificationResponse>builder()
                 .currentPage(notifs.getNumber())
                 .pageSize(notifs.getSize())
                 .totalPages(notifs.getTotalPages())
@@ -106,7 +116,7 @@ public class NotificationServiceImpl implements INotificationService {
     @Override
     @Transactional
     public void markAllAsRead(String userId) {
-        java.util.List<Notification> unreads = notificationRepository.findByUserIdAndIsReadFalse(userId);
+        List<Notification> unreads = notificationRepository.findByUserIdAndIsReadFalse(userId);
         unreads.forEach(n -> n.setIsRead(true));
         notificationRepository.saveAll(unreads);
         // Note: Broadcast notification read tracking can be added here if needed
@@ -116,10 +126,10 @@ public class NotificationServiceImpl implements INotificationService {
     @Transactional
     public void markAsRead(String userId, String notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() -> new com.vn.smart_space.exception.ResourceNotFoundException("Notification not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Notification not found"));
         
         if (!notification.getUser().getId().equals(userId)) {
-            throw new com.vn.smart_space.exception.ResourceNotFoundException("Notification not found");
+            throw new ResourceNotFoundException("Notification not found");
         }
 
         if (!Boolean.TRUE.equals(notification.getIsRead())) {

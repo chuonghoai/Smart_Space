@@ -64,6 +64,13 @@ class MobileHomeScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                    if (state.user != null && !state.user!.hasBaseLocation)
+                      _buildMissingBaseLocationBanner(
+                        context,
+                        theme,
+                        l10n,
+                        controller,
+                      ),
                     // Greeting Area
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -113,7 +120,13 @@ class MobileHomeScreen extends ConsumerWidget {
                     const SizedBox(height: 24),
 
                     // Quick Access Section
-                    _buildQuickAccessButtonRow(context, theme, l10n, ref),
+                    _buildQuickAccessButtonRow(
+                      context,
+                      theme,
+                      l10n,
+                      ref,
+                      controller,
+                    ),
                     const SizedBox(height: 24),
 
                     // Dashboard Section
@@ -410,11 +423,92 @@ class MobileHomeScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildMissingBaseLocationBanner(
+    BuildContext context,
+    ThemeData theme,
+    AppLocalizations l10n,
+    HomeController controller,
+  ) {
+    final cs = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
+        color: semantic.warning.withValues(alpha: isDark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () async {
+            await context.push(RouterPath.baseLocation);
+            await controller.refreshUser();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: semantic.warning.withValues(alpha: isDark ? 0.5 : 0.45),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: semantic.warning,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.missingBaseLocationBannerTitle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.missingBaseLocationBannerDesc,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.missingBaseLocationBannerAction,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: cs.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right,
+                  color: cs.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildQuickAccessButtonRow(
     BuildContext context,
     ThemeData theme,
     AppLocalizations l10n,
     WidgetRef ref,
+    HomeController controller,
   ) {
     final unreadChatCount = ref.watch(conversationsProvider.select((s) => s.totalUnreadCount));
 
@@ -449,8 +543,9 @@ class MobileHomeScreen extends ConsumerWidget {
             theme,
             Icons.settings_outlined,
             l10n.quickAccessSettings,
-            () {
-              context.push(RouterPath.settings);
+            () async {
+              await context.push(RouterPath.settings);
+              await controller.refreshUser();
             },
           ),
           const SizedBox(width: 8),

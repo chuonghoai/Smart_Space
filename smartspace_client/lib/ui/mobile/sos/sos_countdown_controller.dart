@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:smartspace_client/features/sos/providers/sos_provider.dart';
+import 'package:smartspace_client/features/sos/services/sos_location_service_helper.dart';
 
 enum SosCountdownPhase { counting, locating, sending, sent, failed }
 
@@ -44,6 +45,13 @@ class SosCountdownController extends StateNotifier<SosCountdownState> {
         _send();
       }
     });
+  }
+
+  /// Gửi SOS ngay lập tức, bỏ qua phần đếm ngược còn lại.
+  Future<void> sendNow() async {
+    if (state.phase != SosCountdownPhase.counting) return;
+    _timer?.cancel();
+    await _send();
   }
 
   /// Thử lại ngay, không đếm ngược nữa.
@@ -91,7 +99,8 @@ class SosCountdownController extends StateNotifier<SosCountdownState> {
 
   Future<Position?> _acquirePosition() async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final locationStatus = await SosLocationServiceHelper.ensureLocationEnabled();
+      if (locationStatus != LocationEnableStatus.enabled) return null;
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
