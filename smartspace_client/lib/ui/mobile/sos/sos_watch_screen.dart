@@ -79,9 +79,14 @@ class _MobileSosWatchScreenState extends ConsumerState<MobileSosWatchScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           ref.read(sosProvider.notifier).syncOwn(sos);
-          final router = GoRouter.of(context);
-          if (context.canPop()) context.pop();
-          router.push(sos.isOpen ? RouterPath.sosActive : RouterPath.sosDetailWithId(sos.id));
+          final target = sos.isOpen ? RouterPath.sosActive : RouterPath.sosDetailWithId(sos.id);
+          if (context.canPop()) {
+            final router = GoRouter.of(context);
+            context.pop();
+            router.push(target);
+          } else {
+            context.go(target);
+          }
         });
       }
       return Scaffold(

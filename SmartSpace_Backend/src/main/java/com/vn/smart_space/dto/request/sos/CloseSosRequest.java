@@ -23,6 +23,6 @@ public class CloseSosRequest {
     String reasonType;
 
     @JsonProperty("reason_note")
-    @Size(max = 500, message = "sos.note.too_long")
+    @Size(max = 500, message = "{sos.note.too_long}")
     String reasonNote;
 }

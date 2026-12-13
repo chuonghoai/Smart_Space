@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:smartspace_admin/features/sos/application/sos_admin_providers.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/ui/shared/image/person_avatar.dart';
@@ -294,6 +295,17 @@ class SosStatusLabel extends StatelessWidget {
   }
 }
 
+/// Returns a warning foreground color with >= 4.5:1 contrast on surfaces
+/// in both Light and Dark themes (derived from theme semantic tokens).
+Color sosWarningForeground(BuildContext context) {
+  final theme = Theme.of(context);
+  final semantic = AppSemanticColors.of(context);
+  if (theme.brightness == Brightness.dark) {
+    return semantic.warning;
+  }
+  return Color.lerp(semantic.warning, semantic.onWarning, 0.58)!;
+}
+
 /// Nhãn kết quả xác minh Admin (R16).
 class SosVerificationBadge extends StatelessWidget {
   final ESosVerificationStatus status;
@@ -307,19 +319,23 @@ class SosVerificationBadge extends StatelessWidget {
     final cs = theme.colorScheme;
     final semantic = AppSemanticColors.of(context);
 
-    final (Color color, IconData icon, String text) = switch (status) {
+    final (Color bgAccent, Color fgColor, IconData icon, String text) =
+        switch (status) {
       ESosVerificationStatus.realSos => (
+          semantic.success,
           semantic.success,
           Icons.verified_outlined,
           l10n.sosVerificationReal,
         ),
       ESosVerificationStatus.falseAlarm => (
           cs.error,
+          cs.error,
           Icons.report_gmailerrorred_outlined,
           l10n.sosVerificationFalseAlarm,
         ),
       ESosVerificationStatus.unverified => (
           semantic.warning,
+          sosWarningForeground(context),
           Icons.pending_actions_outlined,
           l10n.sosVerificationPending,
         ),
@@ -328,20 +344,20 @@ class SosVerificationBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: bgAccent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: bgAccent.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 14, color: fgColor),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
               text,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: color,
+                color: fgColor,
                 fontWeight: FontWeight.w700,
               ),
               overflow: TextOverflow.ellipsis,
@@ -370,9 +386,11 @@ Future<SosVerificationResult?> showSosVerificationDialog(
   return showDialog<SosVerificationResult>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _SosVerificationDialog(
-      senderName: senderName,
-      isSupplement: isSupplement,
+    builder: (_) => PointerInterceptor(
+      child: _SosVerificationDialog(
+        senderName: senderName,
+        isSupplement: isSupplement,
+      ),
     ),
   );
 }

@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartspace_admin/features/sos/models/sos_statistics_model.dart';
 import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 
@@ -239,6 +242,85 @@ void main() {
       expect(merged.needsAdminVerification, isFalse);
       expect(merged.clientCloseReason, ESosClientCloseReason.nowSafe);
       expect(merged.verifiedBy?.fullName, 'Admin');
+    });
+  });
+
+  group('AppSemanticColors onWarning', () {
+    test('provides dark onWarning foreground in both light and dark modes', () {
+      expect(AppSemanticColors.light.onWarning, const Color(0xFF17201E));
+      expect(AppSemanticColors.dark.onWarning, const Color(0xFF17201E));
+
+      const compat = AppSemanticColors(
+        success: Color(0xFF2E7D32),
+        warning: Color(0xFFF9A825),
+        info: Color(0xFF1565C0),
+      );
+      expect(compat.onWarning, const Color(0xFF17201E));
+
+      final copied = compat.copyWith(onWarning: const Color(0xFF000000));
+      expect(copied.onWarning, const Color(0xFF000000));
+
+      final lerped = compat.lerp(copied, 0.5);
+      expect(lerped.onWarning, Color.lerp(compat.onWarning, copied.onWarning, 0.5));
+    });
+  });
+
+  group('AdminSosAlertService cold-start & logout cleanup', () {
+    test('consumePendingAlert reads fresh prefs, enforces TTL, and clears', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({
+        'admin_pending_sos_alert_v1': jsonEncode({
+          'type': 'SOS_ALERT',
+          'payload': jsonEncode({
+            'sosId': 'sos-pending-1',
+            'event': 'STARTED',
+            'userId': 'u-1',
+            'userName': 'Citizen',
+            'latitude': 10.75,
+            'longitude': 106.65,
+          }),
+        }),
+        'admin_pending_sos_alert_ts_v1': DateTime.now().millisecondsSinceEpoch,
+      });
+
+      final service = AdminSosAlertService();
+      final pending = await service.consumePendingAlert();
+      expect(pending, isNotNull);
+      expect(pending!.sosId, 'sos-pending-1');
+
+      // Consumed once -> cleared on second read
+      final secondRead = await service.consumePendingAlert();
+      expect(secondRead, isNull);
+    });
+
+    test('resetOnLogout clears active alert, surfaced cache, and pending prefs', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({
+        'admin_pending_sos_alert_v1': jsonEncode({
+          'type': 'SOS_ALERT',
+          'payload': jsonEncode({
+            'sosId': 'sos-logout-1',
+            'event': 'STARTED',
+            'userId': 'u-1',
+            'userName': 'Citizen',
+            'latitude': 10.75,
+            'longitude': 106.65,
+          }),
+        }),
+        'admin_pending_sos_alert_ts_v1': DateTime.now().millisecondsSinceEpoch,
+      });
+
+      final service = AdminSosAlertService();
+      expect(service.claimAlertSurface('sos-logout-1'), isTrue);
+      expect(service.activeAlertSosId, 'sos-logout-1');
+      expect(service.claimAlertSurface('sos-logout-1'), isFalse);
+
+      await service.resetOnLogout();
+      expect(service.activeAlertSosId, isNull);
+      // Cleared pending prefs
+      expect(await service.consumePendingAlert(), isNull);
+      // Cleared surfaced IDs so a re-login can surface again
+      expect(service.claimAlertSurface('sos-logout-1'), isTrue);
     });
   });
 }

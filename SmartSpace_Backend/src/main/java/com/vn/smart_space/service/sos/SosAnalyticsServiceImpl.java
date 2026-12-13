@@ -1,18 +1,24 @@
 package com.vn.smart_space.service.sos;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.vn.smart_space.consts.EAccountLockRequestStatus;
 import com.vn.smart_space.consts.ERole;
@@ -33,7 +39,13 @@ import com.vn.smart_space.model.User;
 import com.vn.smart_space.repository.AccountLockRequestRepository;
 import com.vn.smart_space.repository.ActivityHistoryRepository;
 import com.vn.smart_space.repository.SosAlertRepository;
+import com.vn.smart_space.repository.SosAlertRepository.AdminWorkloadProjection;
+import com.vn.smart_space.repository.SosAlertRepository.MapPointProjection;
+import com.vn.smart_space.repository.SosAlertRepository.RealUserStatsProjection;
+import com.vn.smart_space.repository.SosAlertRepository.TimeframeSummaryProjection;
+import com.vn.smart_space.repository.SosAlertRepository.UserCountProjection;
 import com.vn.smart_space.repository.SosFalseAlarmWarningRepository;
+import com.vn.smart_space.repository.SosFalseAlarmWarningRepository.WarningStatsProjection;
 import com.vn.smart_space.repository.UserRepository;
 import com.vn.smart_space.service.auth.IAuthenticationService;
 
@@ -54,6 +66,9 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
     static final int MAX_USER_STATS_LIMIT = 50;
     static final int MAX_CUSTOM_RANGE_YEARS = 5;
     static final int MAX_ACTIVITY_KEY_LENGTH = 255;
+    static final int MIN_DIRECT_LOCK_REASON_LENGTH = 10;
+    static final int MAX_DIRECT_LOCK_REASON_LENGTH = 2000;
+    static final Duration WARNING_COOLDOWN = Duration.ofSeconds(60);
 
     SosAlertRepository sosRepository;
     SosFalseAlarmWarningRepository warningRepository;
@@ -70,119 +85,110 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
         LocalDateTime startAt = window.start().atStartOfDay();
         LocalDateTime endExclusive = window.end().plusDays(1).atStartOfDay();
 
-        List<SosAlert> alerts = sosRepository.findInTimeframe(startAt, endExclusive);
+        TimeframeSummaryProjection summary = sosRepository.summarizeInTimeframe(startAt, endExclusive);
+        long totalCount = summary != null ? longOrZero(summary.getTotalCount()) : 0L;
+        long realCount = summary != null ? longOrZero(summary.getRealSosCount()) : 0L;
+        long falseCount = summary != null ? longOrZero(summary.getFalseAlarmCount()) : 0L;
+        long unverifiedCount = Math.max(0L, totalCount - realCount - falseCount);
 
-        long realCount = 0;
-        long falseCount = 0;
-        long unverifiedCount = 0;
+        List<SosStatisticsResponse.Point> points = sosRepository
+                .findMapPointsInTimeframe(startAt, endExclusive, PageRequest.of(0, MAX_MAP_POINTS))
+                .stream()
+                .map(p -> SosStatisticsResponse.Point.builder()
+                        .id(p.getId())
+                        .latitude(p.getLatitude())
+                        .longitude(p.getLongitude())
+                        .verificationStatus(SosServiceImpl.effectiveVerification(
+                                p.getVerificationStatus(), p.getStatus(), p.getResolution()).name())
+                        .status(p.getStatus().name())
+                        .createdAt(p.getCreatedAt())
+                        .build())
+                .toList();
 
-        List<SosStatisticsResponse.Point> points = new ArrayList<>(Math.min(alerts.size(), MAX_MAP_POINTS));
         Map<String, AdminStatsAcc> adminMap = new HashMap<>();
-        Map<String, FalseOffenderAcc> falseOffenderMap = new HashMap<>();
-        Map<String, RealUserAcc> realUserMap = new HashMap<>();
-        Map<String, Long> totalByUser = new HashMap<>();
-
-        for (SosAlert alert : alerts) {
-            ESosVerificationStatus verdict = SosServiceImpl.effectiveVerification(alert);
-            switch (verdict) {
-                case REAL_SOS -> realCount++;
-                case FALSE_ALARM -> falseCount++;
-                case UNVERIFIED -> unverifiedCount++;
+        for (AdminWorkloadProjection row : sosRepository.aggregateAdminWorkloadInTimeframe(startAt, endExclusive)) {
+            String adminId = resolveHandlingAdminId(row);
+            if (adminId == null) {
+                continue;
             }
-
-            if (points.size() < MAX_MAP_POINTS && alert.getLatitude() != null && alert.getLongitude() != null) {
-                points.add(SosStatisticsResponse.Point.builder()
-                        .id(alert.getId())
-                        .latitude(alert.getLatitude())
-                        .longitude(alert.getLongitude())
-                        .verificationStatus(verdict.name())
-                        .status(alert.getStatus().name())
-                        .createdAt(alert.getCreatedAt())
-                        .build());
-            }
-
-            User handler = resolveHandlingAdmin(alert);
-            if (handler != null) {
-                AdminStatsAcc acc = adminMap.computeIfAbsent(handler.getId(), k -> new AdminStatsAcc(handler));
-                acc.handled++;
-                if (verdict == ESosVerificationStatus.REAL_SOS) {
-                    acc.real++;
-                } else if (verdict == ESosVerificationStatus.FALSE_ALARM) {
-                    acc.falseAlarm++;
-                }
-            }
-
-            User sender = alert.getUser();
-            if (sender != null) {
-                totalByUser.merge(sender.getId(), 1L, Long::sum);
-                if (verdict == ESosVerificationStatus.FALSE_ALARM) {
-                    FalseOffenderAcc acc = falseOffenderMap.computeIfAbsent(sender.getId(),
-                            k -> new FalseOffenderAcc(sender));
-                    acc.count++;
-                } else if (verdict == ESosVerificationStatus.REAL_SOS) {
-                    RealUserAcc acc = realUserMap.computeIfAbsent(sender.getId(), k -> new RealUserAcc(sender));
-                    acc.realCount++;
-                    if (alert.getCreatedAt() != null
-                            && (acc.lastSosAt == null || alert.getCreatedAt().isAfter(acc.lastSosAt))) {
-                        acc.lastSosAt = alert.getCreatedAt();
-                    }
-                }
-            }
+            AdminStatsAcc acc = adminMap.computeIfAbsent(adminId, AdminStatsAcc::new);
+            acc.handled += longOrZero(row.getHandledCount());
+            acc.real += longOrZero(row.getRealSosCount());
+            acc.falseAlarm += longOrZero(row.getFalseAlarmCount());
         }
 
-        // Batch-load tất cả cảnh báo & SOS báo nhầm của các cư dân đã từng bị cảnh báo (0 N+1)
-        List<SosFalseAlarmWarning> allWarnings = warningRepository.findAllWithUserOrderBySentAtAsc();
-        Map<String, List<SosFalseAlarmWarning>> warningsByUser = allWarnings.stream()
-                .collect(Collectors.groupingBy(w -> w.getUser().getId()));
-        List<SosAlert> warnedUsersFalseAlarms = allWarnings.isEmpty()
-                ? List.of()
-                : sosRepository.findFalseAlarmsOfWarnedUsers(ESosVerificationStatus.FALSE_ALARM);
-        Map<String, List<SosAlert>> allTimeFalseAlarmsByWarnedUser = warnedUsersFalseAlarms.stream()
-                .collect(Collectors.groupingBy(a -> a.getUser().getId()));
+        List<UserCountProjection> topFalseOffenders = sosRepository.findTopFalseAlarmOffendersInTimeframe(
+                startAt, endExclusive, PageRequest.of(0, MAX_USER_STATS_LIMIT));
+        List<UserCountProjection> topRepeatOffenders = sosRepository.findTopRepeatOffenderUserIds(
+                PageRequest.of(0, MAX_USER_STATS_LIMIT));
+        List<RealUserStatsProjection> topRealUsers = sosRepository.findTopFrequentRealSosUsersInTimeframe(
+                startAt, endExclusive, PageRequest.of(0, MAX_USER_STATS_LIMIT));
+
+        Set<String> offenderUserIds = new LinkedHashSet<>();
+        topFalseOffenders.forEach(p -> offenderUserIds.add(p.getUserId()));
+        topRepeatOffenders.forEach(p -> offenderUserIds.add(p.getUserId()));
+
+        Map<String, WarningStatsProjection> warningStatsByUser = Map.of();
+        Map<String, Long> allTimeFalseByUser = Map.of();
+        Map<String, Long> afterWarningFalseByUser = Map.of();
+        if (!offenderUserIds.isEmpty()) {
+            warningStatsByUser = warningRepository.aggregateStatsByUserIds(offenderUserIds).stream()
+                    .collect(Collectors.toMap(WarningStatsProjection::getUserId, Function.identity(), (a, b) -> a));
+            allTimeFalseByUser = toCountMap(sosRepository.countAllTimeFalseAlarmsByUserIds(offenderUserIds));
+            afterWarningFalseByUser = toCountMap(sosRepository.countFalseAlarmsAfterWarningByUserIds(offenderUserIds));
+        }
+
+        Set<String> allUserIds = new LinkedHashSet<>();
+        allUserIds.addAll(adminMap.keySet());
+        allUserIds.addAll(offenderUserIds);
+        topRealUsers.forEach(p -> allUserIds.add(p.getUserId()));
+
+        Map<String, User> usersById = allUserIds.isEmpty()
+                ? Map.of()
+                : userRepository.findAllById(allUserIds).stream()
+                        .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a));
 
         List<SosStatisticsResponse.AdminWorkload> adminWorkloads = adminMap.values().stream()
+                .filter(a -> usersById.containsKey(a.adminId))
                 .sorted(Comparator.comparingLong((AdminStatsAcc a) -> a.handled).reversed()
-                        .thenComparing(a -> SosNotifier.displayName(a.admin)))
+                        .thenComparing(a -> SosNotifier.displayName(usersById.get(a.adminId))))
                 .map(a -> SosStatisticsResponse.AdminWorkload.builder()
-                        .admin(SosServiceImpl.toUser(a.admin))
+                        .admin(SosServiceImpl.toUser(usersById.get(a.adminId)))
                         .handledCount(a.handled)
                         .realSosCount(a.real)
                         .falseAlarmCount(a.falseAlarm)
                         .build())
                 .toList();
 
-        List<SosStatisticsResponse.OffenderSummary> falseAlarmOffenders = falseOffenderMap.values().stream()
-                .sorted(Comparator.comparingLong((FalseOffenderAcc a) -> a.count).reversed()
-                        .thenComparing(a -> SosNotifier.displayName(a.user)))
-                .limit(MAX_USER_STATS_LIMIT)
-                .map(a -> toOffenderSummary(
-                        a.user,
-                        a.count,
-                        warningsByUser.getOrDefault(a.user.getId(), List.of()),
-                        allTimeFalseAlarmsByWarnedUser.getOrDefault(a.user.getId(), List.of())))
-                .toList();
+        List<SosStatisticsResponse.OffenderSummary> falseAlarmOffenders = buildTimeframeOffenders(
+                topFalseOffenders, usersById, warningStatsByUser, allTimeFalseByUser, afterWarningFalseByUser);
 
         List<SosStatisticsResponse.OffenderSummary> repeatOffenders = buildRepeatOffenders(
-                warningsByUser, allTimeFalseAlarmsByWarnedUser);
+                topRepeatOffenders, usersById, warningStatsByUser, allTimeFalseByUser, afterWarningFalseByUser);
 
-        List<SosStatisticsResponse.RealUserSummary> frequentRealUsers = realUserMap.values().stream()
-                .sorted(Comparator.comparingLong((RealUserAcc a) -> a.realCount).reversed()
-                        .thenComparing(a -> a.lastSosAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(MAX_USER_STATS_LIMIT)
-                .map(a -> SosStatisticsResponse.RealUserSummary.builder()
-                        .user(SosServiceImpl.toUser(a.user))
-                        .email(a.user.getEmail())
-                        .realSosCount(a.realCount)
-                        .totalSosCount(totalByUser.getOrDefault(a.user.getId(), a.realCount))
-                        .lastSosAt(a.lastSosAt)
-                        .build())
+        List<SosStatisticsResponse.RealUserSummary> frequentRealUsers = topRealUsers.stream()
+                .filter(r -> usersById.containsKey(r.getUserId()))
+                .sorted(Comparator.comparingLong((RealUserStatsProjection r) -> longOrZero(r.getRealSosCount()))
+                        .reversed()
+                        .thenComparing(RealUserStatsProjection::getLastSosAt,
+                                Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(r -> {
+                    User u = usersById.get(r.getUserId());
+                    return SosStatisticsResponse.RealUserSummary.builder()
+                            .user(SosServiceImpl.toUser(u))
+                            .email(u.getEmail())
+                            .realSosCount(longOrZero(r.getRealSosCount()))
+                            .totalSosCount(longOrZero(r.getTotalSosCount()))
+                            .lastSosAt(r.getLastSosAt())
+                            .build();
+                })
                 .toList();
 
         return SosStatisticsResponse.builder()
                 .timeframe(window.timeframe())
                 .startDate(window.start())
                 .endDate(window.end())
-                .totalCount(alerts.size())
+                .totalCount(totalCount)
                 .realSosCount(realCount)
                 .falseAlarmCount(falseCount)
                 .unverifiedCount(unverifiedCount)
@@ -247,11 +253,23 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
                 .filter(u -> u.getRole() == ERole.client)
                 .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
 
+        if (target.getStatus() != EUserStatus.active) {
+            throw new BadRequestException("sos.warning.user_locked");
+        }
+
         long totalFalseAlarms = sosRepository.countByUserIdAndVerificationStatus(
                 userId, ESosVerificationStatus.FALSE_ALARM);
         if (totalFalseAlarms <= 0) {
             throw new BadRequestException("sos.warning.not_eligible");
         }
+
+        LocalDateTime now = LocalDateTime.now();
+        warningRepository.findFirstByUserIdOrderBySentAtDesc(userId)
+                .filter(last -> last.getSentAt() != null
+                        && Duration.between(last.getSentAt(), now).compareTo(WARNING_COOLDOWN) < 0)
+                .ifPresent(last -> {
+                    throw new BadRequestException("sos.warning.cooldown");
+                });
 
         User admin = requireActiveAdmin(adminId);
         String cleanNote = request != null ? SosServiceImpl.trimToNull(request.getNote()) : null;
@@ -260,7 +278,7 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
                 .sentBy(admin)
                 .note(cleanNote)
                 .falseAlarmCountAtWarning((int) totalFalseAlarms)
-                .sentAt(LocalDateTime.now())
+                .sentAt(now)
                 .build());
 
         activityHistoryRepository.save(ActivityHistory.builder()
@@ -277,6 +295,14 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
     @Override
     @Transactional
     public void directLockOffender(String adminId, String userId, DirectLockSosOffenderRequest request) {
+        String reason = request != null && request.getReason() != null ? request.getReason().trim() : "";
+        if (reason.isEmpty()) {
+            throw new BadRequestException("sos.direct_lock.reason.required");
+        }
+        if (reason.length() < MIN_DIRECT_LOCK_REASON_LENGTH || reason.length() > MAX_DIRECT_LOCK_REASON_LENGTH) {
+            throw new BadRequestException("sos.direct_lock.reason.length");
+        }
+
         User target = userRepository.findByIdForUpdate(userId)
                 .filter(u -> u.getRole() == ERole.client)
                 .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
@@ -295,7 +321,6 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
         }
 
         User admin = requireActiveAdmin(adminId);
-        String reason = request.getReason().trim();
 
         target.setStatus(EUserStatus.blocked);
         userRepository.save(target);
@@ -308,8 +333,6 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
                     lockRequestRepository.save(pendingReq);
                 });
 
-        authenticationService.revokeUserAccess(target.getId());
-
         activityHistoryRepository.save(ActivityHistory.builder()
                 .actor(admin)
                 .i18nKey(activityKey("activity.sos.direct_locked",
@@ -317,6 +340,8 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
                 .targetId(target.getId())
                 .build());
 
+        String targetUserId = target.getId();
+        afterCommit(() -> authenticationService.revokeUserAccess(targetUserId));
         notifier.notifyAccountDirectlyLocked(target, reason);
     }
 
@@ -331,19 +356,46 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
         return admin;
     }
 
+    private List<SosStatisticsResponse.OffenderSummary> buildTimeframeOffenders(
+            List<UserCountProjection> topFalseOffenders,
+            Map<String, User> usersById,
+            Map<String, WarningStatsProjection> warningStatsByUser,
+            Map<String, Long> allTimeFalseByUser,
+            Map<String, Long> afterWarningFalseByUser) {
+        return topFalseOffenders.stream()
+                .filter(p -> usersById.containsKey(p.getUserId()))
+                .sorted(Comparator.comparingLong((UserCountProjection p) -> longOrZero(p.getCount())).reversed()
+                        .thenComparing(p -> SosNotifier.displayName(usersById.get(p.getUserId()))))
+                .map(p -> {
+                    String uid = p.getUserId();
+                    long totalFalse = Math.max(allTimeFalseByUser.getOrDefault(uid, 0L), longOrZero(p.getCount()));
+                    return toOffenderSummary(
+                            usersById.get(uid),
+                            totalFalse,
+                            warningStatsByUser.get(uid),
+                            afterWarningFalseByUser.getOrDefault(uid, 0L));
+                })
+                .toList();
+    }
+
     private List<SosStatisticsResponse.OffenderSummary> buildRepeatOffenders(
-            Map<String, List<SosFalseAlarmWarning>> warningsByUser,
-            Map<String, List<SosAlert>> allTimeFalseAlarmsByWarnedUser) {
+            List<UserCountProjection> topRepeatOffenders,
+            Map<String, User> usersById,
+            Map<String, WarningStatsProjection> warningStatsByUser,
+            Map<String, Long> allTimeFalseByUser,
+            Map<String, Long> afterWarningFalseByUser) {
         List<SosStatisticsResponse.OffenderSummary> list = new ArrayList<>();
-        for (Map.Entry<String, List<SosFalseAlarmWarning>> entry : warningsByUser.entrySet()) {
-            List<SosFalseAlarmWarning> warnings = entry.getValue();
-            if (warnings.isEmpty()) {
+        for (UserCountProjection p : topRepeatOffenders) {
+            String uid = p.getUserId();
+            User user = usersById.get(uid);
+            WarningStatsProjection warningStats = warningStatsByUser.get(uid);
+            if (user == null || warningStats == null) {
                 continue;
             }
-            User user = warnings.get(0).getUser();
-            List<SosAlert> userFalseAlarms = allTimeFalseAlarmsByWarnedUser.getOrDefault(user.getId(), List.of());
+            long afterWarning = Math.max(afterWarningFalseByUser.getOrDefault(uid, 0L), longOrZero(p.getCount()));
+            long totalFalse = Math.max(allTimeFalseByUser.getOrDefault(uid, 0L), afterWarning);
             SosStatisticsResponse.OffenderSummary summary = toOffenderSummary(
-                    user, userFalseAlarms.size(), warnings, userFalseAlarms);
+                    user, totalFalse, warningStats, afterWarning);
             if (summary.isRepeatOffender()) {
                 list.add(summary);
             }
@@ -358,24 +410,19 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
 
     private static SosStatisticsResponse.OffenderSummary toOffenderSummary(
             User user,
-            long falseAlarmCount,
-            List<SosFalseAlarmWarning> warningsAsc,
-            List<SosAlert> allTimeFalseAlarms) {
-        LocalDateTime firstWarnedAt = warningsAsc.isEmpty() ? null : warningsAsc.get(0).getSentAt();
-        LocalDateTime lastWarnedAt = warningsAsc.isEmpty() ? null : warningsAsc.get(warningsAsc.size() - 1).getSentAt();
-        long afterWarning = firstWarnedAt == null
-                ? 0L
-                : allTimeFalseAlarms.stream()
-                        .filter(a -> a.getCreatedAt() != null && a.getCreatedAt().isAfter(firstWarnedAt))
-                        .count();
-        boolean repeat = firstWarnedAt != null && afterWarning > 0;
+            long totalFalseAlarms,
+            WarningStatsProjection warningStats,
+            long afterWarning) {
+        long warningCount = warningStats != null ? longOrZero(warningStats.getWarningCount()) : 0L;
+        LocalDateTime lastWarnedAt = warningStats != null ? warningStats.getLastWarnedAt() : null;
+        boolean repeat = warningCount > 0 && afterWarning > 0;
         boolean canDirectLock = repeat && user.getStatus() == EUserStatus.active;
         return SosStatisticsResponse.OffenderSummary.builder()
                 .user(SosServiceImpl.toUser(user))
                 .email(user.getEmail())
                 .userStatus(user.getStatus() != null ? user.getStatus().name() : null)
-                .falseAlarmCount(falseAlarmCount)
-                .warningCount(warningsAsc.size())
+                .falseAlarmCount(totalFalseAlarms)
+                .warningCount(warningCount)
                 .lastWarnedAt(lastWarnedAt)
                 .falseAlarmsAfterWarning(afterWarning)
                 .repeatOffender(repeat)
@@ -393,17 +440,42 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
                 .build();
     }
 
-    private static User resolveHandlingAdmin(SosAlert alert) {
-        if (alert.getVerifiedBy() != null) {
-            return alert.getVerifiedBy();
+    private static String resolveHandlingAdminId(AdminWorkloadProjection row) {
+        if (row.getVerifiedById() != null) {
+            return row.getVerifiedById();
         }
-        if (alert.getAcknowledgedBy() != null) {
-            return alert.getAcknowledgedBy();
+        if (row.getAcknowledgedById() != null) {
+            return row.getAcknowledgedById();
         }
-        if (alert.getResolvedBy() != null && alert.getResolvedBy().getRole() == ERole.admin) {
-            return alert.getResolvedBy();
+        if (row.getResolvedById() != null && row.getResolvedByRole() == ERole.admin) {
+            return row.getResolvedById();
         }
         return null;
+    }
+
+    private static Map<String, Long> toCountMap(List<UserCountProjection> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return Map.of();
+        }
+        return rows.stream()
+                .collect(Collectors.toMap(UserCountProjection::getUserId, r -> longOrZero(r.getCount()), Long::sum));
+    }
+
+    private static long longOrZero(Long value) {
+        return value != null ? value : 0L;
+    }
+
+    private static void afterCommit(Runnable task) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    task.run();
+                }
+            });
+        } else {
+            task.run();
+        }
     }
 
     static DateWindow resolveWindow(String timeframe, LocalDate startDate, LocalDate endDate) {
@@ -437,32 +509,13 @@ public class SosAnalyticsServiceImpl implements ISosAnalyticsService {
     }
 
     private static final class AdminStatsAcc {
-        final User admin;
+        final String adminId;
         long handled;
         long real;
         long falseAlarm;
 
-        AdminStatsAcc(User admin) {
-            this.admin = admin;
-        }
-    }
-
-    private static final class FalseOffenderAcc {
-        final User user;
-        long count;
-
-        FalseOffenderAcc(User user) {
-            this.user = user;
-        }
-    }
-
-    private static final class RealUserAcc {
-        final User user;
-        long realCount;
-        LocalDateTime lastSosAt;
-
-        RealUserAcc(User user) {
-            this.user = user;
+        AdminStatsAcc(String adminId) {
+            this.adminId = adminId;
         }
     }
 }

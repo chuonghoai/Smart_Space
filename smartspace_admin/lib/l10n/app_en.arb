@@ -2074,5 +2074,7 @@
     }
   },
   "sosDirectLockConfirmButton": "Confirm direct lock",
-  "sosDirectLockSuccess": "User account locked directly"
+  "sosDirectLockSuccess": "User account locked directly",
+  "sosMapRecenterTooltip": "Center map on SOS",
+  "sosStatsMapFitBoundsTooltip": "Fit all SOS signals"
 }

@@ -233,7 +233,7 @@ class _SosOffenderDetailScreenState
                             child: _MetricTile(
                               label: l10n.sosOffenderMetricWarnings,
                               value: '${detail.warningCount}',
-                              color: semantic.warning,
+                              color: sosWarningForeground(context),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -268,7 +268,7 @@ class _SosOffenderDetailScreenState
                         children: [
                           Icon(
                             Icons.mark_email_unread_outlined,
-                            color: semantic.warning,
+                            color: sosWarningForeground(context),
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -293,6 +293,7 @@ class _SosOffenderDetailScreenState
                       const SizedBox(height: 12),
                       TextField(
                         controller: _warningNoteCtrl,
+                        enabled: !detail.isLocked && !_sendingWarning,
                         maxLength: kSosMaxWarningNoteLength,
                         maxLines: 3,
                         decoration: InputDecoration(

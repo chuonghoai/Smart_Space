@@ -72,6 +72,8 @@ class _SosHistoryTabListState extends ConsumerState<_SosHistoryTabList>
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
+    final state = ref.read(sosHistoryProvider(widget.tab));
+    if (state.loadMoreError != null) return;
     if (_scrollController.position.extentAfter < 320) {
       ref.read(sosHistoryProvider(widget.tab).notifier).loadMore();
     }
@@ -101,7 +103,7 @@ class _SosHistoryTabListState extends ConsumerState<_SosHistoryTabList>
             Icon(Icons.error_outline_rounded, size: 44, color: scheme.error),
             const SizedBox(height: 12),
             Text(
-              (state.error?.isNotEmpty ?? false) ? state.error! : l10n.sosHistoryLoadFailed,
+              sanitizeSosErrorMessage(state.error, fallback: l10n.sosHistoryLoadFailed),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
             ),
@@ -155,19 +157,30 @@ class _SosHistoryTabListState extends ConsumerState<_SosHistoryTabList>
       );
     }
 
+    final showFooter = state.isLoadingMore || state.loadMoreError != null;
     return RefreshIndicator(
       onRefresh: notifier.refresh,
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        itemCount: state.items.length + (state.isLoadingMore ? 1 : 0),
+        itemCount: state.items.length + (showFooter ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           if (index >= state.items.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator()),
+            if (state.isLoadingMore) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return _LoadMoreRetryFooter(
+              message: sanitizeSosErrorMessage(
+                state.loadMoreError,
+                fallback: l10n.sosHistoryLoadMoreFailed,
+              ),
+              retryLabel: l10n.retry,
+              onRetry: notifier.retryLoadMore,
             );
           }
           final sos = state.items[index];
@@ -176,6 +189,56 @@ class _SosHistoryTabListState extends ConsumerState<_SosHistoryTabList>
             onTap: () => context.push(RouterPath.sosDetailWithId(sos.id)),
           );
         },
+      ),
+    );
+  }
+}
+
+class _LoadMoreRetryFooter extends StatelessWidget {
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+
+  const _LoadMoreRetryFooter({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onRetry,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline_rounded, size: 20, color: scheme.error),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: onRetry,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(retryLabel),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -209,14 +272,14 @@ class _SosHistoryItemCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final semantic = AppSemanticColors.of(context);
-    final assignedAdmin = sos.acknowledgedBy ?? sos.resolvedBy ?? sos.verifiedBy;
+    final assignedAdmin = resolveSosAssignedAdmin(sos);
     final isUrgent = sos.status == ESosStatus.active;
     final summary = _reasonSummary(l10n);
 
     return Material(
       color: isUrgent ? scheme.errorContainer.withValues(alpha: 0.45) : scheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: isUrgent ? scheme.error.withValues(alpha: 0.5) : scheme.outlineVariant,
         ),

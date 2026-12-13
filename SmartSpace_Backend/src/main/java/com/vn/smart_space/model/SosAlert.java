@@ -34,6 +34,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "sos_alerts", indexes = {
         @Index(name = "idx_sos_user_status", columnList = "user_id, status"),
+        @Index(name = "idx_sos_created_at", columnList = "created_at"),
         @Index(name = "idx_sos_status_created", columnList = "status, created_at"),
         @Index(name = "idx_sos_verification_created", columnList = "verification_status, created_at"),
         @Index(name = "idx_sos_user_verification_created", columnList = "user_id, verification_status, created_at"),

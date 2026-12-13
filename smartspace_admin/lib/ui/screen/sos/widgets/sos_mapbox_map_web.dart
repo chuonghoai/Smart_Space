@@ -43,6 +43,7 @@ class _WebSosMapboxMapState extends State<_WebSosMapboxMap> {
   StreamSubscription<html.MessageEvent>? _sub;
   bool _registered = false;
   bool _ready = false;
+  bool? _lastIsDark;
   late String _token;
 
   @override
@@ -56,9 +57,14 @@ class _WebSosMapboxMapState extends State<_WebSosMapboxMap> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (!_registered && _token.isNotEmpty) {
       _registered = true;
+      _lastIsDark = isDark;
       _registerView();
+    } else if (_lastIsDark != isDark) {
+      _lastIsDark = isDark;
+      _pushTheme();
     }
   }
 
@@ -108,7 +114,7 @@ class _WebSosMapboxMapState extends State<_WebSosMapboxMap> {
       'errorColor': _toHex(cs.error),
       'primaryColor': _toHex(cs.primary),
       'surfaceColor': _toHex(cs.surface),
-    });
+    }).replaceAll('</', r'<\/');
 
     ui_web.platformViewRegistry.registerViewFactory(_viewId, (int viewId) {
       final iframe = html.IFrameElement()
@@ -122,6 +128,8 @@ class _WebSosMapboxMapState extends State<_WebSosMapboxMap> {
   }
 
   void _onMessage(html.MessageEvent event) {
+    final win = _iframe?.contentWindow;
+    if (win == null || event.source != win) return;
     final raw = event.data;
     if (raw is! String || !mounted) return;
     try {
@@ -129,8 +137,31 @@ class _WebSosMapboxMapState extends State<_WebSosMapboxMap> {
       if (data is! Map<String, dynamic> || data['channel'] != _viewId) return;
       if (data['type'] == 'ready') {
         _ready = true;
+        _pushTheme();
+        _pushUpdate(fitBounds: true);
       }
     } catch (_) {}
+  }
+
+  void _pushTheme() {
+    final win = _iframe?.contentWindow;
+    if (!_ready || win == null || !mounted) return;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    win.postMessage(
+      jsonEncode({
+        'channel': _viewId,
+        'type': 'set_theme',
+        'style': isDark
+            ? 'mapbox://styles/mapbox/dark-v11'
+            : 'mapbox://styles/mapbox/streets-v12',
+        'errorColor': _toHex(cs.error),
+        'primaryColor': _toHex(cs.primary),
+        'surfaceColor': _toHex(cs.surface),
+      }),
+      '*',
+    );
   }
 
   void _pushUpdate({required bool fitBounds}) {
@@ -168,6 +199,14 @@ class _WebSosMapboxMapState extends State<_WebSosMapboxMap> {
 <div id="map"></div>
 <script>
 var cfg = $configJson;
+var currentStyle = cfg.style;
+var latestState = {
+  lng: cfg.lng,
+  lat: cfg.lat,
+  adminLng: cfg.adminLng,
+  adminLat: cfg.adminLat,
+  track: cfg.track
+};
 function post(m) { m.channel = cfg.channel; window.parent.postMessage(JSON.stringify(m), '*'); }
 mapboxgl.accessToken = cfg.token;
 var map = new mapboxgl.Map({
@@ -206,52 +245,62 @@ function fitView(lng, lat, adminLng, adminLat, animate) {
   }
 }
 
+function ensureLayers() {
+  if (!map.getSource('admin-sos-track')) {
+    map.addSource('admin-sos-track', { type: 'geojson', data: trackGeoJson(latestState.track) });
+    map.addLayer({
+      id: 'admin-sos-track-line',
+      type: 'line',
+      source: 'admin-sos-track',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': cfg.errorColor, 'line-width': 3.5, 'line-opacity': 0.85 }
+    });
+  }
+  if (!map.getSource('admin-sos-point')) {
+    map.addSource('admin-sos-point', { type: 'geojson', data: pointGeoJson(latestState.lng, latestState.lat) });
+    map.addLayer({
+      id: 'admin-sos-point-halo',
+      type: 'circle',
+      source: 'admin-sos-point',
+      paint: { 'circle-radius': 22, 'circle-color': cfg.errorColor, 'circle-opacity': 0.22 }
+    });
+    map.addLayer({
+      id: 'admin-sos-point-pin',
+      type: 'circle',
+      source: 'admin-sos-point',
+      paint: {
+        'circle-radius': 9,
+        'circle-color': cfg.errorColor,
+        'circle-stroke-width': 3,
+        'circle-stroke-color': cfg.surfaceColor
+      }
+    });
+  }
+  if (!map.getSource('admin-sos-admin-point')) {
+    map.addSource('admin-sos-admin-point', { type: 'geojson', data: pointGeoJson(latestState.adminLng, latestState.adminLat) });
+    map.addLayer({
+      id: 'admin-sos-admin-halo',
+      type: 'circle',
+      source: 'admin-sos-admin-point',
+      paint: { 'circle-radius': 18, 'circle-color': cfg.primaryColor, 'circle-opacity': 0.22 }
+    });
+    map.addLayer({
+      id: 'admin-sos-admin-pin',
+      type: 'circle',
+      source: 'admin-sos-admin-point',
+      paint: {
+        'circle-radius': 8,
+        'circle-color': cfg.primaryColor,
+        'circle-stroke-width': 3,
+        'circle-stroke-color': cfg.surfaceColor
+      }
+    });
+  }
+}
+
 map.on('load', function() {
-  map.addSource('admin-sos-track', { type: 'geojson', data: trackGeoJson(cfg.track) });
-  map.addLayer({
-    id: 'admin-sos-track-line',
-    type: 'line',
-    source: 'admin-sos-track',
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': cfg.errorColor, 'line-width': 3.5, 'line-opacity': 0.85 }
-  });
-  map.addSource('admin-sos-point', { type: 'geojson', data: pointGeoJson(cfg.lng, cfg.lat) });
-  map.addLayer({
-    id: 'admin-sos-point-halo',
-    type: 'circle',
-    source: 'admin-sos-point',
-    paint: { 'circle-radius': 22, 'circle-color': cfg.errorColor, 'circle-opacity': 0.22 }
-  });
-  map.addLayer({
-    id: 'admin-sos-point-pin',
-    type: 'circle',
-    source: 'admin-sos-point',
-    paint: {
-      'circle-radius': 9,
-      'circle-color': cfg.errorColor,
-      'circle-stroke-width': 3,
-      'circle-stroke-color': cfg.surfaceColor
-    }
-  });
-  map.addSource('admin-sos-admin-point', { type: 'geojson', data: pointGeoJson(cfg.adminLng, cfg.adminLat) });
-  map.addLayer({
-    id: 'admin-sos-admin-halo',
-    type: 'circle',
-    source: 'admin-sos-admin-point',
-    paint: { 'circle-radius': 18, 'circle-color': cfg.primaryColor, 'circle-opacity': 0.22 }
-  });
-  map.addLayer({
-    id: 'admin-sos-admin-pin',
-    type: 'circle',
-    source: 'admin-sos-admin-point',
-    paint: {
-      'circle-radius': 8,
-      'circle-color': cfg.primaryColor,
-      'circle-stroke-width': 3,
-      'circle-stroke-color': cfg.surfaceColor
-    }
-  });
-  fitView(cfg.lng, cfg.lat, cfg.adminLng, cfg.adminLat, false);
+  ensureLayers();
+  fitView(latestState.lng, latestState.lat, latestState.adminLng, latestState.adminLat, false);
   post({ type: 'ready' });
 });
 
@@ -261,6 +310,13 @@ window.addEventListener('message', function(e) {
     var msg = JSON.parse(e.data);
     if (msg.channel !== cfg.channel) return;
     if (msg.type === 'update_sos') {
+      latestState = {
+        lng: msg.lng,
+        lat: msg.lat,
+        adminLng: msg.adminLng,
+        adminLat: msg.adminLat,
+        track: msg.track
+      };
       var pt = map.getSource('admin-sos-point');
       if (pt) pt.setData(pointGeoJson(msg.lng, msg.lat));
       var tr = map.getSource('admin-sos-track');
@@ -268,6 +324,15 @@ window.addEventListener('message', function(e) {
       var ad = map.getSource('admin-sos-admin-point');
       if (ad) ad.setData(pointGeoJson(msg.adminLng, msg.adminLat));
       if (msg.fitBounds) fitView(msg.lng, msg.lat, msg.adminLng, msg.adminLat, true);
+    } else if (msg.type === 'set_theme') {
+      cfg.errorColor = msg.errorColor || cfg.errorColor;
+      cfg.primaryColor = msg.primaryColor || cfg.primaryColor;
+      cfg.surfaceColor = msg.surfaceColor || cfg.surfaceColor;
+      if (msg.style && msg.style !== currentStyle) {
+        currentStyle = msg.style;
+        map.once('style.load', ensureLayers);
+        map.setStyle(msg.style);
+      }
     }
   } catch (_) {}
 });

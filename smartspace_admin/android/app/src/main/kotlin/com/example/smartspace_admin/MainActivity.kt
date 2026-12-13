@@ -12,11 +12,14 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.UUID
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "smartspace_admin/sos_alert"
         private const val EXTRA_SOS_PAYLOAD = "smartspace_sos_payload"
+        private const val EXTRA_INTERNAL_NONCE = "smartspace_sos_internal_nonce"
+        private val INTERNAL_NONCE: String = UUID.randomUUID().toString()
     }
 
     private var methodChannel: MethodChannel? = null
@@ -24,7 +27,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        captureSosIntent(intent)
+        val payload = captureSosIntent(intent)
+        if (payload.isNullOrEmpty()) {
+            applyEmergencyWindowFlags(false)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -32,13 +38,20 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         val payload = captureSosIntent(intent)
         if (!payload.isNullOrEmpty()) {
-            methodChannel?.invokeMethod("onSosIntent", payload)
-            pendingSosPayload = null
+            val ch = methodChannel
+            if (ch != null) {
+                ch.invokeMethod("onSosIntent", payload)
+                pendingSosPayload = null
+            }
         }
     }
 
     private fun captureSosIntent(intent: Intent?): String? {
-        val payload = intent?.getStringExtra(EXTRA_SOS_PAYLOAD)
+        val nonce = intent?.getStringExtra(EXTRA_INTERNAL_NONCE)
+        if (nonce != INTERNAL_NONCE) {
+            return null
+        }
+        val payload = intent.getStringExtra(EXTRA_SOS_PAYLOAD)
         if (!payload.isNullOrEmpty()) {
             pendingSosPayload = payload
             applyEmergencyWindowFlags(true)
@@ -123,6 +136,7 @@ class MainActivity : FlutterActivity() {
                                 )
                                 if (!payload.isNullOrEmpty()) {
                                     putExtra(EXTRA_SOS_PAYLOAD, payload)
+                                    putExtra(EXTRA_INTERNAL_NONCE, INTERNAL_NONCE)
                                 }
                             }
                             startActivity(launchIntent)

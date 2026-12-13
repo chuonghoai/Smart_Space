@@ -195,10 +195,9 @@ class _SosHomeCardState extends ConsumerState<SosHomeCard> {
               TextButton.icon(
                 onPressed: () => context.push(RouterPath.emergencyContacts),
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: const Size(0, 36),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: const Size(48, 48),
+                  tapTargetSize: MaterialTapTargetSize.padded,
                 ),
                 icon: Icon(
                   Icons.contact_phone_outlined,
@@ -255,7 +254,7 @@ class _ActiveSosHomeBanner extends StatelessWidget {
       child: Material(
         color: scheme.errorContainer,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: scheme.error.withValues(alpha: 0.55), width: 1.4),
         ),
         clipBehavior: Clip.antiAlias,

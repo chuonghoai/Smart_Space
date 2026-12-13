@@ -2,7 +2,6 @@ package com.example.smartspace_client
 
 import android.app.Activity
 import android.content.Intent
-import android.content.IntentSender
 import com.google.android.gms.common.api.ResolvableApiException
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
@@ -31,6 +30,15 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun completeLocationResult(status: String) {
+        val pending = pendingLocationResult ?: return
+        pendingLocationResult = null
+        try {
+            pending.success(status)
+        } catch (_: Exception) {
+        }
+    }
+
     private fun requestLocationService(result: MethodChannel.Result) {
         if (pendingLocationResult != null) {
             result.error("ALREADY_PENDING", "Location settings request already in progress", null)
@@ -46,22 +54,22 @@ class MainActivity : FlutterActivity() {
             .setAlwaysShow(true)
             .build()
 
+        pendingLocationResult = result
+
         val client = LocationServices.getSettingsClient(this)
         client.checkLocationSettings(settingsRequest)
             .addOnSuccessListener {
-                result.success("enabled")
+                completeLocationResult("enabled")
             }
             .addOnFailureListener { exception ->
-                if (exception is ResolvableApiException) {
+                if (exception is ResolvableApiException && !isFinishing && !isDestroyed) {
                     try {
-                        pendingLocationResult = result
                         exception.startResolutionForResult(this, REQUEST_CHECK_LOCATION_SETTINGS)
-                    } catch (sendEx: IntentSender.SendIntentException) {
-                        pendingLocationResult = null
-                        result.success("unavailable")
+                    } catch (e: Exception) {
+                        completeLocationResult("unavailable")
                     }
                 } else {
-                    result.success("unavailable")
+                    completeLocationResult("unavailable")
                 }
             }
     }
@@ -77,5 +85,10 @@ class MainActivity : FlutterActivity() {
             }
         }
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onDestroy() {
+        completeLocationResult("unavailable")
+        super.onDestroy()
     }
 }

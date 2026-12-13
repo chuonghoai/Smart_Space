@@ -3966,4 +3966,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sosDirectLockSuccess => 'Đã khóa trực tiếp tài khoản người dùng';
+
+  @override
+  String get sosMapRecenterTooltip => 'Căn giữa bản đồ vào vị trí SOS';
+
+  @override
+  String get sosStatsMapFitBoundsTooltip =>
+      'Thu gọn bản đồ theo tất cả điểm SOS';
 }

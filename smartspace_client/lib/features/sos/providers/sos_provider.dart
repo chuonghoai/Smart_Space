@@ -58,6 +58,8 @@ class SosNotifier extends StateNotifier<SosState> {
   final SosLocationTracker _tracker;
   late final StreamSubscription<SosRealtimeEvent> _events;
   String? _lastHandledCompletedId;
+  Future<void>? _loadActiveInFlight;
+  int _sessionEpoch = 0;
 
   SosNotifier(this._service, this._tracker, SosWsService ws) : super(const SosState()) {
     _events = ws.events.listen(_onRealtime);
@@ -70,10 +72,25 @@ class SosNotifier extends StateNotifier<SosState> {
   }
 
   /// Khôi phục SOS đang mở khi mở lại app hoặc đồng bộ lại sau khi reconnect.
-  Future<void> loadActive() async {
+  Future<void> loadActive() {
+    final existing = _loadActiveInFlight;
+    if (existing != null) return existing;
+
+    final future = _performLoadActive();
+    _loadActiveInFlight = future;
+    future.whenComplete(() {
+      if (identical(_loadActiveInFlight, future)) {
+        _loadActiveInFlight = null;
+      }
+    });
+    return future;
+  }
+
+  Future<void> _performLoadActive() async {
+    final epoch = _sessionEpoch;
     final previousOpen = state.hasOpen ? state.sos : null;
     final res = await _service.getActive();
-    if (!mounted) return;
+    if (!mounted || epoch != _sessionEpoch) return;
     if (!res.success) {
       state = state.copyWith(isLoaded: true);
       return;
@@ -88,7 +105,7 @@ class SosNotifier extends StateNotifier<SosState> {
     if (previousOpen != null) {
       _tracker.stop();
       final detailRes = await _service.getById(previousOpen.id);
-      if (!mounted) return;
+      if (!mounted || epoch != _sessionEpoch) return;
       final closed = detailRes.success ? detailRes.data : null;
       if (closed != null && _isClosedByAdmin(closed) && _lastHandledCompletedId != closed.id) {
         _lastHandledCompletedId = closed.id;
@@ -158,6 +175,7 @@ class SosNotifier extends StateNotifier<SosState> {
       state = state.copyWith(clearSos: true, isEnding: false);
     } else {
       state = state.copyWith(isEnding: false);
+      await loadActive();
     }
     return res;
   }
@@ -198,6 +216,8 @@ class SosNotifier extends StateNotifier<SosState> {
 
   /// Dừng theo dõi vị trí và xoá state khi đăng xuất để không rò sang phiên mới.
   void resetOnLogout() {
+    _sessionEpoch++;
+    _loadActiveInFlight = null;
     _tracker.stop();
     _lastHandledCompletedId = null;
     state = const SosState();

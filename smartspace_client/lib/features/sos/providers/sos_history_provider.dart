@@ -23,6 +23,7 @@ class SosHistoryTabState {
   final bool isLoading;
   final bool isLoadingMore;
   final String? error;
+  final String? loadMoreError;
 
   const SosHistoryTabState({
     this.items = const [],
@@ -33,6 +34,7 @@ class SosHistoryTabState {
     this.isLoading = false,
     this.isLoadingMore = false,
     this.error,
+    this.loadMoreError,
   });
 
   bool get hasMore => currentPage < totalPages;
@@ -47,6 +49,8 @@ class SosHistoryTabState {
     bool? isLoadingMore,
     String? error,
     bool clearError = false,
+    String? loadMoreError,
+    bool clearLoadMoreError = false,
   }) {
     return SosHistoryTabState(
       items: items ?? this.items,
@@ -57,6 +61,7 @@ class SosHistoryTabState {
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       error: clearError ? null : (error ?? this.error),
+      loadMoreError: clearLoadMoreError ? null : (loadMoreError ?? this.loadMoreError),
     );
   }
 }
@@ -70,6 +75,7 @@ class SosHistoryNotifier extends StateNotifier<SosHistoryTabState> {
   final Future<String?> Function() _loadCurrentUserId;
   late final StreamSubscription<SosRealtimeEvent> _events;
   String? _currentUserId;
+  int _requestEpoch = 0;
 
   SosHistoryNotifier(
     this._service,
@@ -84,23 +90,30 @@ class SosHistoryNotifier extends StateNotifier<SosHistoryTabState> {
   }
 
   Future<void> _init() async {
+    final epoch = _requestEpoch;
     try {
       _currentUserId = await _loadCurrentUserId();
     } catch (_) {
       _currentUserId = null;
     }
-    if (!mounted) return;
+    if (!mounted || epoch != _requestEpoch) return;
     await refresh();
   }
 
   Future<void> refresh() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    final epoch = ++_requestEpoch;
+    state = state.copyWith(
+      isLoading: true,
+      isLoadingMore: false,
+      clearError: true,
+      clearLoadMoreError: true,
+    );
     final res = await _service.getHistory(
       status: tab.apiStatus,
       page: 1,
       size: _pageSize,
     );
-    if (!mounted) return;
+    if (!mounted || epoch != _requestEpoch) return;
     if (res.success && res.data != null) {
       final page = res.data!;
       state = SosHistoryTabState(
@@ -115,21 +128,24 @@ class SosHistoryNotifier extends StateNotifier<SosHistoryTabState> {
       state = state.copyWith(
         hasLoaded: true,
         isLoading: false,
+        isLoadingMore: false,
         error: res.message,
       );
     }
   }
 
-  Future<void> loadMore() async {
+  Future<void> loadMore({bool force = false}) async {
     if (state.isLoading || state.isLoadingMore || !state.hasMore) return;
-    state = state.copyWith(isLoadingMore: true);
+    if (!force && state.loadMoreError != null) return;
+    final epoch = _requestEpoch;
+    state = state.copyWith(isLoadingMore: true, clearLoadMoreError: true);
     final nextPage = state.currentPage + 1;
     final res = await _service.getHistory(
       status: tab.apiStatus,
       page: nextPage,
       size: _pageSize,
     );
-    if (!mounted) return;
+    if (!mounted || epoch != _requestEpoch) return;
     if (res.success && res.data != null) {
       final page = res.data!;
       final existingIds = state.items.map((e) => e.id).toSet();
@@ -140,11 +156,17 @@ class SosHistoryNotifier extends StateNotifier<SosHistoryTabState> {
         totalPages: page.totalPages,
         totalElements: page.totalElements,
         isLoadingMore: false,
+        clearLoadMoreError: true,
       );
     } else {
-      state = state.copyWith(isLoadingMore: false);
+      state = state.copyWith(
+        isLoadingMore: false,
+        loadMoreError: res.message,
+      );
     }
   }
+
+  Future<void> retryLoadMore() => loadMore(force: true);
 
   void _onRealtime(SosRealtimeEvent event) {
     if (!state.hasLoaded) return;

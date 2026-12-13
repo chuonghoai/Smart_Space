@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartspace_admin/features/notifications/providers/notification_provider.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
+import 'package:smartspace_admin/features/notifications/models/notification_action.dart';
 import 'package:smartspace_admin/features/notifications/models/notification_model.dart';
 import 'package:smartspace_admin/features/notifications/services/notification_router.dart';
 import 'package:smartspace_admin/ui/layout/app_layout.dart';
@@ -45,8 +46,22 @@ class _AdminNotificationScreenState extends ConsumerState<AdminNotificationScree
       ref.read(notificationProvider.notifier).markAsRead(notification.id);
     }
 
-    if (notification.actionData != null) {
-      NotificationRouter.handleAction(notification.actionData!);
+    final action = notification.actionData;
+    if (action != null) {
+      if (action.type == 'SOS_ALERT') {
+        NotificationRouter.handleAction(
+          NotificationAction(
+            type: action.type,
+            payload: {
+              ...action.payload,
+              '_fromNotificationInbox': true,
+              'surfaceIncoming': false,
+            },
+          ),
+        );
+      } else {
+        NotificationRouter.handleAction(action);
+      }
     }
   }
 

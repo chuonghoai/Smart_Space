@@ -46,7 +46,11 @@ class _MobileSosDetailScreenState extends ConsumerState<MobileSosDetailScreen> {
       Toast.show(ToastType.success, l10n.sosClosedSuccessToast);
       await ref.read(sosDetailProvider(widget.sosId).notifier).load(silent: true);
     } else {
-      Toast.show(ToastType.error, res.message.isNotEmpty ? res.message : l10n.genericError);
+      Toast.show(
+        ToastType.error,
+        sanitizeSosErrorMessage(res.message, fallback: l10n.genericError),
+      );
+      await ref.read(sosDetailProvider(widget.sosId).notifier).load(silent: true);
     }
   }
 
@@ -55,7 +59,7 @@ class _MobileSosDetailScreenState extends ConsumerState<MobileSosDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final detailState = ref.watch(sosDetailProvider(widget.sosId));
-    final sosState = ref.watch(sosProvider);
+    final isEnding = ref.watch(sosProvider.select((s) => s.isEnding));
     final sos = detailState.sos;
 
     return Scaffold(
@@ -68,9 +72,9 @@ class _MobileSosDetailScreenState extends ConsumerState<MobileSosDetailScreen> {
           ? SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: FilledButton.icon(
-                onPressed: sosState.isEnding ? null : () => _closeOpenSos(sos),
+                onPressed: isEnding ? null : () => _closeOpenSos(sos),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                icon: sosState.isEnding
+                icon: isEnding
                     ? const SizedBox(
                         width: 20,
                         height: 20,
@@ -102,7 +106,7 @@ class _MobileSosDetailScreenState extends ConsumerState<MobileSosDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                (state.error?.isNotEmpty ?? false) ? state.error! : l10n.sosLoadFailed,
+                sanitizeSosErrorMessage(state.error, fallback: l10n.sosLoadFailed),
                 style: theme.textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
@@ -244,13 +248,13 @@ class _AssignedAdminCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final admin = sos.acknowledgedBy ?? sos.resolvedBy ?? sos.verifiedBy;
+    final admin = resolveSosAssignedAdmin(sos);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
@@ -326,9 +330,15 @@ class _TimelineAndNotesCard extends StatelessWidget {
 
     final clientReason = _clientReasonText(l10n);
     final clientNote = sos.clientCloseNote?.trim();
-    final adminNote = (sos.verificationNote?.trim().isNotEmpty ?? false)
-        ? sos.verificationNote!.trim()
-        : sos.resolutionNote?.trim();
+    final resolutionNote = sos.resolutionNote?.trim();
+    final verificationNote = sos.verificationNote?.trim();
+    final adminNotes = <String>[
+      if (resolutionNote != null && resolutionNote.isNotEmpty) resolutionNote,
+      if (verificationNote != null &&
+          verificationNote.isNotEmpty &&
+          verificationNote != resolutionNote)
+        verificationNote,
+    ];
 
     final (Color verColor, String verLabel) = switch (sos.verificationStatus) {
       ESosVerificationStatus.realSos => (semantic.success, l10n.sosVerificationReal),
@@ -340,7 +350,7 @@ class _TimelineAndNotesCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
@@ -370,7 +380,7 @@ class _TimelineAndNotesCard extends StatelessWidget {
           if (!sos.isOpen && sos.resolvedAt != null)
             _TimelineRow(
               dotColor: semantic.success,
-              title: sos.resolution == ESosResolution.safeByUser
+              title: (sos.resolution == ESosResolution.safeByUser || sos.resolvedBy?.id == sos.user.id)
                   ? l10n.sosTimelineResolvedByClient
                   : l10n.sosTimelineResolvedByAdmin(
                       (sos.resolvedBy ?? sos.acknowledgedBy)?.fullName ?? l10n.sosAssignedAdminLabel,
@@ -438,7 +448,7 @@ class _TimelineAndNotesCard extends StatelessWidget {
               ],
             ),
           ],
-          if (adminNote != null && adminNote.isNotEmpty) ...[
+          if (adminNotes.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
               l10n.sosAdminNoteLabel,
@@ -448,19 +458,22 @@ class _TimelineAndNotesCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: scheme.outlineVariant),
+            for (var i = 0; i < adminNotes.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Text(
+                  adminNotes[i],
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+                ),
               ),
-              child: Text(
-                adminNote,
-                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
-              ),
-            ),
+            ],
           ],
         ],
       ),
@@ -620,7 +633,7 @@ class _TrackSection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(

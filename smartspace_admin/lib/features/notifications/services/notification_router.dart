@@ -59,8 +59,13 @@ class NotificationRouter {
         final sosId = (action.payload['sosId'] ?? action.payload['id'])?.toString();
         final event = action.payload['event']?.toString().toUpperCase() ?? '';
         final userTapped = action.payload['_userTapped'] == true;
+        final fromInbox = action.payload['_fromNotificationInbox'] == true ||
+            action.payload['surfaceIncoming'] == false;
         if (sosId != null && sosId.isNotEmpty) {
-          if (event == 'STARTED') {
+          if (!fromInbox && event == 'STARTED') {
+            if (adminSosAlertService.activeAlertSosId == sosId) {
+              break;
+            }
             final alert = SosIncomingAlertPayload.tryParseActionData({
               'type': 'SOS_ALERT',
               'payload': action.payload,

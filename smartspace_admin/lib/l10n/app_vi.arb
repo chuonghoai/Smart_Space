@@ -1909,5 +1909,7 @@
     }
   },
   "sosDirectLockConfirmButton": "Xác nhận khóa ngay",
-  "sosDirectLockSuccess": "Đã khóa trực tiếp tài khoản người dùng"
+  "sosDirectLockSuccess": "Đã khóa trực tiếp tài khoản người dùng",
+  "sosMapRecenterTooltip": "Căn giữa bản đồ vào vị trí SOS",
+  "sosStatsMapFitBoundsTooltip": "Thu gọn bản đồ theo tất cả điểm SOS"
 }

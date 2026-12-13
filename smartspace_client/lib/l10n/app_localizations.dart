@@ -3422,6 +3422,12 @@ abstract class AppLocalizations {
   /// **'Could not load SOS history.'**
   String get sosHistoryLoadFailed;
 
+  /// No description provided for @sosHistoryLoadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more SOS history.'**
+  String get sosHistoryLoadMoreFailed;
+
   /// No description provided for @sosHistoryAwaitingAdmin.
   ///
   /// In en, this message translates to:

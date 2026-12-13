@@ -48,6 +48,11 @@ class FirebaseService {
   static Stream<RemoteMessage> get foregroundMessages =>
       _foregroundController.stream;
 
+  /// Initializes Firebase, local notifications, and FCM listeners.
+  ///
+  /// Note: If a custom [onBackgroundMessage] handler is passed, it MUST be a
+  /// top-level or static function annotated with `@pragma('vm:entry-point')`
+  /// so Flutter AOT / tree-shaking retains the entry point in background isolates.
   static Future<void> initialize(
     FirebaseOptions options, {
     Future<void> Function(RemoteMessage)? onBackgroundMessage,

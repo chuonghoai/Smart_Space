@@ -19,6 +19,52 @@ String formatSosDateTime(BuildContext context, DateTime? time) {
   return DateFormat('HH:mm · dd/MM/yyyy', locale).format(time.toLocal());
 }
 
+/// Xác định Quản trị viên phụ trách SOS, loại trừ trường hợp client tự đóng (`resolvedBy` là chính user).
+SosUserModel? resolveSosAssignedAdmin(SosAlertModel sos) {
+  final resolvedByAdmin =
+      (sos.resolution == ESosResolution.safeByUser || sos.resolvedBy?.id == sos.user.id)
+          ? null
+          : sos.resolvedBy;
+  return sos.acknowledgedBy ?? resolvedByAdmin ?? sos.verifiedBy;
+}
+
+/// Chuyển chuỗi lỗi thô/exception kỹ thuật sang thông điệp thân thiện đã L10n.
+String sanitizeSosErrorMessage(String? raw, {required String fallback}) {
+  final trimmed = raw?.trim();
+  if (trimmed == null || trimmed.isEmpty) return fallback;
+  if (trimmed.contains('\n') || trimmed.length > 160) return fallback;
+  final lower = trimmed.toLowerCase();
+  const technicalMarkers = <String>[
+    'exception',
+    'error:',
+    'typeerror',
+    'stateerror',
+    'rangeerror',
+    'assertionerror',
+    'null check operator',
+    'is not a subtype of',
+    'stacktrace',
+    'package:',
+    '.dart:',
+    'dioexception',
+    'status code of',
+    'http status error',
+    'requestoptions',
+    'xmlhttprequest',
+    'os error',
+    'errno =',
+    'connection refused',
+    'failed host lookup',
+  ];
+  for (final marker in technicalMarkers) {
+    if (lower.contains(marker)) return fallback;
+  }
+  if (RegExp(r'#\d+\s').hasMatch(trimmed) || RegExp(r'\b[A-Z]\w*Exception\b').hasMatch(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 /// Bốn số khẩn cấp quốc gia, mỗi nút gọi thẳng.
 class SosEmergencyNumbers extends StatelessWidget {
   const SosEmergencyNumbers({super.key});
@@ -395,7 +441,7 @@ Future<void> showSosAdminCompletedDialog(BuildContext context, SosAlertModel sos
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: scheme.outlineVariant),
             ),
             child: Text(

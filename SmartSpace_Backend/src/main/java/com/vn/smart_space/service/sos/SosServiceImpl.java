@@ -34,6 +34,7 @@ import com.vn.smart_space.dto.response.sos.SosUserResponse;
 import com.vn.smart_space.exception.BadRequestException;
 import com.vn.smart_space.exception.ConflictException;
 import com.vn.smart_space.exception.ResourceNotFoundException;
+import com.vn.smart_space.exception.UnauthorizedException;
 import com.vn.smart_space.model.EmergencyContact;
 import com.vn.smart_space.model.SosAlert;
 import com.vn.smart_space.model.SosLocationPoint;
@@ -249,8 +250,7 @@ public class SosServiceImpl implements ISosService {
         if (sos.getStatus() != ESosStatus.ACTIVE) {
             throw new BadRequestException("sos.already_resolved");
         }
-        User admin = userRepository.findById(adminId)
-                .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
+        User admin = requireActiveAdmin(adminId);
         sos.setStatus(ESosStatus.ACKNOWLEDGED);
         sos.setAcknowledgedBy(admin);
         sos.setAcknowledgedAt(LocalDateTime.now());
@@ -273,8 +273,7 @@ public class SosServiceImpl implements ISosService {
             throw new ConflictException("sos.resolve.assigned_to_other",
                     SosNotifier.displayName(sos.getAcknowledgedBy()));
         }
-        User admin = userRepository.findById(adminId)
-                .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
+        User admin = requireActiveAdmin(adminId);
 
         ESosResolution resolution = request.isFalseAlarm()
                 ? ESosResolution.FALSE_ALARM
@@ -305,8 +304,7 @@ public class SosServiceImpl implements ISosService {
         if (currentVerification != ESosVerificationStatus.UNVERIFIED) {
             throw new BadRequestException("sos.already_verified");
         }
-        User admin = userRepository.findById(adminId)
-                .orElseThrow(() -> new ResourceNotFoundException("user.not_found"));
+        User admin = requireActiveAdmin(adminId);
 
         ESosVerificationStatus verdict = request.isFalseAlarm()
                 ? ESosVerificationStatus.FALSE_ALARM
@@ -319,7 +317,7 @@ public class SosServiceImpl implements ISosService {
         sos.setVerifiedAt(now);
         sos.setVerificationNote(note);
 
-        if (verdict == ESosVerificationStatus.FALSE_ALARM) {
+        if (verdict == ESosVerificationStatus.FALSE_ALARM && isWithinFalseAlarmCooldownWindow(sos, now)) {
             rateLimitService.recordCooldown(sos.getUser().getId(), ESosResolution.FALSE_ALARM);
         }
 
@@ -329,6 +327,25 @@ public class SosServiceImpl implements ISosService {
     }
 
     // Helpers
+
+    private User requireActiveAdmin(String adminId) {
+        User admin = userRepository.findById(adminId)
+                .orElseThrow(() -> new UnauthorizedException("auth.unauthorized"));
+        if (admin.getRole() != ERole.admin || admin.getStatus() != EUserStatus.active) {
+            throw new UnauthorizedException("auth.unauthorized");
+        }
+        return admin;
+    }
+
+    private boolean isWithinFalseAlarmCooldownWindow(SosAlert sos, LocalDateTime now) {
+        long windowSeconds = rateLimitService.getFalseAlarmCooldownSeconds();
+        if (windowSeconds <= 0) {
+            return false;
+        }
+        LocalDateTime referenceTime = sos.getResolvedAt() != null ? sos.getResolvedAt()
+                : (sos.getCreatedAt() != null ? sos.getCreatedAt() : sos.getLastLocationAt());
+        return referenceTime != null && !referenceTime.isBefore(now.minusSeconds(windowSeconds));
+    }
 
     private SosAlert findOpenOf(String userId) {
         List<SosAlert> open = sosRepository.findByUserAndStatuses(userId, OPEN);
@@ -498,14 +515,19 @@ public class SosServiceImpl implements ISosService {
     }
 
     static ESosVerificationStatus effectiveVerification(SosAlert sos) {
-        if (sos.getVerificationStatus() != null) {
-            return sos.getVerificationStatus();
+        return effectiveVerification(sos.getVerificationStatus(), sos.getStatus(), sos.getResolution());
+    }
+
+    static ESosVerificationStatus effectiveVerification(
+            ESosVerificationStatus verificationStatus, ESosStatus status, ESosResolution resolution) {
+        if (verificationStatus != null) {
+            return verificationStatus;
         }
-        if (sos.getStatus() == ESosStatus.RESOLVED) {
-            if (sos.getResolution() == ESosResolution.RESOLVED_BY_ADMIN) {
+        if (status == ESosStatus.RESOLVED) {
+            if (resolution == ESosResolution.RESOLVED_BY_ADMIN) {
                 return ESosVerificationStatus.REAL_SOS;
             }
-            if (sos.getResolution() == ESosResolution.FALSE_ALARM) {
+            if (resolution == ESosResolution.FALSE_ALARM) {
                 return ESosVerificationStatus.FALSE_ALARM;
             }
         }

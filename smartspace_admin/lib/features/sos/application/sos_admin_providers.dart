@@ -114,6 +114,15 @@ class SosListNotifier extends StateNotifier<SosListState> {
       state = state.copyWith(isLoadingMore: false);
     }
   }
+
+  /// Gộp cập nhật vị trí realtime vào item hiện có mà không gọi lại API danh sách.
+  void applyRealtimeUpdate(SosAlertModel updated) {
+    final idx = state.items.indexWhere((e) => e.id == updated.id);
+    if (idx == -1) return;
+    final next = [...state.items];
+    next[idx] = next[idx].mergeRealtime(updated);
+    state = state.copyWith(items: next);
+  }
 }
 
 /// ID của Admin đang đăng nhập — dùng cho R15 (khóa độc quyền tiếp nhận & xử lý).
@@ -131,13 +140,28 @@ final AutoDisposeStateNotifierProviderFamily<SosListNotifier, SosListState,
   return SosListNotifier(filter);
 });
 
-final AutoDisposeFutureProviderFamily<SosAlertModel, String> sosDetailProvider =
-    FutureProvider.autoDispose.family<SosAlertModel, String>((ref, id) async {
-  ref.watch(sosRealtimeSyncProvider);
-  final res = await sosAdminRepository.detail(id);
-  if (res.success && res.data != null) return res.data!;
-  throw Exception(res.message);
-});
+class SosDetailNotifier
+    extends AutoDisposeFamilyAsyncNotifier<SosAlertModel, String> {
+  @override
+  Future<SosAlertModel> build(String arg) async {
+    ref.watch(sosRealtimeSyncProvider);
+    final res = await sosAdminRepository.detail(arg);
+    if (res.success && res.data != null) return res.data!;
+    throw Exception(res.message);
+  }
+
+  /// Gộp cập nhật vị trí realtime trực tiếp vào state chi tiết hiện tại.
+  void applyRealtimeUpdate(SosAlertModel updated) {
+    final current = state.valueOrNull;
+    if (current == null || current.id != updated.id) return;
+    state = AsyncData(current.mergeRealtime(updated));
+  }
+}
+
+final AutoDisposeAsyncNotifierProviderFamily<SosDetailNotifier, SosAlertModel,
+        String> sosDetailProvider =
+    AsyncNotifierProvider.autoDispose
+        .family<SosDetailNotifier, SosAlertModel, String>(SosDetailNotifier.new);
 
 /// Bộ đếm tổng hợp cho Sidebar & Home Banners (open, unverified, repeat offenders).
 final AutoDisposeFutureProvider<SosCountsModel> sosCountsProvider =
@@ -181,13 +205,38 @@ final AutoDisposeFutureProviderFamily<SosOffenderDetailModel, String>
   throw Exception(res.message);
 });
 
-/// Nghe /user/queue/sos: có sự kiện thì làm mới danh sách, số đếm và chi tiết SOS liên quan.
+/// Nghe /user/queue/sos:
+/// - `LOCATION`: gộp trực tiếp tại chỗ bằng [SosAlertModel.mergeRealtime], không gọi lại API list/counts.
+/// - Sự kiện vòng đời (`STARTED`, `ACKNOWLEDGED`, `RESOLVED`, `VERIFIED`): làm mới danh sách, số đếm và chi tiết.
 final AutoDisposeProvider<void> sosRealtimeSyncProvider =
     Provider.autoDispose<void>((ref) {
   final sub = sosWsService.events.listen((event) {
-    ref.invalidate(sosListProvider);
-    ref.invalidate(sosCountsProvider);
-    ref.invalidate(sosDetailProvider(event.sos.id));
+    final kind = event.event.trim().toUpperCase();
+    if (kind == 'LOCATION') {
+      if (ref.exists(sosListProvider(SosFilter.open))) {
+        ref
+            .read(sosListProvider(SosFilter.open).notifier)
+            .applyRealtimeUpdate(event.sos);
+      }
+      if (ref.exists(sosDetailProvider(event.sos.id))) {
+        ref
+            .read(sosDetailProvider(event.sos.id).notifier)
+            .applyRealtimeUpdate(event.sos);
+      }
+      return;
+    }
+
+    if (kind == 'STARTED' ||
+        kind == 'ACKNOWLEDGED' ||
+        kind == 'RESOLVED' ||
+        kind == 'VERIFIED') {
+      ref.invalidate(sosListProvider);
+      ref.invalidate(sosCountsProvider);
+      ref.invalidate(sosDetailProvider(event.sos.id));
+      if (kind == 'RESOLVED' || kind == 'VERIFIED') {
+        ref.invalidate(sosStatisticsProvider);
+      }
+    }
   });
   ref.onDispose(sub.cancel);
 });

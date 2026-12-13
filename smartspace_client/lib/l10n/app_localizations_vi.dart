@@ -1765,10 +1765,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Vui lòng chọn lý do kết thúc tín hiệu SOS.';
 
   @override
-  String get sosCloseReasonSafe => 'Client đã an toàn';
+  String get sosCloseReasonSafe => 'Tôi đã an toàn';
 
   @override
-  String get sosCloseReasonFalseAlarm => 'Client báo động nhầm';
+  String get sosCloseReasonFalseAlarm => 'Tôi bấm nhầm / Báo động nhầm';
 
   @override
   String get sosCloseReasonOther => 'Lý do khác';
@@ -1807,6 +1807,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sosHistoryLoadFailed => 'Không tải được lịch sử SOS.';
+
+  @override
+  String get sosHistoryLoadMoreFailed => 'Không tải thêm được lịch sử SOS.';
 
   @override
   String get sosHistoryAwaitingAdmin => 'Chờ quản trị viên tiếp nhận';

@@ -22,16 +22,20 @@ class SosDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<SosDetailScreen> createState() => _SosDetailScreenState();
 }
 
+enum _SosDetailBusyAction { acknowledge, resolve, verify }
+
 class _SosDetailScreenState extends ConsumerState<SosDetailScreen> {
-  bool _busy = false;
+  _SosDetailBusyAction? _busyAction;
+
+  bool get _busy => _busyAction != null;
 
   Future<void> _acknowledge() async {
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _busy = true);
+    setState(() => _busyAction = _SosDetailBusyAction.acknowledge);
     final error =
         await ref.read(sosAdminActionsProvider).acknowledge(widget.sosId);
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _busyAction = null);
     Toast.show(
       error == null ? ToastType.success : ToastType.error,
       error ?? l10n.sosAcknowledgedToast,
@@ -46,14 +50,14 @@ class _SosDetailScreenState extends ConsumerState<SosDetailScreen> {
       isSupplement: false,
     );
     if (result == null || !mounted) return;
-    setState(() => _busy = true);
+    setState(() => _busyAction = _SosDetailBusyAction.resolve);
     final error = await ref.read(sosAdminActionsProvider).resolve(
           widget.sosId,
           falseAlarm: result.falseAlarm,
           note: result.note,
         );
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _busyAction = null);
     Toast.show(
       error == null ? ToastType.success : ToastType.error,
       error ?? l10n.sosResolvedToast,
@@ -68,14 +72,14 @@ class _SosDetailScreenState extends ConsumerState<SosDetailScreen> {
       isSupplement: true,
     );
     if (result == null || !mounted) return;
-    setState(() => _busy = true);
+    setState(() => _busyAction = _SosDetailBusyAction.verify);
     final error = await ref.read(sosAdminActionsProvider).verify(
           widget.sosId,
           falseAlarm: result.falseAlarm,
           note: result.note,
         );
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _busyAction = null);
     Toast.show(
       error == null ? ToastType.success : ToastType.error,
       error ?? l10n.sosVerifiedToast,
@@ -87,7 +91,7 @@ class _SosDetailScreenState extends ConsumerState<SosDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final async = ref.watch(sosDetailProvider(widget.sosId));
-    final currentAdminId = ref.watch(currentAdminIdProvider).valueOrNull;
+    final currentAdminAsync = ref.watch(currentAdminIdProvider);
 
     return AppLayout(
       child: async.when(
@@ -117,8 +121,8 @@ class _SosDetailScreenState extends ConsumerState<SosDetailScreen> {
                   const SizedBox(height: 16),
                   _Actions(
                     sos: sos,
-                    currentAdminId: currentAdminId,
-                    busy: _busy,
+                    currentAdminAsync: currentAdminAsync,
+                    busyAction: _busyAction,
                     onAcknowledge: _acknowledge,
                     onResolve: () => _resolve(sos),
                   ),
@@ -273,15 +277,15 @@ class _Header extends StatelessWidget {
 /// R15: Khóa độc quyền tiếp nhận — nếu Admin khác đã tiếp nhận thì ẩn nút tiếp nhận & kết thúc.
 class _Actions extends StatelessWidget {
   final SosAlertModel sos;
-  final String? currentAdminId;
-  final bool busy;
+  final AsyncValue<String?> currentAdminAsync;
+  final _SosDetailBusyAction? busyAction;
   final VoidCallback onAcknowledge;
   final VoidCallback onResolve;
 
   const _Actions({
     required this.sos,
-    required this.currentAdminId,
-    required this.busy,
+    required this.currentAdminAsync,
+    required this.busyAction,
     required this.onAcknowledge,
     required this.onResolve,
   });
@@ -295,11 +299,26 @@ class _Actions extends StatelessWidget {
 
     final needsAck = sos.status == ESosStatus.active;
     final acceptedBy = sos.acknowledgedBy;
+    final hasAssignee = acceptedBy != null && acceptedBy.id.isNotEmpty;
+    final isAdminLoading = currentAdminAsync.isLoading;
+    final currentAdminId = currentAdminAsync.valueOrNull;
+
+    if (!needsAck && hasAssignee && isAdminLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.2),
+          ),
+        ),
+      );
+    }
+
     final isLockedByAnotherAdmin = !needsAck &&
-        acceptedBy != null &&
-        acceptedBy.id.isNotEmpty &&
-        currentAdminId != null &&
-        acceptedBy.id != currentAdminId;
+        hasAssignee &&
+        (currentAdminId == null || acceptedBy.id != currentAdminId);
 
     if (isLockedByAnotherAdmin) {
       return Container(
@@ -347,16 +366,20 @@ class _Actions extends StatelessWidget {
       );
     }
 
+    final anyBusy = busyAction != null;
+    final ackBusy = busyAction == _SosDetailBusyAction.acknowledge;
+    final resolveBusy = busyAction == _SosDetailBusyAction.resolve;
+
     return Row(
       children: [
         if (needsAck) ...[
           Expanded(
             child: FilledButton(
-              onPressed: busy ? null : onAcknowledge,
+              onPressed: anyBusy ? null : onAcknowledge,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),
-              child: busy
+              child: ackBusy
                   ? const SizedBox(
                       width: 20,
                       height: 20,
@@ -370,18 +393,24 @@ class _Actions extends StatelessWidget {
         Expanded(
           child: needsAck
               ? OutlinedButton(
-                  onPressed: busy ? null : onResolve,
+                  onPressed: anyBusy ? null : onResolve,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                   ),
-                  child: Text(l10n.sosResolve),
+                  child: resolveBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.sosResolve),
                 )
               : FilledButton(
-                  onPressed: busy ? null : onResolve,
+                  onPressed: anyBusy ? null : onResolve,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                   ),
-                  child: busy
+                  child: resolveBusy
                       ? const SizedBox(
                           width: 20,
                           height: 20,
@@ -493,7 +522,7 @@ class _VerificationSection extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.fact_check_outlined,
-                      color: semantic.warning,
+                      color: sosWarningForeground(context),
                       size: 20,
                     ),
                     const SizedBox(width: 8),

@@ -63,10 +63,7 @@ class _SosCenterScreenState extends ConsumerState<SosCenterScreen>
     final counts = ref.watch(sosCountsProvider).valueOrNull;
     final openCount = counts?.openCount ?? 0;
     final unverifiedCount = counts?.unverifiedCount ?? 0;
-    final onWarning =
-        ThemeData.estimateBrightnessForColor(semantic.warning) == Brightness.dark
-            ? cs.onPrimary
-            : cs.onSurface;
+    final onWarning = semantic.onWarning;
 
     return AppLayout(
       child: Column(

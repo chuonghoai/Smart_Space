@@ -17,7 +17,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DirectLockSosOffenderRequest {
 
-    @NotBlank(message = "sos.direct_lock.reason.required")
-    @Size(min = 10, max = 2000, message = "sos.direct_lock.reason.length")
+    @NotBlank(message = "{sos.direct_lock.reason.required}")
+    @Size(min = 10, max = 2000, message = "{sos.direct_lock.reason.length}")
     String reason;
 }

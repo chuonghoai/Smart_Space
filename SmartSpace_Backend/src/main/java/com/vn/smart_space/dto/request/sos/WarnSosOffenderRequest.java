@@ -16,6 +16,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class WarnSosOffenderRequest {
 
-    @Size(max = 1000, message = "sos.warning.note.too_long")
+    @Size(max = 1000, message = "{sos.warning.note.too_long}")
     String note;
 }

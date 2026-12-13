@@ -20,6 +20,7 @@ class SosRepoMock implements SosRepo {
     double? acc,
     ESosClientCloseReason? clientCloseReason,
     String? clientCloseNote,
+    List<SosLocationPointModel>? track,
   }) {
     return SosAlertModel(
       id: s.id,
@@ -43,7 +44,7 @@ class SosRepoMock implements SosRepo {
       verifiedAt: s.verifiedAt,
       verificationNote: s.verificationNote,
       createdAt: s.createdAt,
-      track: s.track,
+      track: track ?? s.track,
     );
   }
 
@@ -86,10 +87,26 @@ class SosRepoMock implements SosRepo {
   }) async {
     await Future.delayed(_delay);
     final current = _current;
-    if (current == null) {
+    if (current == null || current.id != id) {
       return ApiResponse(success: false, message: 'SOS not found');
     }
-    _current = _copy(current, lat: latitude, lng: longitude, acc: accuracy);
+    final now = DateTime.now();
+    final updatedTrack = <SosLocationPointModel>[
+      SosLocationPointModel(
+        latitude: latitude,
+        longitude: longitude,
+        accuracy: accuracy,
+        recordedAt: now,
+      ),
+      ...current.track,
+    ];
+    _current = _copy(
+      current,
+      lat: latitude,
+      lng: longitude,
+      acc: accuracy,
+      track: updatedTrack,
+    );
     return _ok(_current);
   }
 
@@ -101,14 +118,16 @@ class SosRepoMock implements SosRepo {
   }) async {
     await Future.delayed(_delay);
     final current = _current;
-    if (current == null) {
+    if (current == null || current.id != id) {
       return ApiResponse(success: false, message: 'SOS not found');
     }
+    final trimmed = reasonNote?.trim();
+    final normalizedNote = (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
     final closed = _copy(
       current,
       status: ESosStatus.resolved,
       clientCloseReason: reasonType ?? ESosClientCloseReason.nowSafe,
-      clientCloseNote: reasonNote,
+      clientCloseNote: normalizedNote,
     );
     _current = null;
     _history.insert(0, closed);
@@ -141,18 +160,20 @@ class SosRepoMock implements SosRepo {
       'resolved' => all.where((e) => !e.isOpen).toList(),
       _ => all,
     };
+    final safePage = page < 1 ? 1 : page;
+    final safeSize = size < 1 ? 1 : size;
     final totalElements = filtered.length;
-    final totalPages = totalElements == 0 ? 0 : (totalElements / size).ceil();
-    final start = (page - 1) * size;
+    final totalPages = totalElements == 0 ? 0 : (totalElements / safeSize).ceil();
+    final start = (safePage - 1) * safeSize;
     final items = start >= totalElements
         ? const <SosAlertModel>[]
-        : filtered.sublist(start, (start + size).clamp(0, totalElements));
+        : filtered.sublist(start, (start + safeSize).clamp(0, totalElements));
     return ApiResponse(
       success: true,
       message: 'Success',
       data: SosHistoryPage(
         items: items,
-        currentPage: page,
+        currentPage: safePage,
         totalPages: totalPages,
         totalElements: totalElements,
       ),

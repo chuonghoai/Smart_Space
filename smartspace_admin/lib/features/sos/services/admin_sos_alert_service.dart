@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:mobile_shared/core/notification/firebase_service.dart';
+import 'package:mobile_shared/features/call/services/call_ringtone_service.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartspace_admin/firebase_options.dart';
@@ -230,10 +231,18 @@ class AdminSosAlertService {
   static const MethodChannel _channel = MethodChannel('smartspace_admin/sos_alert');
 
   final Set<String> _surfacedSosIds = <String>{};
+  final Set<String> _backgroundSurfacedSosIds = <String>{};
   String? _activeAlertSosId;
   bool _initialized = false;
   bool _permissionPromptedThisSession = false;
   void Function(SosIncomingAlertPayload alert)? onNativeSosIntent;
+  VoidCallback? onHomeReadyToCheckPending;
+
+  String? get activeAlertSosId => _activeAlertSosId;
+
+  void notifyHomeReady() {
+    onHomeReadyToCheckPending?.call();
+  }
 
   bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -317,7 +326,11 @@ class AdminSosAlertService {
 
   /// Nếu app đang chạy ở nền trên Android (WS/FCM còn sống), gọi native wake-up + FSI notification.
   Future<void> surfaceFromBackground(SosIncomingAlertPayload alert) async {
-    if (!_isAndroid) return;
+    if (!_isAndroid || alert.sosId.isEmpty) return;
+    if (!_backgroundSurfacedSosIds.add(alert.sosId)) return;
+    if (_backgroundSurfacedSosIds.length > 50) {
+      _backgroundSurfacedSosIds.remove(_backgroundSurfacedSosIds.first);
+    }
     final rawAction = jsonEncode(alert.toFcmActionData());
 
     try {
@@ -378,6 +391,7 @@ class AdminSosAlertService {
 
     try {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
       final raw = prefs.getString(_kPendingSosPrefsKey);
       final ts = prefs.getInt(_kPendingSosTsPrefsKey) ?? 0;
       if (raw == null || raw.isEmpty) return null;
@@ -400,6 +414,28 @@ class AdminSosAlertService {
       await prefs.remove(_kPendingSosPrefsKey);
       await prefs.remove(_kPendingSosTsPrefsKey);
     } catch (_) {}
+  }
+
+  /// Dọn toàn bộ trạng thái cảnh báo SOS khi Admin đăng xuất.
+  Future<void> resetOnLogout() async {
+    final activeId = _activeAlertSosId;
+    _activeAlertSosId = null;
+    _surfacedSosIds.clear();
+    _backgroundSurfacedSosIds.clear();
+    _permissionPromptedThisSession = false;
+    await clearPendingPrefs();
+    try {
+      await callRingtoneService.stopRinging();
+    } catch (_) {}
+    if (activeId != null && activeId.isNotEmpty) {
+      await dismissNotification(activeId);
+    }
+    if (_isAndroid) {
+      try {
+        await FirebaseService.localNotificationsPlugin.cancelAll();
+      } catch (_) {}
+    }
+    await setEmergencyLockscreenFlags(false);
   }
 
   Future<bool> canUseFullScreenIntent() async {

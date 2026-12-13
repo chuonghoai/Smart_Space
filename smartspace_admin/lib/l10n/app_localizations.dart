@@ -7166,6 +7166,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User account locked directly'**
   String get sosDirectLockSuccess;
+
+  /// No description provided for @sosMapRecenterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Center map on SOS'**
+  String get sosMapRecenterTooltip;
+
+  /// No description provided for @sosStatsMapFitBoundsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit all SOS signals'**
+  String get sosStatsMapFitBoundsTooltip;
 }
 
 class _AppLocalizationsDelegate

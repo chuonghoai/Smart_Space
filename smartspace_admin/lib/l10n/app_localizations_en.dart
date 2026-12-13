@@ -3964,4 +3964,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosDirectLockSuccess => 'User account locked directly';
+
+  @override
+  String get sosMapRecenterTooltip => 'Center map on SOS';
+
+  @override
+  String get sosStatsMapFitBoundsTooltip => 'Fit all SOS signals';
 }

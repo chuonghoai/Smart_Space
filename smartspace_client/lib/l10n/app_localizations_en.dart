@@ -1816,6 +1816,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosHistoryLoadFailed => 'Could not load SOS history.';
 
   @override
+  String get sosHistoryLoadMoreFailed => 'Could not load more SOS history.';
+
+  @override
   String get sosHistoryAwaitingAdmin => 'Awaiting administrator';
 
   @override

@@ -70,7 +70,7 @@ class _MobileSosActiveScreenState extends ConsumerState<MobileSosActiveScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.push(RouterPath.home);
+      context.go(RouterPath.home);
     }
   }
 
@@ -228,7 +228,7 @@ class _ClosedPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final bySelf = sos.resolution == ESosResolution.safeByUser;
+    final bySelf = sos.resolution == ESosResolution.safeByUser || sos.resolvedBy?.id == sos.user.id;
     final note = sos.resolutionNote?.trim();
     return SosStatusPanel(
       open: false,

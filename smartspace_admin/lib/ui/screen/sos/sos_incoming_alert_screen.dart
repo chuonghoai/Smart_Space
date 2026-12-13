@@ -46,13 +46,13 @@ class _SosIncomingAlertScreenState
     if (context.canPop()) {
       context.pop();
     } else {
-      context.push(RouterPath.home);
+      context.go(RouterPath.home);
     }
   }
 
   void _openDetail() {
     adminSosAlertService.markAlertDismissed(widget.sosId);
-    context.push(RouterPath.sosDetailWithId(widget.sosId));
+    context.pushReplacement(RouterPath.sosDetailWithId(widget.sosId));
   }
 
   @override

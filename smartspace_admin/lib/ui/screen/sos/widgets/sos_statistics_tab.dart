@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:smartspace_admin/features/sos/application/sos_admin_providers.dart';
 import 'package:smartspace_admin/features/sos/models/sos_statistics_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
@@ -20,10 +21,14 @@ class SosStatisticsTab extends ConsumerStatefulWidget {
   ConsumerState<SosStatisticsTab> createState() => _SosStatisticsTabState();
 }
 
-class _SosStatisticsTabState extends ConsumerState<SosStatisticsTab> {
+class _SosStatisticsTabState extends ConsumerState<SosStatisticsTab>
+    with AutomaticKeepAliveClientMixin {
   SosStatisticsTimeframe _timeframe = SosStatisticsTimeframe.month1;
   DateTime? _customStart;
   DateTime? _customEnd;
+
+  @override
+  bool get wantKeepAlive => true;
 
   SosStatisticsQuery get _query => SosStatisticsQuery(
         timeframe: _timeframe,
@@ -42,6 +47,9 @@ class _SosStatisticsTabState extends ConsumerState<SosStatisticsTab> {
       firstDate: DateTime(2023, 1, 1),
       lastDate: now,
       initialDateRange: initialRange,
+      builder: (context, child) => PointerInterceptor(
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -66,6 +74,7 @@ class _SosStatisticsTabState extends ConsumerState<SosStatisticsTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
@@ -136,51 +145,38 @@ class _SosStatisticsTabState extends ConsumerState<SosStatisticsTab> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // 1. Tổng quan KPI (R18)
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cols = constraints.maxWidth >= 760 ? 4 : 2;
-                        return GridView.count(
-                          crossAxisCount: cols,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio:
-                              constraints.maxWidth >= 760 ? 1.75 : 1.55,
-                          children: [
-                            KpiCard(
-                              icon: Icons.sos_rounded,
-                              iconColor: cs.primary,
-                              label: l10n.sosStatsTotalCreated,
-                              value: formatCount(context, stats.totalCount),
-                              compact: true,
-                            ),
-                            KpiCard(
-                              icon: Icons.verified_outlined,
-                              iconColor: semantic.success,
-                              label: l10n.sosStatsRealCount,
-                              value: formatCount(context, stats.realSosCount),
-                              compact: true,
-                            ),
-                            KpiCard(
-                              icon: Icons.report_gmailerrorred_outlined,
-                              iconColor: cs.error,
-                              label: l10n.sosStatsFalseCount,
-                              value:
-                                  formatCount(context, stats.falseAlarmCount),
-                              compact: true,
-                            ),
-                            KpiCard(
-                              icon: Icons.pending_actions_outlined,
-                              iconColor: semantic.warning,
-                              label: l10n.sosStatsUnverifiedCount,
-                              value:
-                                  formatCount(context, stats.unverifiedCount),
-                              compact: true,
-                            ),
-                          ],
-                        );
-                      },
+                    KpiGrid(
+                      compact: true,
+                      cards: [
+                        KpiCard(
+                          icon: Icons.sos_rounded,
+                          iconColor: cs.primary,
+                          label: l10n.sosStatsTotalCreated,
+                          value: formatCount(context, stats.totalCount),
+                          compact: true,
+                        ),
+                        KpiCard(
+                          icon: Icons.verified_outlined,
+                          iconColor: semantic.success,
+                          label: l10n.sosStatsRealCount,
+                          value: formatCount(context, stats.realSosCount),
+                          compact: true,
+                        ),
+                        KpiCard(
+                          icon: Icons.report_gmailerrorred_outlined,
+                          iconColor: cs.error,
+                          label: l10n.sosStatsFalseCount,
+                          value: formatCount(context, stats.falseAlarmCount),
+                          compact: true,
+                        ),
+                        KpiCard(
+                          icon: Icons.pending_actions_outlined,
+                          iconColor: sosWarningForeground(context),
+                          label: l10n.sosStatsUnverifiedCount,
+                          value: formatCount(context, stats.unverifiedCount),
+                          compact: true,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 20),
 
@@ -273,7 +269,7 @@ class _SosStatisticsTabState extends ConsumerState<SosStatisticsTab> {
                     // 5. Danh sách người dùng thường xuyên gửi SOS báo nhầm (R19)
                     _StatsSectionCard(
                       icon: Icons.warning_amber_rounded,
-                      iconColor: semantic.warning,
+                      iconColor: sosWarningForeground(context),
                       title: l10n.sosStatsFalseOffendersTitle,
                       subtitle: l10n.sosStatsFalseOffendersSubtitle,
                       child: stats.falseAlarmOffenders.isEmpty
@@ -515,6 +511,7 @@ class _OffenderTile extends StatelessWidget {
                         _MiniTag(
                           label: l10n.sosOffenderWarnedTag(offender.warningCount),
                           color: semantic.warning,
+                          foregroundColor: sosWarningForeground(context),
                         ),
                       ],
                     ],
@@ -642,11 +639,17 @@ class _RealSosUserTile extends StatelessWidget {
 class _MiniTag extends StatelessWidget {
   final String label;
   final Color color;
+  final Color? foregroundColor;
 
-  const _MiniTag({required this.label, required this.color});
+  const _MiniTag({
+    required this.label,
+    required this.color,
+    this.foregroundColor,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final fg = foregroundColor ?? color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -657,7 +660,7 @@ class _MiniTag extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
+              color: fg,
               fontWeight: FontWeight.w700,
               fontSize: 10,
             ),

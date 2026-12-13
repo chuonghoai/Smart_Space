@@ -40,7 +40,8 @@ import lombok.extern.slf4j.Slf4j;
 public class SosNotifier {
 
     public static final String TYPE = "SOS_ALERT";
-    public static final String ADMIN_SOS_CHANNEL_ID = "smartspace_admin_sos_urgent";
+    public static final String TYPE_FALSE_ALARM_WARNING = "SOS_FALSE_ALARM_WARNING";
+    public static final String TYPE_ACCOUNT_LOCKED = "ACCOUNT_LOCKED";
     static final String QUEUE = "/queue/sos";
 
     public static final String EVENT_STARTED = "STARTED";
@@ -107,12 +108,13 @@ public class SosNotifier {
     public void notifyAcknowledged(SosAlertResponse sos, User sender, User admin, Collection<String> watcherIds) {
         Recipient senderRecipient = Recipient.of(sender);
         String adminName = displayName(admin);
+        String adminAvatarUrl = admin != null ? admin.getAvatarUrl() : null;
         List<String> ids = List.copyOf(watcherIds);
         afterCommit(() -> {
             Map<String, Object> payload = buildBasicPayload(sos.getId(), EVENT_ACKNOWLEDGED);
             payload.put("adminName", adminName);
-            if (admin.getAvatarUrl() != null) {
-                payload.put("adminAvatarUrl", admin.getAvatarUrl());
+            if (adminAvatarUrl != null) {
+                payload.put("adminAvatarUrl", adminAvatarUrl);
             }
             push(senderRecipient, "notification.sos.acknowledged.title", "notification.sos.acknowledged.message",
                     new Object[] { adminName }, payload, true, false, null);
@@ -183,10 +185,13 @@ public class SosNotifier {
                         : msg("notification.sos.false_alarm_warning.message",
                                 new Object[] { falseAlarmCount }, recipient.locale());
 
-                notificationService.createNotification(recipient.id(), title, message, null);
-                messagingTemplate.convertAndSendToUser(recipient.id(), "/queue/notifications",
-                        new NotificationEvent(title, message, null, null, Map.of("shouldRefresh", true)));
-                fcmService.sendToUser(recipient.id(), new NotificationRequest(title, message, Map.of()));
+                Map<String, Object> payloadMap = new LinkedHashMap<>();
+                payloadMap.put("userId", recipient.id());
+                payloadMap.put("falseAlarmCount", falseAlarmCount);
+                if (note != null && !note.isBlank()) {
+                    payloadMap.put("note", note);
+                }
+                dispatchActionNotification(recipient.id(), title, message, TYPE_FALSE_ALARM_WARNING, payloadMap);
             } catch (Exception e) {
                 log.warn("[SOS] Failed to push false-alarm warning notification to {}: {}",
                         recipient.id(), e.getMessage());
@@ -213,10 +218,12 @@ public class SosNotifier {
                 String message = msg("notification.account.locked.message", new Object[] { reason },
                         recipient.locale());
 
-                notificationService.createNotification(recipient.id(), title, message, null);
-                messagingTemplate.convertAndSendToUser(recipient.id(), "/queue/notifications",
-                        new NotificationEvent(title, message, null, null, Map.of("shouldRefresh", true)));
-                fcmService.sendToUser(recipient.id(), new NotificationRequest(title, message, Map.of()));
+                Map<String, Object> payloadMap = new LinkedHashMap<>();
+                payloadMap.put("userId", recipient.id());
+                if (reason != null && !reason.isBlank()) {
+                    payloadMap.put("reason", reason);
+                }
+                dispatchActionNotification(recipient.id(), title, message, TYPE_ACCOUNT_LOCKED, payloadMap);
             } catch (Exception e) {
                 log.warn("[SOS] Failed to push direct-lock notification to {}: {}", recipient.id(), e.getMessage());
             }
@@ -230,6 +237,17 @@ public class SosNotifier {
                 log.warn("[SOS] Failed to send direct-lock email to {}: {}", recipient.id(), e.getMessage());
             }
         }));
+    }
+
+    private void dispatchActionNotification(String userId, String title, String message, String type,
+            Map<String, Object> payloadMap) throws Exception {
+        String payloadJson = objectMapper.writeValueAsString(payloadMap);
+        String actionData = objectMapper.writeValueAsString(Map.of("type", type, "payload", payloadMap));
+        notificationService.createNotification(userId, title, message, actionData);
+        messagingTemplate.convertAndSendToUser(userId, "/queue/notifications",
+                new NotificationEvent(title, message, actionData, null, Map.of("shouldRefresh", true)));
+        fcmService.sendToUser(userId, new NotificationRequest(title, message,
+                Map.of("type", type, "payload", payloadJson)));
     }
 
     // Gửi
@@ -281,7 +299,6 @@ public class SosNotifier {
                         .data(Map.of("type", TYPE, "payload", payloadJson))
                         .highPriority(true)
                         .androidDataOnly(true)
-                        .androidChannelId(ADMIN_SOS_CHANNEL_ID)
                         .build());
             } catch (Exception e) {
                 log.warn("[SOS] Failed to notify admin {} about {}: {}", recipient.id(), sos.getId(), e.getMessage());

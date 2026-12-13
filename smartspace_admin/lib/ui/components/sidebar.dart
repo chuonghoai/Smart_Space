@@ -907,11 +907,9 @@ class _WarningBadgePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final warning = AppSemanticColors.of(context).warning;
-    final onWarning =
-        ThemeData.estimateBrightnessForColor(warning) == Brightness.dark
-            ? theme.colorScheme.onPrimary
-            : theme.colorScheme.onSurface;
+    final semantic = AppSemanticColors.of(context);
+    final warning = semantic.warning;
+    final onWarning = semantic.onWarning;
     final l10n = AppLocalizations.of(context);
 
     return Tooltip(

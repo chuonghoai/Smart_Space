@@ -31,6 +31,7 @@ class _WebSosStatsHeatmapState extends State<_WebSosStatsHeatmap> {
   StreamSubscription<html.MessageEvent>? _sub;
   bool _registered = false;
   bool _ready = false;
+  bool? _lastIsDark;
   late String _token;
 
   @override
@@ -44,9 +45,14 @@ class _WebSosStatsHeatmapState extends State<_WebSosStatsHeatmap> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (!_registered && _token.isNotEmpty) {
       _registered = true;
+      _lastIsDark = isDark;
       _registerView();
+    } else if (_lastIsDark != isDark) {
+      _lastIsDark = isDark;
+      _pushTheme();
     }
   }
 
@@ -94,7 +100,7 @@ class _WebSosStatsHeatmapState extends State<_WebSosStatsHeatmap> {
       'points': _pointList(widget.points),
       'errorColor': _toHex(cs.error),
       'surfaceColor': _toHex(cs.surface),
-    });
+    }).replaceAll('</', r'<\/');
 
     ui_web.platformViewRegistry.registerViewFactory(_viewId, (int viewId) {
       final iframe = html.IFrameElement()
@@ -108,6 +114,8 @@ class _WebSosStatsHeatmapState extends State<_WebSosStatsHeatmap> {
   }
 
   void _onMessage(html.MessageEvent event) {
+    final win = _iframe?.contentWindow;
+    if (win == null || event.source != win) return;
     final raw = event.data;
     if (raw is! String || !mounted) return;
     try {
@@ -115,8 +123,30 @@ class _WebSosStatsHeatmapState extends State<_WebSosStatsHeatmap> {
       if (data is! Map<String, dynamic> || data['channel'] != _viewId) return;
       if (data['type'] == 'ready') {
         _ready = true;
+        _pushTheme();
+        _pushPoints();
       }
     } catch (_) {}
+  }
+
+  void _pushTheme() {
+    final win = _iframe?.contentWindow;
+    if (!_ready || win == null || !mounted) return;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    win.postMessage(
+      jsonEncode({
+        'channel': _viewId,
+        'type': 'set_theme',
+        'style': isDark
+            ? 'mapbox://styles/mapbox/dark-v11'
+            : 'mapbox://styles/mapbox/streets-v12',
+        'errorColor': _toHex(cs.error),
+        'surfaceColor': _toHex(cs.surface),
+      }),
+      '*',
+    );
   }
 
   void _pushPoints() {
@@ -149,6 +179,8 @@ class _WebSosStatsHeatmapState extends State<_WebSosStatsHeatmap> {
 <div id="map"></div>
 <script>
 var cfg = $configJson;
+var currentStyle = cfg.style;
+var latestPoints = cfg.points || [];
 function post(m) { m.channel = cfg.channel; window.parent.postMessage(JSON.stringify(m), '*'); }
 mapboxgl.accessToken = cfg.token;
 var map = new mapboxgl.Map({
@@ -183,74 +215,81 @@ function fitPoints(pts) {
   map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 400 });
 }
 
+function ensureLayers() {
+  var data = toGeoJson(latestPoints);
+  if (!map.getSource('admin-sos-stats-heat')) {
+    map.addSource('admin-sos-stats-heat', { type: 'geojson', data: data });
+    map.addLayer({
+      id: 'admin-sos-stats-heatmap-layer',
+      type: 'heatmap',
+      source: 'admin-sos-stats-heat',
+      maxzoom: 16,
+      paint: {
+        'heatmap-weight': 1,
+        'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1, 15, 3],
+        'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 10, 12, 26, 15, 36],
+        'heatmap-opacity': 0.78,
+        'heatmap-color': [
+          'interpolate', ['linear'], ['heatmap-density'],
+          0.0, 'rgba(0,0,0,0)',
+          0.2, 'rgba(255,202,40,0.55)',
+          0.45, 'rgba(251,140,0,0.78)',
+          0.7, 'rgba(229,57,53,0.90)',
+          1.0, 'rgba(183,28,28,1.0)'
+        ]
+      }
+    });
+  }
+
+  if (!map.getSource('admin-sos-stats-cluster')) {
+    map.addSource('admin-sos-stats-cluster', {
+      type: 'geojson',
+      data: data,
+      cluster: true,
+      clusterMaxZoom: 15,
+      clusterRadius: 48
+    });
+    map.addLayer({
+      id: 'admin-sos-stats-cluster-circles',
+      type: 'circle',
+      source: 'admin-sos-stats-cluster',
+      filter: ['has', 'point_count'],
+      paint: {
+        'circle-color': ['step', ['get', 'point_count'], '#F9A825', 5, '#EF6C00', 10, '#C62828'],
+        'circle-radius': ['step', ['get', 'point_count'], 16, 5, 21, 10, 27],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': cfg.surfaceColor
+      }
+    });
+    map.addLayer({
+      id: 'admin-sos-stats-cluster-count',
+      type: 'symbol',
+      source: 'admin-sos-stats-cluster',
+      filter: ['has', 'point_count'],
+      layout: {
+        'text-field': ['get', 'point_count_abbreviated'],
+        'text-size': 12
+      },
+      paint: { 'text-color': ['step', ['get', 'point_count'], '#17201E', 10, '#FFFFFF'] }
+    });
+    map.addLayer({
+      id: 'admin-sos-stats-unclustered',
+      type: 'circle',
+      source: 'admin-sos-stats-cluster',
+      filter: ['!', ['has', 'point_count']],
+      paint: {
+        'circle-radius': 6.5,
+        'circle-color': cfg.errorColor,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': cfg.surfaceColor
+      }
+    });
+  }
+}
+
 map.on('load', function() {
-  var data = toGeoJson(cfg.points);
-  map.addSource('admin-sos-stats-heat', { type: 'geojson', data: data });
-  map.addLayer({
-    id: 'admin-sos-stats-heatmap-layer',
-    type: 'heatmap',
-    source: 'admin-sos-stats-heat',
-    maxzoom: 16,
-    paint: {
-      'heatmap-weight': 1,
-      'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1, 15, 3],
-      'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 10, 12, 26, 15, 36],
-      'heatmap-opacity': 0.78,
-      'heatmap-color': [
-        'interpolate', ['linear'], ['heatmap-density'],
-        0.0, 'rgba(0,0,0,0)',
-        0.2, 'rgba(255,202,40,0.55)',
-        0.45, 'rgba(251,140,0,0.78)',
-        0.7, 'rgba(229,57,53,0.90)',
-        1.0, 'rgba(183,28,28,1.0)'
-      ]
-    }
-  });
-
-  map.addSource('admin-sos-stats-cluster', {
-    type: 'geojson',
-    data: data,
-    cluster: true,
-    clusterMaxZoom: 15,
-    clusterRadius: 48
-  });
-  map.addLayer({
-    id: 'admin-sos-stats-cluster-circles',
-    type: 'circle',
-    source: 'admin-sos-stats-cluster',
-    filter: ['has', 'point_count'],
-    paint: {
-      'circle-color': ['step', ['get', 'point_count'], '#F9A825', 5, '#EF6C00', 10, '#C62828'],
-      'circle-radius': ['step', ['get', 'point_count'], 16, 5, 21, 10, 27],
-      'circle-stroke-width': 2,
-      'circle-stroke-color': cfg.surfaceColor
-    }
-  });
-  map.addLayer({
-    id: 'admin-sos-stats-cluster-count',
-    type: 'symbol',
-    source: 'admin-sos-stats-cluster',
-    filter: ['has', 'point_count'],
-    layout: {
-      'text-field': ['get', 'point_count_abbreviated'],
-      'text-size': 12
-    },
-    paint: { 'text-color': '#FFFFFF' }
-  });
-  map.addLayer({
-    id: 'admin-sos-stats-unclustered',
-    type: 'circle',
-    source: 'admin-sos-stats-cluster',
-    filter: ['!', ['has', 'point_count']],
-    paint: {
-      'circle-radius': 6.5,
-      'circle-color': cfg.errorColor,
-      'circle-stroke-width': 2,
-      'circle-stroke-color': cfg.surfaceColor
-    }
-  });
-
-  fitPoints(cfg.points);
+  ensureLayers();
+  fitPoints(latestPoints);
   post({ type: 'ready' });
 });
 
@@ -260,12 +299,21 @@ window.addEventListener('message', function(e) {
     var msg = JSON.parse(e.data);
     if (msg.channel !== cfg.channel) return;
     if (msg.type === 'update_points') {
-      var data = toGeoJson(msg.points);
+      latestPoints = msg.points || [];
+      var data = toGeoJson(latestPoints);
       var hs = map.getSource('admin-sos-stats-heat');
       if (hs) hs.setData(data);
       var cs = map.getSource('admin-sos-stats-cluster');
       if (cs) cs.setData(data);
-      fitPoints(msg.points);
+      fitPoints(latestPoints);
+    } else if (msg.type === 'set_theme') {
+      cfg.errorColor = msg.errorColor || cfg.errorColor;
+      cfg.surfaceColor = msg.surfaceColor || cfg.surfaceColor;
+      if (msg.style && msg.style !== currentStyle) {
+        currentStyle = msg.style;
+        map.once('style.load', ensureLayers);
+        map.setStyle(msg.style);
+      }
     }
   } catch (_) {}
 });

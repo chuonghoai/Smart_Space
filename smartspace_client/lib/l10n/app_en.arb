@@ -763,6 +763,7 @@
   "sosHistoryEmptyActive": "No active SOS signals right now.",
   "sosHistoryEmptyClosed": "No closed SOS history yet.",
   "sosHistoryLoadFailed": "Could not load SOS history.",
+  "sosHistoryLoadMoreFailed": "Could not load more SOS history.",
   "sosHistoryAwaitingAdmin": "Awaiting administrator",
   "sosDetailTitle": "SOS Detail",
   "sosTimelineTitle": "Timeline",

@@ -11,6 +11,7 @@ import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_admin/features/notifications/models/notification_action.dart';
 import 'package:smartspace_admin/features/notifications/services/notification_router.dart';
 import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
+import 'package:smartspace_admin/routes/app_router.dart';
 import 'package:smartspace_admin/routes/router_path.dart';
 
 /// Global widget that initializes app-level services once and keeps them alive
@@ -32,6 +33,29 @@ class _AppServicesInitializerState
   StreamSubscription<SosRealtimeEvent>? _sosWsSub;
   VoidCallback? _wsStateListener;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
+  Future<void> Function()? _previousOnBeforeLogout;
+  Future<void> Function()? _registeredLogoutHook;
+  bool _initialMessageChecked = false;
+  bool _checkingPendingSos = false;
+  String? _coldStartSurfacedSosId;
+
+  bool _isAuthOrSplashRoute() {
+    final path = appRouter.routeInformationProvider.value.uri.path;
+    return path.isEmpty ||
+        path == RouterPath.splash ||
+        path == RouterPath.login ||
+        path == RouterPath.forgotPassword ||
+        path == RouterPath.completeProfile;
+  }
+
+  Future<void> _onHomeReady() async {
+    if (!mounted || _isAuthOrSplashRoute()) return;
+    await _checkPendingSosAlert();
+    if (!_initialMessageChecked && mounted && !_isAuthOrSplashRoute()) {
+      _initialMessageChecked = true;
+      await FirebaseService.checkInitialMessage();
+    }
+  }
 
   @override
   void initState() {
@@ -50,6 +74,10 @@ class _AppServicesInitializerState
 
     // Setup native Android Full-Screen / bringToFront SOS intent callback (R9)
     adminSosAlertService.onNativeSosIntent = _dispatchIncomingSosAlert;
+    adminSosAlertService.onHomeReadyToCheckPending = () {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onHomeReady());
+    };
 
     final callCtrl = ref.read(callControllerProvider.notifier);
     callCtrl.onCallScreenRequested = (callId) {
@@ -60,11 +88,18 @@ class _AppServicesInitializerState
       if (router.routeInformationProvider.value.uri.path == targetPath) return;
       router.push(targetPath);
     };
-    AuthService.onBeforeLogout = () async {
+    _previousOnBeforeLogout = AuthService.onBeforeLogout;
+    Future<void> chainedLogoutHook() async {
+      if (_previousOnBeforeLogout != null) {
+        await _previousOnBeforeLogout!();
+      }
       if (mounted) {
         await callCtrl.cleanupOnLogout();
       }
-    };
+      await adminSosAlertService.resetOnLogout();
+    }
+    _registeredLogoutHook = chainedLogoutHook;
+    AuthService.onBeforeLogout = chainedLogoutHook;
 
     _wsStateListener = () {
       if (webSocketService.isConnected) {
@@ -78,9 +113,10 @@ class _AppServicesInitializerState
     webSocketService.addListener(_wsStateListener!);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FirebaseService.checkInitialMessage();
       FirebaseService.requestPermission();
-      _checkPendingSosAlert();
+      if (!_isAuthOrSplashRoute()) {
+        _onHomeReady();
+      }
 
       if (webSocketService.isConnected) {
         debugPrint(
@@ -102,6 +138,19 @@ class _AppServicesInitializerState
     }
     final action = NotificationAction.fromJson(data);
     if (action.type.isNotEmpty) {
+      if (action.type == 'SOS_ALERT') {
+        final sosId =
+            (action.payload['sosId'] ?? action.payload['id'])?.toString();
+        if (sosId != null &&
+            sosId.isNotEmpty &&
+            (_coldStartSurfacedSosId == sosId ||
+                adminSosAlertService.activeAlertSosId == sosId)) {
+          _coldStartSurfacedSosId = null;
+          debugPrint(
+              '[AppServices] Skipping duplicate cold-start FCM tap for SOS $sosId');
+          return;
+        }
+      }
       final enriched = NotificationAction(
         type: action.type,
         payload: {...action.payload, '_userTapped': true},
@@ -132,6 +181,7 @@ class _AppServicesInitializerState
   }
 
   void _dispatchIncomingSosAlert(SosIncomingAlertPayload alert) {
+    if (_isAuthOrSplashRoute()) return;
     final action = NotificationAction(
       type: 'SOS_ALERT',
       payload: alert.toPayloadJson(),
@@ -140,11 +190,18 @@ class _AppServicesInitializerState
   }
 
   Future<void> _checkPendingSosAlert() async {
-    final pending = await adminSosAlertService.consumePendingAlert();
-    if (!mounted || pending == null) return;
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
-    _dispatchIncomingSosAlert(pending);
+    if (_checkingPendingSos || _isAuthOrSplashRoute()) return;
+    _checkingPendingSos = true;
+    try {
+      final pending = await adminSosAlertService.consumePendingAlert();
+      if (!mounted || pending == null || _isAuthOrSplashRoute()) return;
+      _coldStartSurfacedSosId = pending.sosId;
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (!mounted || _isAuthOrSplashRoute()) return;
+      _dispatchIncomingSosAlert(pending);
+    } finally {
+      _checkingPendingSos = false;
+    }
   }
 
   @override
@@ -167,6 +224,10 @@ class _AppServicesInitializerState
     _fcmForegroundSub?.cancel();
     _sosWsSub?.cancel();
     adminSosAlertService.onNativeSosIntent = null;
+    adminSosAlertService.onHomeReadyToCheckPending = null;
+    if (identical(AuthService.onBeforeLogout, _registeredLogoutHook)) {
+      AuthService.onBeforeLogout = _previousOnBeforeLogout;
+    }
     if (_wsStateListener != null) {
       webSocketService.removeListener(_wsStateListener!);
     }

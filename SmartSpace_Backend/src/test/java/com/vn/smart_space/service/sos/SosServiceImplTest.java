@@ -41,6 +41,7 @@ import com.vn.smart_space.dto.response.sos.SosAlertResponse;
 import com.vn.smart_space.dto.response.sos.SosCountsResponse;
 import com.vn.smart_space.exception.BadRequestException;
 import com.vn.smart_space.exception.ConflictException;
+import com.vn.smart_space.exception.UnauthorizedException;
 import com.vn.smart_space.model.EmergencyContact;
 import com.vn.smart_space.model.SosAlert;
 import com.vn.smart_space.model.SosLocationPoint;
@@ -219,6 +220,7 @@ class SosServiceImplTest {
         User admin = user("admin-1", ERole.admin, EUserStatus.active);
         SosAlert closed = sos("sos-1", owner, ESosStatus.RESOLVED, LocalDateTime.now());
         closed.setResolution(ESosResolution.SAFE_BY_USER);
+        closed.setResolvedAt(LocalDateTime.now().minusMinutes(5));
         closed.setClientCloseReason(ESosClientCloseReason.FALSE_ALARM);
         closed.setClientCloseNote("Pocket dial");
         closed.setVerificationStatus(ESosVerificationStatus.UNVERIFIED);
@@ -226,6 +228,7 @@ class SosServiceImplTest {
         when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(closed));
         when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(closed));
         when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
+        when(rateLimitService.getFalseAlarmCooldownSeconds()).thenReturn(1800L);
         when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));
         when(contactRepository.findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED))
                 .thenReturn(List.of());
@@ -239,6 +242,55 @@ class SosServiceImplTest {
         assertEquals("Pocket dial", res.getClientCloseNote());
         verify(rateLimitService).recordCooldown("owner", ESosResolution.FALSE_ALARM);
         verify(notifier).notifyVerified(any(), anyCollection());
+    }
+
+    @Test
+    void verifyOldSosMarkedFalseAlarmSkipsCooldown() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        User admin = user("admin-1", ERole.admin, EUserStatus.active);
+        SosAlert oldClosed = sos("sos-old", owner, ESosStatus.RESOLVED, LocalDateTime.now().minusHours(2));
+        oldClosed.setResolution(ESosResolution.SAFE_BY_USER);
+        oldClosed.setResolvedAt(LocalDateTime.now().minusHours(2));
+        oldClosed.setVerificationStatus(ESosVerificationStatus.UNVERIFIED);
+
+        when(sosRepository.lockById("sos-old")).thenReturn(Optional.of(oldClosed));
+        when(sosRepository.findDetail("sos-old")).thenReturn(Optional.of(oldClosed));
+        when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
+        when(rateLimitService.getFalseAlarmCooldownSeconds()).thenReturn(1800L);
+        when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));
+        when(contactRepository.findByOwnerAndStatus("owner", EEmergencyContactStatus.ACCEPTED))
+                .thenReturn(List.of());
+
+        SosAlertResponse res = service.verify("admin-1", "sos-old",
+                ResolveSosRequest.builder().falseAlarm(true).build());
+
+        assertEquals(ESosVerificationStatus.FALSE_ALARM.name(), res.getVerificationStatus());
+        verify(rateLimitService, never()).recordCooldown(any(), any());
+    }
+
+    @Test
+    void acknowledgeResolveAndVerifyRejectBlockedOrNonAdminCaller() {
+        User owner = user("owner", ERole.client, EUserStatus.active);
+        User blockedAdmin = user("admin-blocked", ERole.admin, EUserStatus.blocked);
+        User nonAdmin = user("client-caller", ERole.client, EUserStatus.active);
+
+        SosAlert active = sos("sos-1", owner, ESosStatus.ACTIVE, LocalDateTime.now());
+        when(sosRepository.lockById("sos-1")).thenReturn(Optional.of(active));
+        when(sosRepository.findDetail("sos-1")).thenReturn(Optional.of(active));
+        when(userRepository.findById("admin-blocked")).thenReturn(Optional.of(blockedAdmin));
+        when(userRepository.findById("client-caller")).thenReturn(Optional.of(nonAdmin));
+
+        assertThrows(UnauthorizedException.class, () -> service.acknowledge("admin-blocked", "sos-1"));
+        assertThrows(UnauthorizedException.class,
+                () -> service.resolve("client-caller", "sos-1", ResolveSosRequest.builder().falseAlarm(false).build()));
+
+        SosAlert closedUnverified = sos("sos-2", owner, ESosStatus.RESOLVED, LocalDateTime.now());
+        closedUnverified.setVerificationStatus(ESosVerificationStatus.UNVERIFIED);
+        when(sosRepository.lockById("sos-2")).thenReturn(Optional.of(closedUnverified));
+        when(sosRepository.findDetail("sos-2")).thenReturn(Optional.of(closedUnverified));
+
+        assertThrows(UnauthorizedException.class,
+                () -> service.verify("admin-blocked", "sos-2", ResolveSosRequest.builder().falseAlarm(true).build()));
     }
 
     @Test

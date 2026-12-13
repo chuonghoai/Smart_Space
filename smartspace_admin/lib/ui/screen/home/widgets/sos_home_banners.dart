@@ -187,6 +187,7 @@ class UnverifiedSosHomeBanner extends ConsumerWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final warning = AppSemanticColors.of(context).warning;
+    final warningFg = sosWarningForeground(context);
     final bg = Color.alphaBlend(warning.withValues(alpha: 0.12), cs.surface);
     final border = warning.withValues(alpha: 0.45);
     final iconBg = warning.withValues(alpha: 0.2);
@@ -217,7 +218,7 @@ class UnverifiedSosHomeBanner extends ConsumerWidget {
                   ),
                   child: Icon(
                     Icons.fact_check_outlined,
-                    color: warning,
+                    color: warningFg,
                     size: 22,
                   ),
                 ),
@@ -248,7 +249,7 @@ class UnverifiedSosHomeBanner extends ConsumerWidget {
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 16,
-                  color: warning,
+                  color: warningFg,
                 ),
               ],
             ),

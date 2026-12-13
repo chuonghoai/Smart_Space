@@ -1,5 +1,6 @@
 package com.vn.smart_space.service.notification;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -30,6 +31,8 @@ import lombok.extern.slf4j.Slf4j;
 public class FCMService implements IFCMService {
 
     static final long HIGH_PRIORITY_TTL_MILLIS = 60_000L;
+    static final long HIGH_PRIORITY_TTL_SECONDS = 60L;
+    static final String WEBPUSH_TTL_SECONDS = "60";
 
     private final DeviceTokenRepository deviceTokenRepository;
 
@@ -85,61 +88,79 @@ public class FCMService implements IFCMService {
     }
 
     Message buildMessage(String fcmToken, NotificationRequest request) {
-        String title = request.title() != null ? request.title() : "";
-        String body = request.body() != null ? request.body() : "";
         Map<String, String> data = request.data() != null ? request.data() : Map.of();
+        DeliveryConfig config = resolveDeliveryConfig(request);
 
         Message.Builder builder = Message.builder()
                 .setToken(fcmToken)
                 .putAllData(data);
-
-        if (request.androidDataOnly()) {
-            // Android data-only + HIGH priority để background FCM handler luôn chạy và mở Full-Screen Intent;
-            // vẫn giữ thông báo cho Web/iOS qua webpush & apns.
-            builder.setAndroidConfig(AndroidConfig.builder()
-                    .setPriority(AndroidConfig.Priority.HIGH)
-                    .setTtl(HIGH_PRIORITY_TTL_MILLIS)
-                    .build());
-            builder.setWebpushConfig(buildWebpushConfig(title, body));
-            builder.setApnsConfig(buildApnsConfig(title, body));
-        } else {
-            builder.setNotification(Notification.builder()
-                    .setTitle(title)
-                    .setBody(body)
-                    .build());
-            if (request.highPriority()) {
-                builder.setAndroidConfig(buildHighPriorityAndroidConfig(request.androidChannelId()));
-            }
+        if (config.notification() != null) {
+            builder.setNotification(config.notification());
+        }
+        if (config.androidConfig() != null) {
+            builder.setAndroidConfig(config.androidConfig());
+        }
+        if (config.webpushConfig() != null) {
+            builder.setWebpushConfig(config.webpushConfig());
+        }
+        if (config.apnsConfig() != null) {
+            builder.setApnsConfig(config.apnsConfig());
         }
         return builder.build();
     }
 
     MulticastMessage buildMulticastMessage(List<String> tokens, NotificationRequest request) {
-        String title = request.title() != null ? request.title() : "";
-        String body = request.body() != null ? request.body() : "";
         Map<String, String> data = request.data() != null ? request.data() : Map.of();
+        DeliveryConfig config = resolveDeliveryConfig(request);
 
         MulticastMessage.Builder builder = MulticastMessage.builder()
                 .addAllTokens(tokens)
                 .putAllData(data);
-
-        if (request.androidDataOnly()) {
-            builder.setAndroidConfig(AndroidConfig.builder()
-                    .setPriority(AndroidConfig.Priority.HIGH)
-                    .setTtl(HIGH_PRIORITY_TTL_MILLIS)
-                    .build());
-            builder.setWebpushConfig(buildWebpushConfig(title, body));
-            builder.setApnsConfig(buildApnsConfig(title, body));
-        } else {
-            builder.setNotification(Notification.builder()
-                    .setTitle(title)
-                    .setBody(body)
-                    .build());
-            if (request.highPriority()) {
-                builder.setAndroidConfig(buildHighPriorityAndroidConfig(request.androidChannelId()));
-            }
+        if (config.notification() != null) {
+            builder.setNotification(config.notification());
+        }
+        if (config.androidConfig() != null) {
+            builder.setAndroidConfig(config.androidConfig());
+        }
+        if (config.webpushConfig() != null) {
+            builder.setWebpushConfig(config.webpushConfig());
+        }
+        if (config.apnsConfig() != null) {
+            builder.setApnsConfig(config.apnsConfig());
         }
         return builder.build();
+    }
+
+    private static DeliveryConfig resolveDeliveryConfig(NotificationRequest request) {
+        String title = request.title() != null ? request.title() : "";
+        String body = request.body() != null ? request.body() : "";
+
+        if (request.androidDataOnly()) {
+            // Android data-only + HIGH priority để background FCM handler luôn chạy và mở Full-Screen Intent;
+            // vẫn giữ thông báo cho Web/iOS qua webpush & apns.
+            AndroidConfig android = AndroidConfig.builder()
+                    .setPriority(AndroidConfig.Priority.HIGH)
+                    .setTtl(HIGH_PRIORITY_TTL_MILLIS)
+                    .build();
+            return new DeliveryConfig(
+                    null,
+                    android,
+                    buildHighPriorityWebpushConfig(title, body, true),
+                    buildHighPriorityApnsConfig(title, body, true));
+        }
+
+        Notification notification = Notification.builder()
+                .setTitle(title)
+                .setBody(body)
+                .build();
+        if (request.highPriority()) {
+            return new DeliveryConfig(
+                    notification,
+                    buildHighPriorityAndroidConfig(request.androidChannelId()),
+                    buildHighPriorityWebpushConfig(title, body, false),
+                    buildHighPriorityApnsConfig(title, body, false));
+        }
+        return new DeliveryConfig(notification, null, null, null);
     }
 
     private static AndroidConfig buildHighPriorityAndroidConfig(String channelId) {
@@ -155,24 +176,39 @@ public class FCMService implements IFCMService {
         return android.build();
     }
 
-    private static WebpushConfig buildWebpushConfig(String title, String body) {
-        return WebpushConfig.builder()
-                .setNotification(WebpushNotification.builder()
-                        .setTitle(title)
-                        .setBody(body)
-                        .build())
+    private static WebpushConfig buildHighPriorityWebpushConfig(String title, String body, boolean includeNotification) {
+        WebpushConfig.Builder webpush = WebpushConfig.builder()
+                .putHeader("TTL", WEBPUSH_TTL_SECONDS)
+                .putHeader("Urgency", "high");
+        if (includeNotification) {
+            webpush.setNotification(WebpushNotification.builder()
+                    .setTitle(title)
+                    .setBody(body)
+                    .build());
+        }
+        return webpush.build();
+    }
+
+    private static ApnsConfig buildHighPriorityApnsConfig(String title, String body, boolean includeAlert) {
+        String expiration = String.valueOf(Instant.now().getEpochSecond() + HIGH_PRIORITY_TTL_SECONDS);
+        Aps.Builder aps = Aps.builder().setSound("default");
+        if (includeAlert) {
+            aps.setAlert(ApsAlert.builder()
+                    .setTitle(title)
+                    .setBody(body)
+                    .build());
+        }
+        return ApnsConfig.builder()
+                .putHeader("apns-priority", "10")
+                .putHeader("apns-expiration", expiration)
+                .setAps(aps.build())
                 .build();
     }
 
-    private static ApnsConfig buildApnsConfig(String title, String body) {
-        return ApnsConfig.builder()
-                .setAps(Aps.builder()
-                        .setAlert(ApsAlert.builder()
-                                .setTitle(title)
-                                .setBody(body)
-                                .build())
-                        .setSound("default")
-                        .build())
-                .build();
+    private record DeliveryConfig(
+            Notification notification,
+            AndroidConfig androidConfig,
+            WebpushConfig webpushConfig,
+            ApnsConfig apnsConfig) {
     }
 }
