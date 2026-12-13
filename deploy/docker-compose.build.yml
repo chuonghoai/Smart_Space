@@ -1,0 +1,6 @@
+# Fallback override: build the backend image on the server when CI/ECR is unavailable.
+# Usage (inside deploy/): docker compose -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build backend
+services:
+  backend:
+    build: ../SmartSpace_Backend
+    pull_policy: build
