@@ -38,10 +38,12 @@ Mọi thay đổi do AI Agent thực hiện phải tuân thủ các tài liệu 
     ├── smp-fixbug/                         # Truy vết root cause và lập kế hoạch sửa bug
     ├── smp-mergeFromDev/                   # Đồng bộ code mới nhất từ origin/dev an toàn
     ├── smp-newFeature/                     # Phân tích yêu cầu và lập kế hoạch tính năng mới
+    ├── smp-newIssue/                       # Chuẩn hóa mô tả vấn đề, cấp mã [I-SMP-XXX] và tạo GitHub Issue
     ├── smp-newTestCase/                    # Tạo/chuẩn hóa test case (SMP-XXX), tài liệu & danh sách tập trung
     ├── smp-newTesting/                     # Quy chuẩn viết Integration Test Backend & testapi.ps1
     ├── smp-newWeeklyReport/                # Tự động hóa audit codebase & lập 4 file báo cáo tiến độ tuần
     ├── smp-optimize/                       # Điều chỉnh cơ chế/nghiệp vụ chức năng hiện có đồng bộ đa layer
+    ├── smp-resolveIssue/                   # Truy vấn GitHub Issue, phân tích Root Cause và điều phối xử lý
     ├── smp-review-code/                    # Review code branch hiện tại so với dev
     ├── smp-reviewPR/                       # Tổng hợp: Review toàn diện và Merge PR
     └── smp-reviewSecurityPerformance/      # Đánh giá an toàn, bảo mật và hiệu năng
@@ -65,6 +67,8 @@ Các quy tắc trong `.agents/rules/` được phân loại rõ ràng theo cơ c
 | Command / Skill | Purpose | Input | Sửa code | Sửa Git | Xác nhận (Approval) |
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | `/smp-newFeature` | Phân tích và lập kế hoạch tính năng mới | Mô tả tính năng | Có (khi user cho phép) | Không | **Có** (cho Implementation Plan) |
+| `/smp-newIssue` | Chuẩn hóa vấn đề, cấp mã `[I-SMP-XXX]` và tạo GitHub Issue qua `gh` CLI | Mô tả / Danh sách / Báo cáo audit | Không | Không (chỉ tạo GitHub Issue) | **Có** (khi tách nhiều Issue, trùng mã hoặc thiếu nhãn) |
+| `/smp-resolveIssue` | Truy vấn GitHub Issue, phân tích Root Cause và điều phối `/smp-fixbug` / `/smp-optimize` | Mã `I-SMP-XXX` / Mô tả | Có (theo quy trình skill điều phối) | Không (mặc định không đóng Issue/commit/PR) | **Có** (khi Issue Closed, nhiều kết quả khớp hoặc cần duyệt Plan) |
 | `/smp-fixbug` | Phân tích root cause và lập kế hoạch sửa bug | Mô tả lỗi | Có (khi user cho phép) | Không | **Có** (cho Implementation Plan) |
 | `/smp-optimize` | Điều chỉnh cơ chế, nghiệp vụ, quy tắc xử lý chức năng hiện có đồng bộ đa layer | Yêu cầu điều chỉnh | Có (khi user cho phép) | Không | **Có** (khi thiếu thông tin hoặc plan lớn/đụng contract) |
 | `/smp-analyzeTask` | Phân tích scope, rủi ro và tác động kiến trúc/UI | Mô tả task | Không | Không | Không |
@@ -153,6 +157,21 @@ Skill `design-taste-frontend` là bộ tiêu chuẩn thiết kế frontend chố
     ├── Shared Git Rules
     ├── Shared Reporting Rules
     └── Shared Workflow
+
+/smp-newIssue
+    ├── Shared Workflow
+    ├── Shared Reporting Rules
+    ├── Shared Git Rules
+    └── references/issue-template-and-labels.md (Template Markdown & hệ nhãn 4 nhóm)
+
+/smp-resolveIssue
+    ├── /smp-fixbug (Điều phối xử lý Bug)
+    ├── /smp-optimize (Điều phối tối ưu / Refactor / Technical Debt)
+    ├── /smp-newFeature (Đề xuất khi gặp Unsupported Issue dạng tính năng mới)
+    ├── Shared Workflow & Shared Architecture Rules
+    ├── Shared UI & Localization Rules (Always-on)
+    ├── Shared Reporting Rules & Shared Git Rules
+    └── references/resolution-report-and-delegation.md (Ma trận điều phối & mẫu báo cáo)
 ```
 
 ---
@@ -167,6 +186,7 @@ Agent **KHÔNG ĐƯỢC** tự ý thực hiện các hành động sau nếu ch�
 5. **Cài đặt Skill mới:** Khi dùng `find-skills` để bổ sung skill, phải hỏi ý kiến user trước khi chạy lệnh cài đặt (`npx skills add`).
 6. **Xử lý Git Conflict (`/smp-mergeFromDev`):** Khi merge `origin/dev` hoặc khôi phục `git stash pop` phát hiện conflict, phải dừng lại, cảnh báo chi tiết và hỏi người dùng muốn tự sửa hay nhờ AI sửa luôn trước khi xử lý.
 7. **Commit scope mơ hồ hoặc push tạo upstream (`/smp-commit`):** Phải hỏi xác nhận khi phát hiện thay đổi ngoài phạm vi công việc hoặc khi branch chưa có upstream trước khi chạy `git push -u`.
+8. **Tách nhiều GitHub Issues & Thao tác trạng thái Issue (`/smp-newIssue`, `/smp-resolveIssue`):** Phải hỏi xác nhận khi một mô tả có thể tách thành nhiều Issues, khi mã `[I-SMP-XXX]` bị trùng/chạm giới hạn `999`, khi Issue đã `Closed`, hoặc trước khi đóng/sửa trạng thái GitHub Issue.
 
 ---
 
