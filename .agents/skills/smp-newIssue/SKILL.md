@@ -174,14 +174,15 @@ Trong đó:
    - `### Acceptance Criteria`
 
    > [!IMPORTANT]
-   > **Không tự bịa thông tin:** Nếu Developer chưa cung cấp thông tin cho mục nào và Agent không thể xác minh từ source code/tài liệu hiện có, ghi rõ `Not specified` hoặc `Needs investigation`.
+   > - **Không tự bịa thông tin:** Nếu Developer chưa cung cấp thông tin cho mục nào và Agent không thể xác minh từ source code/tài liệu hiện có, ghi rõ `Not specified` hoặc `Needs investigation`.
+   > - **Không chèn dòng phân loại đề xuất vào nội dung Issue:** Tuyệt đối **không** thêm dòng metadata/nhãn đề xuất (ví dụ `*(Phân loại đề xuất: Severity ... · Priority ... · Type ... · Area ...)*`) vào `### Description` hay bất kỳ phần nào trong Markdown body của GitHub Issue, kể cả khi các nhãn chuẩn chưa tồn tại trên repository (chỉ ghi nhận nhãn chưa tồn tại trong báo cáo gửi Developer ở Bước 7).
 
 2. **Chọn GitHub Labels:**
    - Đối chiếu nội dung thực tế với 4 nhóm nhãn chuẩn (`Severity`, `Priority`, `Type`, `Area` — xem danh sách đầy đủ tại [Issue Template & Labels Reference](./references/issue-template-and-labels.md)) hoặc convention nhãn sẵn có của repository.
    - Chỉ chọn nhãn thực sự phù hợp; không gắn nhãn dư thừa chỉ để làm đẹp metadata.
    - Đối chiếu với kết quả `gh label list` ở Bước 3:
      - **Chỉ gắn các nhãn đã tồn tại trên GitHub.**
-     - Nếu nhãn đề xuất chưa tồn tại trên repository -> **KHÔNG tự ý chạy `gh label create`**; bỏ qua nhãn đó và ghi nhận rõ trong thông báo/báo cáo cho Developer (chỉ tạo nhãn khi Developer cho phép rõ ràng).
+     - Nếu nhãn đề xuất chưa tồn tại trên repository -> **KHÔNG tự ý chạy `gh label create`**; bỏ qua nhãn đó, **không** chèn dòng `(Phân loại đề xuất: ...)` vào nội dung Issue, và chỉ ghi nhận rõ danh sách nhãn bị bỏ qua trong báo cáo cho Developer ở Bước 7 (chỉ tạo nhãn khi Developer cho phép rõ ràng).
 
 ---
 
