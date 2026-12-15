@@ -7,7 +7,7 @@
 <h1>SMARTSPACE</h1>
 
 <p>
-  <strong>Nền tảng Phản ánh Sự cố Không gian Trường học &amp; Cộng đồng, Điều phối GIS và Ứng phó Khẩn cấp Thời gian thực</strong>
+  <strong>Nền tảng Phản ánh Sự cố Khu Chung cư, Điều phối GIS và Ứng phó Khẩn cấp Thời gian thực</strong>
 </p>
 
 <p>
@@ -68,15 +68,15 @@
 <a id="about-the-project"></a>
 ## 🧭 Giới thiệu dự án
 
-**SmartSpace** là nền tảng phản ánh sự cố không gian thông minh, giám sát bản đồ số và điều phối xử lý thời gian thực dành cho **khuôn viên trường học và không gian cộng đồng** — bao gồm các vấn đề về cơ sở hạ tầng, môi trường, bảo trì tiện ích và an toàn công cộng.
+**SmartSpace** là nền tảng phản ánh sự cố không gian thông minh, giám sát bản đồ số và điều phối xử lý thời gian thực được thiết kế chuyên biệt cho **bối cảnh sinh sống tại khu chung cư** — bao gồm các vấn đề về cơ sở hạ tầng tòa nhà, vệ sinh môi trường, bảo trì tiện ích nội khu và an toàn cộng đồng cư dân.
 
 ### Vấn đề thực tế giải quyết
 
-Các kênh tiếp nhận phản ánh truyền thống tại trường học và khu dân cư thường rời rạc qua biểu mẫu thủ công hoặc điện thoại, thiếu định vị trực quan và không có cơ chế cập nhật trạng thái hai chiều. SmartSpace hợp nhất toàn bộ quy trình từ lúc ghi nhận sự cố, điều phối xử lý đến xác nhận kết quả trên cùng một nền tảng đồng bộ tức thì.
+Các kênh tiếp nhận phản ánh truyền thống tại khu chung cư (gọi điện cho ban quản lý/lễ tân, ghi sổ hoặc nhắn tin trong nhóm chat rời rạc) thường khó theo dõi tiến độ, thiếu định vị trực quan tại khu vực nội khu và không có cơ chế nghiệm thu hai chiều. SmartSpace hợp nhất toàn bộ quy trình từ lúc cư dân ghi nhận sự cố, ban quản lý điều phối kỹ thuật viên xử lý đến khi xác nhận hoàn tất trên cùng một nền tảng đồng bộ tức thì.
 
 ### Vòng lặp vận hành cốt lõi
 
-1. **Người dùng (Client)** (sinh viên, người dùng trong khuôn viên, cư dân) chụp ảnh kèm tọa độ GPS để gửi phản ánh sự cố (hoặc kích hoạt cảnh báo khẩn cấp SOS), theo dõi hạn xử lý và đánh giá kết quả sau khi hoàn tất.
+1. **Người dùng (Client)** (cư dân sinh sống trong khu chung cư) chụp ảnh kèm tọa độ GPS để gửi phản ánh sự cố nội khu (hoặc kích hoạt cảnh báo khẩn cấp SOS), theo dõi hạn xử lý và đánh giá kết quả sau khi hoàn tất.
 2. **Quản trị viên (Admin)** giám sát trung tâm điều hành trên giao diện Web/Desktop &amp; Mobile qua bản đồ gom cụm và bản đồ nhiệt mật độ Uber H3 — phân loại, phê duyệt/từ chối, phân công thủ công hoặc qua Trung tâm Điều phối Tự động, đồng thời quản lý SOS, danh mục, nhân sự và người dùng.
 3. **Nhân viên xử lý (Staff)** tiếp nhận nhiệm vụ được giao trên ứng dụng di động, di chuyển tới vị trí sự cố, trao đổi trực tiếp qua chat STOMP và gọi thoại WebRTC, nhờ đồng nghiệp làm giùm (delegation) khi cần và cập nhật minh chứng hoàn thành.
 
@@ -102,7 +102,7 @@ SmartSpace được tổ chức dưới dạng monorepo gồm ba ứng dụng Fl
       <h3>SmartSpace Client</h3>
       <p><code>smartspace_client/</code></p>
       <p align="left">
-        Ứng dụng di động &amp; web dành cho người dùng cuối để gửi phản ánh sự cố kèm GPS và hình ảnh, xem bảng tin cộng đồng, khám phá bản đồ GIS &amp; lớp mật độ H3, nhận cảnh báo nguy hiểm trong bán kính 200m, kích hoạt SOS với danh bạ khẩn cấp, đánh giá kết quả xử lý và chat/gọi thoại với nhân viên &amp; quản trị viên.
+        Ứng dụng di động &amp; web dành cho cư dân khu chung cư để gửi phản ánh sự cố nội khu kèm GPS và hình ảnh, xem bảng tin cộng đồng, khám phá bản đồ GIS &amp; lớp mật độ H3, nhận cảnh báo nguy hiểm trong bán kính 200m, kích hoạt SOS với danh bạ khẩn cấp, đánh giá kết quả xử lý và chat/gọi thoại với nhân viên &amp; quản trị viên.
       </p>
     </td>
     <td width="33%" align="center" valign="top">
@@ -588,7 +588,7 @@ Workflow [.github/workflows/playwright-automation.yml](.github/workflows/playwri
 
 <img src="mobile_shared/assets/icon_client.png" alt="Logo SmartSpace" width="48" height="48" />
 
-<p><strong>SmartSpace</strong> — Nền tảng Phản ánh &amp; Điều phối Không gian Thông minh Thời gian thực</p>
+<p><strong>SmartSpace</strong> — Nền tảng Phản ánh &amp; Điều phối Sự cố Khu Chung cư Thông minh Thời gian thực</p>
 
 <p>
   <a href="app_architecture/README.md">Kiến trúc App</a> ·
