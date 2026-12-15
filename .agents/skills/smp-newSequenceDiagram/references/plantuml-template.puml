@@ -1,0 +1,61 @@
+@startuml
+' Template PlantUML Sequence Diagram tối ưu cho báo cáo Word khổ A4 (SmartSpace)
+' - Ưu tiên 5-7 Lifeline; dùng alias ngắn cho participant.
+' - Chỉ đưa thành phần (MySQL, Redis, WebSocket, FCM...) thực sự tham gia luồng.
+' - Thay thế nội dung mẫu bằng luồng đã truy vết từ source code thực tế.
+
+skinparam ParticipantPadding 15
+skinparam BoxPadding 5
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 45
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+autonumber
+
+actor "Tác nhân" as Actor
+participant "Flutter App" as App
+participant "Controller" as Ctrl
+participant "Service" as Svc
+database "MySQL" as DB
+
+Actor -> App: Thực hiện thao tác nghiệp vụ
+activate App
+
+App -> Ctrl: Gửi HTTP Request (DTO)
+activate Ctrl
+
+Ctrl -> Svc: Gọi xử lý nghiệp vụ()
+activate Svc
+
+Svc -> DB: Truy vấn / kiểm tra dữ liệu
+activate DB
+DB --> Svc: Trả dữ liệu Entity
+deactivate DB
+
+alt Điều kiện không hợp lệ
+    Svc --> Ctrl: Ném BusinessException
+    Ctrl --> App: HTTP 4xx + thông báo lỗi
+    App --> Actor: Hiển thị lỗi
+else Hợp lệ
+    Svc -> DB: Lưu / cập nhật dữ liệu
+    activate DB
+    DB --> Svc: Xác nhận lưu thành công
+    deactivate DB
+
+    opt Có sự kiện bất đồng bộ (nếu code có)
+        Svc ->> App: Đẩy sự kiện / thông báo (Async)
+    end
+
+    Svc --> Ctrl: Trả Response DTO
+    Ctrl --> App: HTTP 200 OK
+    App -> App: Cập nhật State / UI
+    App --> Actor: Hiển thị kết quả
+end
+
+deactivate Svc
+deactivate Ctrl
+deactivate App
+
+@enduml
