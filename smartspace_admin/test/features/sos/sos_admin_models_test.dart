@@ -10,6 +10,8 @@ import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.d
 
 void main() {
   group('SosCountsModel', () {
+    // Test Case ID: SMP-560
+    // Description: Đọc đúng bộ đếm SOS mở, chưa xác minh và vi phạm lặp lại; kỳ vọng: Model có đủ 3 giá trị.
     test('parses combined open/unverified/repeat offender counts', () {
       final model = SosCountsModel.fromJson({
         'count': 3,
@@ -22,6 +24,8 @@ void main() {
       expect(model.repeatOffenderCount, 2);
     });
 
+    // Test Case ID: SMP-561
+    // Description: Dùng khóa đếm cũ khi thiếu open_count; kỳ vọng: Đọc giá trị từ khóa cũ.
     test('falls back to legacy count key when open_count omitted', () {
       final model = SosCountsModel.fromJson({'count': 4});
       expect(model.openCount, 4);
@@ -31,6 +35,8 @@ void main() {
   });
 
   group('SosStatisticsQuery & SosStatisticsModel', () {
+    // Test Case ID: SMP-562
+    // Description: Tạo tham số truy vấn cho khung thời gian có sẵn và tùy chọn; kỳ vọng: Query string đúng định dạng.
     test('serializes preset and custom timeframe queries', () {
       const preset = SosStatisticsQuery(timeframe: SosStatisticsTimeframe.month6);
       expect(preset.toQueryParameters(), {'timeframe': '6M'});
@@ -47,6 +53,8 @@ void main() {
       });
     });
 
+    // Test Case ID: SMP-563
+    // Description: Đọc đầy đủ dữ liệu thống kê SOS; kỳ vọng: Model có đủ các trường.
     test('parses complete SosStatisticsResponse payload', () {
       final model = SosStatisticsModel.fromJson({
         'timeframe': '1M',
@@ -121,6 +129,8 @@ void main() {
   });
 
   group('SosIncomingAlertPayload & AdminSosAlertService', () {
+    // Test Case ID: SMP-564
+    // Description: Đọc actionData FCM của SOS mới và bỏ qua sự kiện khác; kỳ vọng: Chỉ STARTED tạo cảnh báo.
     test('parses STARTED FCM Action Data and rejects non-STARTED events', () {
       final started = SosIncomingAlertPayload.tryParseActionData({
         'type': 'SOS_ALERT',
@@ -146,6 +156,8 @@ void main() {
       expect(resolved, isNull);
     });
 
+    // Test Case ID: SMP-565
+    // Description: Không hiện cảnh báo trùng cho cùng một SOS; kỳ vọng: Chỉ hiện cảnh báo một lần.
     test('deduplicates repeated alert surface claims for same sosId', () {
       final service = AdminSosAlertService();
       expect(service.claimAlertSurface('sos-dedup-1'), isTrue);
@@ -156,6 +168,8 @@ void main() {
   });
 
   group('SosOffenderDetailModel', () {
+    // Test Case ID: SMP-566
+    // Description: Đọc số báo động giả, cảnh cáo và danh sách báo động giả; kỳ vọng: Model đọc đúng các khóa.
     test('parses backend total_false_alarms key, warnings, and false alarm alerts', () {
       final detail = SosOffenderDetailModel.fromJson({
         'user': {
@@ -207,6 +221,8 @@ void main() {
   });
 
   group('SosAlertModel verification fields', () {
+    // Test Case ID: SMP-567
+    // Description: Nhận diện SOS client tự đóng chưa xác minh và giữ dữ liệu khi gộp realtime; kỳ vọng: Đánh dấu chưa xác minh; không mất trường khi gộp.
     test('identifies unverified client-closed SOS and preserves fields in mergeRealtime', () {
       final closed = SosAlertModel.fromJson({
         'id': 'sos-v1',
@@ -246,6 +262,8 @@ void main() {
   });
 
   group('AppSemanticColors onWarning', () {
+    // Test Case ID: SMP-568
+    // Description: Màu chữ trên nền cảnh báo đủ tương phản ở cả hai chế độ sáng/tối; kỳ vọng: Màu chữ onWarning tối ở cả hai chế độ.
     test('provides dark onWarning foreground in both light and dark modes', () {
       expect(AppSemanticColors.light.onWarning, const Color(0xFF17201E));
       expect(AppSemanticColors.dark.onWarning, const Color(0xFF17201E));
@@ -266,6 +284,8 @@ void main() {
   });
 
   group('AdminSosAlertService cold-start & logout cleanup', () {
+    // Test Case ID: SMP-569
+    // Description: Đọc cảnh báo SOS chờ từ bộ nhớ, kiểm tra hạn và xóa sau khi dùng; kỳ vọng: Chỉ cảnh báo còn hạn được dùng; sau đó bị xóa.
     test('consumePendingAlert reads fresh prefs, enforces TTL, and clears', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferences.setMockInitialValues({
@@ -293,6 +313,8 @@ void main() {
       expect(secondRead, isNull);
     });
 
+    // Test Case ID: SMP-570
+    // Description: Đăng xuất xóa cảnh báo đang hiện, bộ nhớ đệm và cảnh báo chờ; kỳ vọng: Mọi dữ liệu cảnh báo bị xóa.
     test('resetOnLogout clears active alert, surfaced cache, and pending prefs', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferences.setMockInitialValues({

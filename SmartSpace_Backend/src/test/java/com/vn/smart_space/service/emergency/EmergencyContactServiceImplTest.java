@@ -88,6 +88,8 @@ class EmergencyContactServiceImplTest {
     @Nested
     class CreateTests {
 
+        // Test Case ID: SMP-519
+        // Description: Thêm người liên hệ dùng app và báo họ sau khi có id; kỳ vọng: Liên hệ lưu ở trạng thái chờ; thông báo dùng id đã sinh.
         @Test
         void createsAppContactAndNotifiesAfterFlushWithGeneratedId() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -129,6 +131,8 @@ class EmergencyContactServiceImplTest {
                     eq(EmergencyContactNotifier.VIEW_GUARDIAN));
         }
 
+        // Test Case ID: SMP-520
+        // Description: Thêm người liên hệ tự khai (SMS) không gửi thông báo; kỳ vọng: Liên hệ được lưu, không thông báo.
         @Test
         void createsSelfDeclaredSmsContactWithoutNotification() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -156,6 +160,8 @@ class EmergencyContactServiceImplTest {
             verifyNoInteractions(notifier);
         }
 
+        // Test Case ID: SMP-521
+        // Description: Từ chối thêm khi đã đạt giới hạn số người liên hệ; kỳ vọng: Ném BadRequestException.
         @Test
         void rejectsWhenLimitReached() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -179,6 +185,8 @@ class EmergencyContactServiceImplTest {
             assertEquals("emergency_contact.limit_reached", ex.getMessage());
         }
 
+        // Test Case ID: SMP-522
+        // Description: Từ chối liên hệ tự khai khi chưa xác nhận đồng ý; kỳ vọng: Ném BadRequestException.
         @Test
         void rejectsSelfDeclaredWithoutConsent() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -196,6 +204,8 @@ class EmergencyContactServiceImplTest {
             assertEquals("emergency_contact.consent.required", ex.getMessage());
         }
 
+        // Test Case ID: SMP-523
+        // Description: Từ chối tự thêm chính mình và số điện thoại trùng; kỳ vọng: Ném BadRequestException.
         @Test
         void rejectsSelfLinkAndDuplicatePhone() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -231,6 +241,8 @@ class EmergencyContactServiceImplTest {
     @Nested
     class UpdateAndReorderTests {
 
+        // Test Case ID: SMP-524
+        // Description: Đổi liên hệ sang tài khoản app đặt lại trạng thái chờ và gửi lời mời; kỳ vọng: Trạng thái về PENDING; người mới nhận lời mời.
         @Test
         void updateSwitchingToAppAccountResetsToPendingAndNotifies() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -261,6 +273,8 @@ class EmergencyContactServiceImplTest {
                     eq(CONTACT_ID), eq(EmergencyContactNotifier.VIEW_GUARDIAN));
         }
 
+        // Test Case ID: SMP-525
+        // Description: Sắp xếp lại cập nhật thứ tự ưu tiên và từ chối id không hợp lệ; kỳ vọng: Thứ tự được lưu; id lạ bị từ chối.
         @Test
         void reorderUpdatesPrioritiesAndRejectsInvalidIds() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -287,6 +301,8 @@ class EmergencyContactServiceImplTest {
     @Nested
     class GuardianshipTests {
 
+        // Test Case ID: SMP-526
+        // Description: Chấp nhận, từ chối, thu hồi kiểm tra trạng thái và báo chủ sở hữu; kỳ vọng: Chuyển trạng thái hợp lệ; chủ sở hữu được báo; trạng thái sai bị từ chối.
         @Test
         void acceptRejectAndRevokeValidateStatusAndNotifyOwner() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);
@@ -317,6 +333,8 @@ class EmergencyContactServiceImplTest {
                     eq(CONTACT_ID), eq(EmergencyContactNotifier.VIEW_CONTACTS));
         }
 
+        // Test Case ID: SMP-527
+        // Description: Từ chối thao tác từ người liên hệ bị khóa; kỳ vọng: Ném lỗi.
         @Test
         void rejectsActionFromLockedGuardian() {
             User owner = user(OWNER_ID, "owner@example.com", ERole.client, EUserStatus.active);

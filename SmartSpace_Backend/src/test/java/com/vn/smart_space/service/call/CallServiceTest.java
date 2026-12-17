@@ -79,6 +79,8 @@ class CallServiceTest {
         outsider.setId("u-outsider");
     }
 
+    // Test Case ID: SMP-528
+    // Description: Cuộc gọi bị từ chối quyền không tạo phiên và không gửi lời mời; kỳ vọng: Không lưu CallSession, không gửi lời mời WS.
     @Test
     @DisplayName("Denied call does NOT create CallSession or send WS invite")
     void initiateDeniedDoesNotCreateSessionOrPush() {
@@ -94,6 +96,8 @@ class CallServiceTest {
         verify(messagingTemplate, never()).convertAndSendToUser(anyString(), eq("/queue/call"), any());
     }
 
+    // Test Case ID: SMP-529
+    // Description: Người nhận không có WebSocket hợp lệ thì cuộc gọi thất bại ngay; kỳ vọng: Trả `call.cannot_connect`, không lưu phiên.
     @Test
     @DisplayName("Receiver offline/terminated (no valid WS): returns call.cannot_connect without saving session")
     void initiateWhenReceiverHasNoValidWebSocketFailsImmediately() {
@@ -112,6 +116,8 @@ class CallServiceTest {
         verify(messagingTemplate, never()).convertAndSendToUser(anyString(), eq("/queue/call"), any());
     }
 
+    // Test Case ID: SMP-530
+    // Description: Người gọi không có WebSocket hợp lệ thì cuộc gọi thất bại ngay; kỳ vọng: Trả `call.cannot_connect`.
     @Test
     @DisplayName("Caller offline (no valid WS): returns call.cannot_connect")
     void initiateWhenCallerHasNoValidWebSocketFailsImmediately() {
@@ -128,6 +134,8 @@ class CallServiceTest {
         verify(callSessionRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-531
+    // Description: Vòng đời cuộc gọi đầy đủ chuyển trạng thái đúng; kỳ vọng: CONNECTING → RINGING → ACCEPTED → ONGOING → ENDED.
     @Test
     @DisplayName("Full Call Lifecycle: CONNECTING -> RINGING (only on ACK) -> ACCEPTED -> ONGOING -> ENDED")
     void fullCallLifecycleTransitionsCorrectly() {
@@ -190,6 +198,8 @@ class CallServiceTest {
         assertNotNull(ended.getDurationSeconds());
     }
 
+    // Test Case ID: SMP-532
+    // Description: Mất WebSocket khi đang đổ chuông thì cuộc gọi thất bại và báo bên kia; kỳ vọng: Phiên chuyển FAILED; người gọi được báo.
     @Test
     @DisplayName("Receiver WS disconnects while ringing -> session transitions to FAILED and notifies caller")
     void disconnectWhileRingingFailsCallAndNotifiesPeer() {
@@ -212,6 +222,8 @@ class CallServiceTest {
                 map instanceof Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
     }
 
+    // Test Case ID: SMP-533
+    // Description: Cuộc gọi CONNECTING hết hạn chuyển FAILED; kỳ vọng: Chuyển FAILED (không phải MISSED).
     @Test
     @DisplayName("Expired CONNECTING call transitions to FAILED (never MISSED)")
     void expiredConnectingCallTransitionsToFailed() {
@@ -235,6 +247,8 @@ class CallServiceTest {
                 map instanceof Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
     }
 
+    // Test Case ID: SMP-534
+    // Description: Người ngoài cuộc không chuyển tiếp được tín hiệu WebRTC; kỳ vọng: Bị từ chối.
     @Test
     @DisplayName("Non-participant cannot relay WebRTC signaling")
     void outsiderCannotRelaySignal() {
@@ -251,6 +265,8 @@ class CallServiceTest {
                 callService.relaySignal("u-outsider", new CallSignalRequest("call-123", "OFFER", "v=0...", null, null, null)));
     }
 
+    // Test Case ID: SMP-535
+    // Description: Chấp nhận cuộc gọi đã hết hạn bị từ chối và chuyển MISSED; kỳ vọng: Bị từ chối; chuyển MISSED.
     @Test
     @DisplayName("Accepting an expired call is rejected and transitions to MISSED")
     void acceptingExpiredCallRejected() {
@@ -269,6 +285,8 @@ class CallServiceTest {
         assertEquals(ECallStatus.MISSED, expired.getStatus());
     }
 
+    // Test Case ID: SMP-536
+    // Description: Hủy và từ chối cuộc gọi báo bên kia; kỳ vọng: Bên kia nhận sự kiện tương ứng.
     @Test
     @DisplayName("Cancel while ringing notifies receiver; Reject notifies caller")
     void cancelAndRejectNotifyPeer() {

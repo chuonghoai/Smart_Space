@@ -79,6 +79,8 @@ class SosAnalyticsServiceImplTest {
     @InjectMocks
     SosAnalyticsServiceImpl service;
 
+    // Test Case ID: SMP-511
+    // Description: Thống kê SOS tổng hợp số lượng, khối lượng xử lý, người vi phạm; kỳ vọng: Các chỉ số tổng hợp đúng.
     @Test
     void getStatisticsAggregatesCountsWorkloadsOffendersAndRealUsers() {
         User admin1 = user("admin-1", "Admin One", ERole.admin, EUserStatus.active);
@@ -158,6 +160,8 @@ class SosAnalyticsServiceImplTest {
         assertEquals(2, stats.getFrequentRealSosUsers().get(0).getTotalSosCount());
     }
 
+    // Test Case ID: SMP-512
+    // Description: Khung thời gian tùy chọn từ chối khoảng không hợp lệ; kỳ vọng: Ném BadRequestException.
     @Test
     void customTimeframeRejectsInvalidRange() {
         BadRequestException ex = assertThrows(BadRequestException.class,
@@ -165,6 +169,8 @@ class SosAnalyticsServiceImplTest {
         assertEquals("sos.invalid_date_range", ex.getMessage());
     }
 
+    // Test Case ID: SMP-513
+    // Description: Cảnh cáo người vi phạm lưu cảnh cáo và gửi thông báo, email; kỳ vọng: Lưu cảnh cáo; gửi thông báo và email.
     @Test
     void warnOffenderSavesWarningAndDispatchesNotificationAndEmail() {
         User admin = user("admin-1", "Admin One", ERole.admin, EUserStatus.active);
@@ -191,6 +197,8 @@ class SosAnalyticsServiceImplTest {
         verify(notifier).notifyFalseAlarmWarning(offender, 2L, "Please stop testing SOS");
     }
 
+    // Test Case ID: SMP-514
+    // Description: Từ chối cảnh cáo người đã bị khóa hoặc cảnh cáo trùng trong thời gian chờ; kỳ vọng: Ném lỗi, không lưu.
     @Test
     void warnOffenderRejectsLockedUserAndDuplicateWarningWithinCooldown() {
         User locked = user("client-locked", "Locked", ERole.client, EUserStatus.blocked);
@@ -215,6 +223,8 @@ class SosAnalyticsServiceImplTest {
         verify(warningRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-515
+    // Description: Khóa trực tiếp bỏ qua hội đồng, hủy yêu cầu đang chờ và thu hồi phiên sau commit; kỳ vọng: Tài khoản bị khóa; yêu cầu chờ bị hủy; thu hồi phiên sau khi commit.
     @Test
     void directLockBypassesBoardCancelsPendingRequestAndDefersRevokeToAfterCommit() {
         User admin = user("admin-1", "Admin One", ERole.admin, EUserStatus.active);
@@ -261,6 +271,8 @@ class SosAnalyticsServiceImplTest {
         }
     }
 
+    // Test Case ID: SMP-516
+    // Description: Khóa trực tiếp từ chối lý do quá ngắn hoặc rỗng; kỳ vọng: Ném lỗi.
     @Test
     void directLockRejectsShortTrimmedReasonAndBlankReason() {
         BadRequestException shortEx = assertThrows(BadRequestException.class,
@@ -274,6 +286,8 @@ class SosAnalyticsServiceImplTest {
         assertEquals("sos.direct_lock.reason.required", blankEx.getMessage());
     }
 
+    // Test Case ID: SMP-517
+    // Description: Khóa trực tiếp bị từ chối khi chưa cảnh cáo hoặc chưa tái phạm; kỳ vọng: Ném lỗi.
     @Test
     void directLockRejectedWhenUserNeverWarnedOrDidNotReoffend() {
         User offender = user("client-1", "First Timer", ERole.client, EUserStatus.active);
@@ -287,6 +301,8 @@ class SosAnalyticsServiceImplTest {
         assertFalse(offender.getStatus() == EUserStatus.blocked);
     }
 
+    // Test Case ID: SMP-518
+    // Description: Thông báo lỗi validate dùng khóa i18n trong dấu ngoặc nhọn; kỳ vọng: Mọi message dùng dạng {key}.
     @Test
     void requestValidationTemplatesUseBracedI18nKeys() {
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();

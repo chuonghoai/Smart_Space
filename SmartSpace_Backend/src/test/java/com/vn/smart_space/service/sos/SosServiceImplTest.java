@@ -72,6 +72,8 @@ class SosServiceImplTest {
     @InjectMocks
     SosServiceImpl service;
 
+    // Test Case ID: SMP-481
+    // Description: Bắt đầu SOS báo các Admin đang hoạt động và người liên hệ dùng app, không gửi SMS; kỳ vọng: Tạo SOS mở; Admin và người liên hệ trong app được báo; không gửi SMS.
     @Test
     void startNotifiesActiveAdminsAndAppContactsWithoutSms() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -109,6 +111,8 @@ class SosServiceImplTest {
         assertEquals(List.of(linked), appContacts.getValue());
     }
 
+    // Test Case ID: SMP-482
+    // Description: Gửi SOS khi đang có SOS mở trả lại SOS cũ và chỉ cập nhật vị trí; kỳ vọng: Trả SOS cũ, phát cập nhật vị trí, không báo động lại.
     @Test
     void startWhileOpenReturnsSameSosAndNotifiesLocationWithoutAlertingAgain() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -129,6 +133,8 @@ class SosServiceImplTest {
         verify(notifier).notifyLocation(any(), anyCollection());
     }
 
+    // Test Case ID: SMP-483
+    // Description: Tài khoản bị khóa không gửi được SOS; kỳ vọng: Ném lỗi Forbidden.
     @Test
     void startByLockedAccountIsForbidden() {
         when(userRepository.findByIdForUpdate("owner"))
@@ -137,6 +143,8 @@ class SosServiceImplTest {
         assertThrows(AccessDeniedException.class, () -> service.start("owner", startRequest()));
     }
 
+    // Test Case ID: SMP-484
+    // Description: Cập nhật vị trí gửi quá sớm bị bỏ qua; kỳ vọng: Lần thứ hai không được lưu.
     @Test
     void locationUpdateSentTooSoonIsIgnored() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -151,6 +159,8 @@ class SosServiceImplTest {
         verify(notifier, never()).notifyLocation(any(), anyCollection());
     }
 
+    // Test Case ID: SMP-485
+    // Description: Người khác không được báo an toàn thay chủ SOS; kỳ vọng: Ném lỗi Forbidden.
     @Test
     void markSafeBySomeoneElseIsForbidden() {
         SosAlert open = sos("sos-1", user("owner", ERole.client, EUserStatus.active), ESosStatus.ACTIVE,
@@ -162,6 +172,8 @@ class SosServiceImplTest {
         assertTrue(open.getStatus().isOpen());
     }
 
+    // Test Case ID: SMP-486
+    // Description: Báo an toàn lưu lý do của client và để SOS ở trạng thái chưa xác minh; kỳ vọng: SOS đóng với lý do đã lưu, chờ Admin xác minh.
     @Test
     void markSafeSavesClientReasonAndRemainsUnverified() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -183,6 +195,8 @@ class SosServiceImplTest {
         assertEquals(ESosVerificationStatus.UNVERIFIED.name(), res.getVerificationStatus());
     }
 
+    // Test Case ID: SMP-487
+    // Description: Tiếp nhận SOS lần hai báo xung đột kèm tên Admin đã nhận; kỳ vọng: Ném Conflict kèm tên Admin đã tiếp nhận.
     @Test
     void acknowledgeTwiceThrowsConflictWithAcceptingAdminName() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -198,6 +212,8 @@ class SosServiceImplTest {
         assertEquals("Admin Alpha", ex.getArgs()[0]);
     }
 
+    // Test Case ID: SMP-488
+    // Description: Admin khác hoàn tất SOS đã được người khác tiếp nhận bị từ chối; kỳ vọng: Ném Conflict.
     @Test
     void resolveByDifferentAdminWhenAlreadyAcknowledgedThrowsConflict() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -214,6 +230,8 @@ class SosServiceImplTest {
         assertEquals("Admin Alpha", ex.getArgs()[0]);
     }
 
+    // Test Case ID: SMP-489
+    // Description: Xác minh SOS do client tự đóng ghi kết luận và phát sự kiện đã xác minh; kỳ vọng: Lưu kết luận; phát sự kiện VERIFIED.
     @Test
     void verifyClientClosedUnverifiedSosSetsVerdictAndBroadcastsVerified() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -244,6 +262,8 @@ class SosServiceImplTest {
         verify(notifier).notifyVerified(any(), anyCollection());
     }
 
+    // Test Case ID: SMP-490
+    // Description: SOS cũ bị kết luận báo động giả thì không áp thời gian chờ; kỳ vọng: Không ghi cooldown mới.
     @Test
     void verifyOldSosMarkedFalseAlarmSkipsCooldown() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -268,6 +288,8 @@ class SosServiceImplTest {
         verify(rateLimitService, never()).recordCooldown(any(), any());
     }
 
+    // Test Case ID: SMP-491
+    // Description: Tiếp nhận, hoàn tất, xác minh từ chối người gọi bị khóa hoặc không phải Admin; kỳ vọng: Các thao tác đều bị từ chối.
     @Test
     void acknowledgeResolveAndVerifyRejectBlockedOrNonAdminCaller() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -293,6 +315,8 @@ class SosServiceImplTest {
                 () -> service.verify("admin-blocked", "sos-2", ResolveSosRequest.builder().falseAlarm(true).build()));
     }
 
+    // Test Case ID: SMP-492
+    // Description: Xác minh SOS đã xác minh bị từ chối; kỳ vọng: Ném lỗi, không ghi đè.
     @Test
     void verifyAlreadyVerifiedSosIsRejected() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -306,6 +330,8 @@ class SosServiceImplTest {
         assertEquals("sos.already_verified", ex.getMessage());
     }
 
+    // Test Case ID: SMP-493
+    // Description: Lịch sử SOS của client trả kết quả phân trang; kỳ vọng: Trả đúng trang lịch sử của chính client.
     @Test
     void getMyHistoryReturnsPaginatedClientAlerts() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -318,6 +344,8 @@ class SosServiceImplTest {
         assertEquals("sos-1", page.getContent().get(0).getId());
     }
 
+    // Test Case ID: SMP-494
+    // Description: Đếm SOS đang mở, chưa xác minh và người vi phạm lặp lại; kỳ vọng: Trả đúng 3 bộ đếm.
     @Test
     void countsReturnsOpenUnverifiedAndRepeatOffenderCounts() {
         when(sosRepository.countByStatusIn(anyCollection())).thenReturn(2L);
@@ -333,6 +361,8 @@ class SosServiceImplTest {
         assertEquals(4L, counts.getRepeatOffenderCount());
     }
 
+    // Test Case ID: SMP-495
+    // Description: Chỉ chủ SOS hoặc người liên hệ đã chấp nhận được xem SOS; kỳ vọng: Người lạ bị từ chối.
     @Test
     void onlyOwnerOrAcceptedContactCanViewSos() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -351,6 +381,8 @@ class SosServiceImplTest {
         assertThrows(AccessDeniedException.class, () -> service.getForViewer("stranger", "sos-1"));
     }
 
+    // Test Case ID: SMP-496
+    // Description: Admin hoàn tất SOS đóng SOS và chỉ truy vấn người nhận một lần; kỳ vọng: SOS đóng; danh sách người nhận được truy vấn đúng một lần.
     @Test
     void resolveByAdminClosesSosAndQueriesRecipientsOnce() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -381,6 +413,8 @@ class SosServiceImplTest {
                 anyCollection());
     }
 
+    // Test Case ID: SMP-497
+    // Description: Gửi SOS trong thời gian chờ bị chặn; kỳ vọng: Ném lỗi kèm thời gian còn lại.
     @Test
     void startBlockedDuringCooldown() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -395,6 +429,8 @@ class SosServiceImplTest {
         verify(sosRepository, never()).saveAndFlush(any());
     }
 
+    // Test Case ID: SMP-498
+    // Description: Chỉ có người liên hệ tự khai báo vẫn tạo SOS và báo Admin; kỳ vọng: SOS được tạo; Admin được báo.
     @Test
     void startWithOnlySelfDeclaredContactsStillCreatesSosAndNotifiesAdmins() {
         User owner = user("owner", ERole.client, EUserStatus.active);
@@ -421,6 +457,8 @@ class SosServiceImplTest {
         verify(notifier).notifyStarted(any(), eq(owner), eq(List.of(admin)), eq(List.of()));
     }
 
+    // Test Case ID: SMP-499
+    // Description: Hoàn tất SOS đã đóng bị từ chối; kỳ vọng: Ném lỗi.
     @Test
     void resolveAlreadyClosedSosIsRejected() {
         SosAlert closed = sos("sos-1", user("owner", ERole.client, EUserStatus.active), ESosStatus.RESOLVED,

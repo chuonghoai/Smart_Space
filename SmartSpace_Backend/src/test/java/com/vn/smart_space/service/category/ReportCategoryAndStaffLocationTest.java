@@ -81,6 +81,8 @@ class ReportCategoryAndStaffLocationTest {
     @InjectMocks StaffServiceImpl staffService;
     @InjectMocks ReportServiceImpl reportService;
 
+    // Test Case ID: SMP-459
+    // Description: Tạo danh mục chuẩn hóa mã và gắn các chức vụ đang hoạt động; kỳ vọng: Mã được chuẩn hóa; chỉ chức vụ hoạt động được gắn.
     @Test
     void createCategoryNormalizesCodeAndMapsActivePositions() {
         Position p1 = Position.builder().code("ELECTRIC").name("Kỹ thuật điện").isActive(true).build();
@@ -113,6 +115,8 @@ class ReportCategoryAndStaffLocationTest {
         assertEquals("pos-1", res.getPositions().get(0).getId());
     }
 
+    // Test Case ID: SMP-460
+    // Description: Xóa danh mục đang được dùng bị từ chối; kỳ vọng: Ném BadRequestException, không xóa.
     @Test
     void deleteCategoryInUseThrowsBadRequest() {
         ReportCategory cat = ReportCategory.builder().code("ENV").nameVi("Môi trường").nameEn("Environment").build();
@@ -126,6 +130,8 @@ class ReportCategoryAndStaffLocationTest {
         verify(categoryRepository, never()).delete(any());
     }
 
+    // Test Case ID: SMP-461
+    // Description: Tạo nhân viên từ chối tọa độ thiếu một nửa hoặc ngoài phạm vi; kỳ vọng: Ném BadRequestException.
     @Test
     void createStaffRejectsPartialOrOutOfRangeCoordinates() {
         when(userRepository.existsByEmailAndRole("s@test.com", ERole.staff)).thenReturn(false);
@@ -142,6 +148,8 @@ class ReportCategoryAndStaffLocationTest {
         assertThrows(BadRequestException.class, () -> staffService.createStaff(invalidLat, null));
     }
 
+    // Test Case ID: SMP-462
+    // Description: Admin cập nhật nhân viên lưu và xóa vị trí phụ trách; kỳ vọng: Vị trí được lưu, sau đó bị xóa.
     @Test
     void updateStaffSavesAndClearsBaseLocation() {
         User staff = User.builder()
@@ -175,6 +183,8 @@ class ReportCategoryAndStaffLocationTest {
         assertNull(cleared.getBaseAddress());
     }
 
+    // Test Case ID: SMP-463
+    // Description: Nhân viên tự lưu và xóa vị trí phụ trách của mình; kỳ vọng: Vị trí được lưu, sau đó bị xóa.
     @Test
     void updateOwnBaseLocationSavesAndClearsForStaff() {
         User staff = User.builder()
@@ -219,6 +229,8 @@ class ReportCategoryAndStaffLocationTest {
         assertNull(cleared.getBaseAddress());
     }
 
+    // Test Case ID: SMP-464
+    // Description: Tự cập nhật vị trí từ chối dữ liệu sai hoặc người không phải nhân viên; kỳ vọng: Ném lỗi tương ứng, không lưu.
     @Test
     void updateOwnBaseLocationRejectsInvalidOrNonStaffRequests() {
         User staff = User.builder()
@@ -253,6 +265,8 @@ class ReportCategoryAndStaffLocationTest {
         assertEquals("staff.not_staff", roleEx.getMessage());
     }
 
+    // Test Case ID: SMP-465
+    // Description: Tạo phản ánh áp dụng danh mục và mức độ mặc định của danh mục; kỳ vọng: Phản ánh nhận danh mục, mức độ mặc định và hạn xử lý tương ứng.
     @Test
     void createReportAppliesCategoryAndDefaultSeverity() {
         ReportCategory category = ReportCategory.builder()
@@ -305,6 +319,8 @@ class ReportCategoryAndStaffLocationTest {
         return report;
     }
 
+    // Test Case ID: SMP-466
+    // Description: Sửa phản ánh giữ danh mục đã ngừng hoạt động nếu không đổi; kỳ vọng: Danh mục cũ được giữ nguyên.
     @Test
     void updateReportKeepsInactiveCategoryWhenUnchanged() {
         ReportCategory inactive = ReportCategory.builder()
@@ -329,6 +345,8 @@ class ReportCategoryAndStaffLocationTest {
         verify(categoryRepository, never()).findById(any());
     }
 
+    // Test Case ID: SMP-467
+    // Description: Sửa phản ánh từ chối chuyển sang danh mục ngừng hoạt động; kỳ vọng: Ném BadRequestException.
     @Test
     void updateReportRejectsSwitchingToInactiveCategory() {
         ReportCategory current = ReportCategory.builder()
@@ -352,6 +370,8 @@ class ReportCategoryAndStaffLocationTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-468
+    // Description: Danh sách nhân viên đếm số người thiếu vị trí phụ trách trên toàn bộ, không phụ thuộc bộ lọc; kỳ vọng: Số nhân viên thiếu vị trí tính trên tất cả nhân viên.
     @Test
     void getStaffsPagedCountsMissingBaseLocationAcrossAllStaffIndependentOfFilters() {
         User validFiltered = User.builder()

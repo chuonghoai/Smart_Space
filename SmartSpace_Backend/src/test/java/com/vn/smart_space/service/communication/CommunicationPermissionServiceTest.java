@@ -75,6 +75,8 @@ class CommunicationPermissionServiceTest {
     @DisplayName("Call & Chat Permission Matrix (Section 13)")
     class PermissionMatrixTests {
 
+        // Test Case ID: SMP-469
+        // Description: Client với Client bị cấm liên lạc; kỳ vọng: Không cho phép nhắn tin/gọi.
         @Test
         @DisplayName("Case 1: Client -> Client is completely forbidden")
         void clientToClientDenied() {
@@ -87,6 +89,8 @@ class CommunicationPermissionServiceTest {
             assertEquals("conversation.client_client_forbidden", res.reasonCode());
         }
 
+        // Test Case ID: SMP-470
+        // Description: Client – Staff bị chặn khi không có phản ánh đang xử lý hoặc hội thoại đã khóa; kỳ vọng: Không cho phép liên lạc.
         @Test
         @DisplayName("Case 2 & 4 & 5: Client <-> Staff denied when no active/processing report or conversation locked")
         void clientStaffDeniedWhenLocked() {
@@ -104,6 +108,8 @@ class CommunicationPermissionServiceTest {
             assertEquals("chat.report.not_processing", res.reasonCode());
         }
 
+        // Test Case ID: SMP-471
+        // Description: Client – Staff được liên lạc khi có phản ánh đang xử lý, kể cả ẩn danh; kỳ vọng: Cho phép liên lạc.
         @Test
         @DisplayName("Case 3: Client <-> Staff allowed when unlocked with processing report (even anonymous)")
         void clientStaffAllowedWhenProcessingIncludingAnonymous() {
@@ -121,6 +127,8 @@ class CommunicationPermissionServiceTest {
             assertTrue(res.isAnonymous());
         }
 
+        // Test Case ID: SMP-472
+        // Description: Staff với Staff luôn được liên lạc; kỳ vọng: Cho phép liên lạc.
         @Test
         @DisplayName("Case 6: Staff <-> Staff always allowed without Report")
         void staffToStaffAllowed() {
@@ -133,6 +141,8 @@ class CommunicationPermissionServiceTest {
             assertFalse(res.isAnonymous());
         }
 
+        // Test Case ID: SMP-473
+        // Description: Staff – Admin được liên lạc theo cả hai chiều; kỳ vọng: Cho phép theo cả hai chiều.
         @Test
         @DisplayName("Case 7 & 8: Staff <-> Admin always allowed without Report")
         void staffAdminAllowedBothDirections() {
@@ -143,6 +153,8 @@ class CommunicationPermissionServiceTest {
             assertTrue(service.evaluatePairEligibility(a1, s1, null, null).canVoiceCall());
         }
 
+        // Test Case ID: SMP-474
+        // Description: Admin – Client bị chặn khi không có phản ánh xử lý lại đang processing; kỳ vọng: Không cho phép liên lạc.
         @Test
         @DisplayName("Case 9: Admin <-> Client denied when no rehandling processing report exists")
         void adminClientDeniedWithoutRehandlingProcessing() {
@@ -158,6 +170,8 @@ class CommunicationPermissionServiceTest {
             assertEquals("conversation.admin_client_rehandling_required", res.reasonCode());
         }
 
+        // Test Case ID: SMP-475
+        // Description: Admin – Client được liên lạc khi có phản ánh xử lý lại đang processing; kỳ vọng: Cho phép liên lạc.
         @Test
         @DisplayName("Case 10: Admin <-> Client allowed when at least one rehandling report is processing")
         void adminClientAllowedWhenRehandlingProcessingExists() {
@@ -174,6 +188,8 @@ class CommunicationPermissionServiceTest {
             assertEquals(1L, res.eligibleRehandlingReportCount());
         }
 
+        // Test Case ID: SMP-476
+        // Description: Admin – Client chỉ có phản ánh ẩn danh thì giữ che danh tính; kỳ vọng: Cho phép liên lạc nhưng danh tính client được che.
         @Test
         @DisplayName("Admin <-> Client anonymous-only rehandling report preserves anonymity mask")
         void adminClientAnonymousOnlyMasked() {
@@ -194,6 +210,8 @@ class CommunicationPermissionServiceTest {
     @DisplayName("Admin <-> Client Attachment Security (Section 15)")
     class AttachmentSecurityTests {
 
+        // Test Case ID: SMP-477
+        // Description: Từ chối đính kèm phản ánh của client khác; kỳ vọng: Bị từ chối.
         @Test
         @DisplayName("Rejects attaching a report belonging to a DIFFERENT client")
         void rejectsOtherClientReport() {
@@ -209,6 +227,8 @@ class CommunicationPermissionServiceTest {
                     service.validateAndResolveAttachableReports(admin, conv, List.of("rForeign")));
         }
 
+        // Test Case ID: SMP-478
+        // Description: Từ chối đính kèm phản ánh processing không phải xử lý lại trong chat Admin–Client; kỳ vọng: Bị từ chối.
         @Test
         @DisplayName("Rejects attaching a processing report that is NOT marked rehandling (isReviewResolved != false)")
         void rejectsNonRehandlingProcessingReportInAdminClientChat() {
@@ -223,6 +243,8 @@ class CommunicationPermissionServiceTest {
                     service.validateAndResolveAttachableReports(admin, conv, List.of("rNorm")));
         }
 
+        // Test Case ID: SMP-479
+        // Description: Từ chối đính kèm phản ánh processed dù đánh giá chưa giải quyết; kỳ vọng: Bị từ chối (phải được mở lại về processing).
         @Test
         @DisplayName("Rejects attaching a processed report even if isReviewResolved == false (must be reopened to processing)")
         void rejectsProcessedUnresolvedReportInAdminClientChat() {
@@ -237,6 +259,8 @@ class CommunicationPermissionServiceTest {
                     service.validateAndResolveAttachableReports(admin, conv, List.of("rWait")));
         }
 
+        // Test Case ID: SMP-480
+        // Description: Cho phép đính kèm phản ánh xử lý lại hợp lệ của chính client trong hội thoại; kỳ vọng: Được chấp nhận.
         @Test
         @DisplayName("Allows attaching valid rehandling + processing reports belonging to the conversation client")
         void allowsValidRehandlingProcessingReports() {

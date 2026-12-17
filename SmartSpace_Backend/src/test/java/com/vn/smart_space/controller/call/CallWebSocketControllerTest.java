@@ -15,6 +15,8 @@ import com.vn.smart_space.service.call.ICallService;
 
 class CallWebSocketControllerTest {
 
+    // Test Case ID: SMP-538
+    // Description: Ping WebSocket làm mới phiên mà không giả mạo đăng ký hàng đợi cuộc gọi; kỳ vọng: Cập nhật thời điểm hoạt động của phiên, không tạo đăng ký giả.
     @Test
     void onPingTouchesSessionWithoutSpoofingCallQueueSubscription() {
         WebSocketSessionRegistry registry = new WebSocketSessionRegistry();

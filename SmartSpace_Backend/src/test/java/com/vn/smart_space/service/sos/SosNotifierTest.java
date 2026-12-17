@@ -66,6 +66,8 @@ class SosNotifierTest {
                 directExecutor);
     }
 
+    // Test Case ID: SMP-500
+    // Description: Bắt đầu SOS gửi thông báo trong app, WebSocket, FCM và sự kiện realtime; kỳ vọng: Mỗi người nhận có thông báo qua đủ kênh; phát sự kiện realtime.
     @Test
     void notifyStartedSendsInAppWebSocketFcmAndRealtimeEvent() {
         stubMessages();
@@ -117,6 +119,8 @@ class SosNotifierTest {
                 eq("contact-1"), eq("/queue/sos"), eq(new SosRealtimeEvent(SosNotifier.EVENT_STARTED, sos)));
     }
 
+    // Test Case ID: SMP-501
+    // Description: Cập nhật vị trí SOS chỉ phát realtime; kỳ vọng: Chỉ phát sự kiện realtime, không tạo thông báo.
     @Test
     void notifyLocationBroadcastsRealtimeOnly() {
         SosAlertResponse sos = SosAlertResponse.builder().id("sos-1").status("ACTIVE").build();
@@ -132,6 +136,8 @@ class SosNotifierTest {
                 eq("contact-1"), eq("/queue/sos"), eq(new SosRealtimeEvent(SosNotifier.EVENT_LOCATION, sos)));
     }
 
+    // Test Case ID: SMP-502
+    // Description: Tiếp nhận SOS báo người gửi và phát realtime; kỳ vọng: Người gửi nhận thông báo; phát sự kiện realtime.
     @Test
     void notifyAcknowledgedNotifiesSenderAndBroadcastsRealtime() {
         stubMessages();
@@ -157,6 +163,8 @@ class SosNotifierTest {
                 eq("admin-1"), eq("/queue/sos"), eq(new SosRealtimeEvent(SosNotifier.EVENT_ACKNOWLEDGED, sos)));
     }
 
+    // Test Case ID: SMP-503
+    // Description: Hoàn tất SOS báo người nhận và tùy chọn báo người gửi; kỳ vọng: Người nhận luôn được báo; người gửi được báo theo cờ.
     @Test
     void notifyResolvedNotifiesRecipientsAndOptionallySender() {
         stubMessages();
@@ -181,6 +189,8 @@ class SosNotifierTest {
         verify(fcmService).sendToUser(eq("sender-1"), any(NotificationRequest.class));
     }
 
+    // Test Case ID: SMP-504
+    // Description: Lỗi gửi cho một người nhận không chặn người khác và realtime; kỳ vọng: Người nhận khác vẫn được báo; sự kiện realtime vẫn phát.
     @Test
     void pushFailureForOneRecipientDoesNotBlockOtherRecipientsOrRealtime() {
         stubMessages();
@@ -203,6 +213,8 @@ class SosNotifierTest {
                 eq("admin-2"), eq("/queue/sos"), eq(new SosRealtimeEvent(SosNotifier.EVENT_STARTED, sos)));
     }
 
+    // Test Case ID: SMP-505
+    // Description: Thông báo tiếp nhận mang ảnh đại diện của Admin; kỳ vọng: Payload chứa avatarUrl.
     @Test
     void notifyAcknowledgedCapturesAdminAvatarUrlInPayload() throws Exception {
         stubMessages();
@@ -220,6 +232,8 @@ class SosNotifierTest {
         assertEquals("https://cdn.test/admin.png", payload.get("adminAvatarUrl").asText());
     }
 
+    // Test Case ID: SMP-506
+    // Description: Cảnh báo báo động giả gửi actionData, FCM và email theo ngôn ngữ người dùng; kỳ vọng: Gửi đủ 3 kênh đúng ngôn ngữ.
     @Test
     void notifyFalseAlarmWarningDispatchesStructuredActionDataFcmAndEmailInUserLanguage() throws Exception {
         stubMessages();
@@ -258,6 +272,8 @@ class SosNotifierTest {
                 "resident@test.vn", "Resident One", 3L, "Please stop testing", "en");
     }
 
+    // Test Case ID: SMP-507
+    // Description: Khóa tài khoản trực tiếp gửi actionData, FCM và email; kỳ vọng: Gửi đủ 3 kênh.
     @Test
     void notifyAccountDirectlyLockedDispatchesStructuredActionDataFcmAndEmail() throws Exception {
         stubMessages();

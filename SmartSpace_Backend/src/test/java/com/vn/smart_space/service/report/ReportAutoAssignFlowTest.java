@@ -91,6 +91,7 @@ class ReportAutoAssignFlowTest {
         return AutoAssignConfig.builder().mode(mode).build();
     }
 
+    // Test Case ID: SMP-449
     // Description: createReport chỉ phát ReportCreatedEvent; không chạy phân công trong transaction tạo phản ánh.
     @Test
     void createReportPublishesEventInsteadOfAssigningInline() {
@@ -119,6 +120,7 @@ class ReportAutoAssignFlowTest {
         assertNull(res.getAutoAssignDecision());
     }
 
+    // Test Case ID: SMP-450
     // Description: Phiếu giải trình (chứa thông tin liên hệ & tọa độ nhân viên) chỉ trả cho Admin.
     @Test
     void decisionSummaryIsOnlyAttachedForAdminViewers() {
@@ -135,6 +137,7 @@ class ReportAutoAssignFlowTest {
         assertSame(summary, reportService.getReportDetail("rep-1", "admin-1", "ROLE_admin").getAutoAssignDecision());
     }
 
+    // Test Case ID: SMP-451
     // Description: Nút "Phân công tự động" chỉ áp dụng cho phản ánh đang chờ; khoá phân công lấy trước khi đọc report.
     @Test
     void autoAssignTriggerRejectsNonPendingReportAfterTakingLock() {
@@ -154,6 +157,7 @@ class ReportAutoAssignFlowTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-452
     // Description: Ở ASSIST, phản ánh mới chỉ được gắn log đề xuất; không giao việc, không gửi thông báo fallback.
     @Test
     void assistModeStoresRecommendationWithoutAssigningOrNotifying() {
@@ -177,6 +181,7 @@ class ReportAutoAssignFlowTest {
         verifyNoInteractions(notificationService);
     }
 
+    // Test Case ID: SMP-453
     // Description: Ở AUTO, máy không tìm được ứng viên → báo Admin cần phân công thủ công.
     @Test
     void autoModeFallbackNotifiesAdmins() {
@@ -202,6 +207,7 @@ class ReportAutoAssignFlowTest {
                 eq("notification.report.auto_assign_fallback.title"), anyString(), anyString(), any());
     }
 
+    // Test Case ID: SMP-454
     // Description: Phản ánh đã được Admin giao trước khi listener chạy thì máy không giao đè.
     @Test
     void skipsReportsNoLongerPending() {
@@ -216,6 +222,8 @@ class ReportAutoAssignFlowTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-455
+    // Description: Gán danh mục cho phản ánh chờ ở chế độ AUTO thì giao nhân viên và gửi thông báo; kỳ vọng: Phản ánh được giao cho nhân viên và các bên nhận thông báo.
     @Test
     void assignCategoryToPendingReportAutoModeAssignsStaffAndSendsNotifications() {
         Report report = pendingReport("rep-cat-auto");
@@ -280,6 +288,8 @@ class ReportAutoAssignFlowTest {
         verify(fcmService).sendToUser(eq("client-1"), any());
     }
 
+    // Test Case ID: SMP-456
+    // Description: Gán danh mục ở chế độ ASSIST giữ phản ánh chờ và lưu log đề xuất; kỳ vọng: Phản ánh vẫn pending, có decision log.
     @Test
     void assignCategoryToPendingReportAssistModeKeepsPendingWithDecisionLog() {
         Report report = pendingReport("rep-cat-assist");
@@ -323,6 +333,8 @@ class ReportAutoAssignFlowTest {
         verifyNoInteractions(notificationService, fcmService);
     }
 
+    // Test Case ID: SMP-457
+    // Description: Gán danh mục từ chối phản ánh không còn chờ; kỳ vọng: Ném BadRequestException.
     @Test
     void assignCategoryToPendingReportRejectsNonPendingReport() {
         Report processing = pendingReport("rep-non-pending");
@@ -342,6 +354,8 @@ class ReportAutoAssignFlowTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-458
+    // Description: Gán danh mục từ chối danh mục ngừng hoạt động; kỳ vọng: Ném BadRequestException.
     @Test
     void assignCategoryToPendingReportRejectsInactiveCategory() {
         Report report = pendingReport("rep-inactive-cat");
