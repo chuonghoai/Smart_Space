@@ -1962,12 +1962,10 @@ public class ReportServiceImpl implements IReportService {
 
         String trimmedReason = null;
         if (next == EReportStatus.rejected) {
-            if (reason != null) {
-                trimmedReason = reason.trim();
-                if (trimmedReason.isEmpty()) {
-                    throw new BadRequestException("report.reject.reason_required");
-                }
+            if (reason == null || reason.trim().isEmpty()) {
+                throw new BadRequestException("report.reject.reason_required");
             }
+            trimmedReason = reason.trim();
             report.setRejectedReason(trimmedReason);
             report.setRejectedAt(new Date());
         }

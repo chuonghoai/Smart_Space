@@ -408,7 +408,7 @@ public class AuthenticationService implements IAuthenticationService {
         if (userRepository.existsByEmailAndRole(email, role)) {
             throw new BadRequestException("auth.email.exists");
         }
-        sendOtp(email + ":" + role.name(), "otp:register:", "cooldown:otp:");
+        sendOtp(email, email + ":" + role.name(), "otp:register:", "cooldown:otp:");
     }
 
     // Send OTP Forgot password
@@ -416,7 +416,7 @@ public class AuthenticationService implements IAuthenticationService {
     public void sendOtpForgotPassword(String email) {
         // Here we just send OTP for the email, ignoring role since we will ask for it
         // in reset password
-        sendOtp(email, "otp:forgot_password:", "cooldown:otp_forgot:");
+        sendOtp(email, email, "otp:forgot_password:", "cooldown:otp_forgot:");
     }
 
     @Override
@@ -470,15 +470,15 @@ public class AuthenticationService implements IAuthenticationService {
         return ERegistrationStatus.incomplete;
     }
 
-    private void sendOtp(String email, String otpKeyPrefix, String cooldownKeyPrefix) {
-        String cooldownKey = cooldownKeyPrefix + email;
+    private void sendOtp(String toEmail, String keySuffix, String otpKeyPrefix, String cooldownKeyPrefix) {
+        String cooldownKey = cooldownKeyPrefix + keySuffix;
         if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(cooldownKey))) {
             throw new BadRequestException("auth.otp.wait");
         }
 
         String otp = OtpGenerator.generateOtp();
         // Save OTP to Redis
-        String otpKey = otpKeyPrefix + email;
+        String otpKey = otpKeyPrefix + keySuffix;
         Map<String, String> otpData = Map.of(
                 "otp", otp,
                 "attempts", "0");
@@ -487,7 +487,7 @@ public class AuthenticationService implements IAuthenticationService {
         // Set cooldown 60s
         stringRedisTemplate.opsForValue().set(cooldownKey, "1", Duration.ofSeconds(60));
         // Send OTP email
-        mailService.sendOtpEmail(email, otp);
+        mailService.sendOtpEmail(toEmail, otp);
     }
 
     private void verifyOtp(String otpKey, String otp) {
