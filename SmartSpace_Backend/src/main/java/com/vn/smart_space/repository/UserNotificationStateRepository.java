@@ -1,5 +1,7 @@
 package com.vn.smart_space.repository;
 
+import java.util.List;
+
 import com.vn.smart_space.model.UserNotificationState;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -9,4 +11,6 @@ public interface UserNotificationStateRepository extends JpaRepository<UserNotif
 
     @Query("SELECT COUNT(uns) FROM UserNotificationState uns WHERE uns.user.id = :userId AND uns.isRead = false")
     long countUnreadBroadcastNotificationsByUser(@Param("userId") String userId);
+
+    List<UserNotificationState> findByUserIdAndIsReadFalse(String userId);
 }

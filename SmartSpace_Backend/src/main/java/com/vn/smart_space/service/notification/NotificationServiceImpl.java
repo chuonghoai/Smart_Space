@@ -23,6 +23,7 @@ import com.vn.smart_space.dto.response.notification.NotificationResponse;
 import com.vn.smart_space.exception.ResourceNotFoundException;
 import com.vn.smart_space.model.Notification;
 import com.vn.smart_space.model.User;
+import com.vn.smart_space.model.UserNotificationState;
 import com.vn.smart_space.repository.NotificationRepository;
 import com.vn.smart_space.repository.UserNotificationStateRepository;
 import com.vn.smart_space.repository.UserRepository;
@@ -117,9 +118,16 @@ public class NotificationServiceImpl implements INotificationService {
     @Transactional
     public void markAllAsRead(String userId) {
         List<Notification> unreads = notificationRepository.findByUserIdAndIsReadFalse(userId);
-        unreads.forEach(n -> n.setIsRead(true));
-        notificationRepository.saveAll(unreads);
-        // Note: Broadcast notification read tracking can be added here if needed
+        if (!unreads.isEmpty()) {
+            unreads.forEach(n -> n.setIsRead(true));
+            notificationRepository.saveAll(unreads);
+        }
+
+        List<UserNotificationState> unreadBroadcasts = userNotificationStateRepository.findByUserIdAndIsReadFalse(userId);
+        if (!unreadBroadcasts.isEmpty()) {
+            unreadBroadcasts.forEach(state -> state.setIsRead(true));
+            userNotificationStateRepository.saveAll(unreadBroadcasts);
+        }
     }
 
     @Override
