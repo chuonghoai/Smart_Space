@@ -120,6 +120,10 @@ class AuthService {
   }
 
   static Timer? _scheduledRefreshTimer;
+  static Completer<bool>? _refreshCompleter;
+
+  static bool get isRefreshing =>
+      _refreshCompleter != null && !_refreshCompleter!.isCompleted;
 
   /// Bắt đầu cơ chế scheduled định kỳ làm mới access token mỗi 28 phút
   void startScheduledTokenRefresh() {
@@ -147,18 +151,38 @@ class AuthService {
     _scheduledRefreshTimer = null;
   }
 
-  /// Refresh access token with refresh token in secured storage
+  /// Refresh access token with single-flight guard shared across HTTP, WebSocket, and scheduled timer.
   Future<bool> refreshToken(String refreshToken) async {
+    final inFlight = _refreshCompleter;
+    if (inFlight != null && !inFlight.isCompleted) {
+      return inFlight.future;
+    }
+
+    final completer = Completer<bool>();
+    _refreshCompleter = completer;
     try {
       final response = await authRepo.refreshToken(refreshToken);
       if (response.success && response.data != null) {
         await TokenStorage.saveAccessToken(response.data!.accessToken);
         await TokenStorage.saveRefreshToken(response.data!.refreshToken);
+        if (!completer.isCompleted) {
+          completer.complete(true);
+        }
         return true;
+      }
+      if (!completer.isCompleted) {
+        completer.complete(false);
       }
       return false;
     } catch (e) {
+      if (!completer.isCompleted) {
+        completer.complete(false);
+      }
       return false;
+    } finally {
+      if (identical(_refreshCompleter, completer)) {
+        _refreshCompleter = null;
+      }
     }
   }
 
