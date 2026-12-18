@@ -34,8 +34,10 @@ public class DeviceController {
 
     @DeleteMapping("/fcm-token")
     public ResponseEntity<ApiResponse> clearFcmToken(
+            @AuthenticationPrincipal Jwt jwt,
             @RequestParam String fcmToken) {
-        deviceService.clearFcmToken(fcmToken);
+        String userId = jwt.getClaim("userId").toString();
+        deviceService.clearFcmToken(userId, fcmToken);
         return ResponseEntity.ok(ApiResponse.success("device.fcm.clear.success", null));
     }
 }
