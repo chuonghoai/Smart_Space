@@ -214,7 +214,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                           ),
                           _buildChoiceChip(
                             context: context,
-                            label: 'Low',
+                            label: l10n.severityLow,
                             selected: filter.severity == 'low',
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)
@@ -222,7 +222,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                           ),
                           _buildChoiceChip(
                             context: context,
-                            label: 'Medium',
+                            label: l10n.severityMedium,
                             selected: filter.severity == 'medium',
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)
@@ -230,7 +230,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                           ),
                           _buildChoiceChip(
                             context: context,
-                            label: 'High',
+                            label: l10n.severityHigh,
                             selected: filter.severity == 'high',
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)
@@ -239,7 +239,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                           ),
                           _buildChoiceChip(
                             context: context,
-                            label: 'Critical',
+                            label: l10n.severityCritical,
                             selected: filter.severity == 'critical',
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)

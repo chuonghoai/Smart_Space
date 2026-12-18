@@ -210,4 +210,57 @@ class SharedLocalizationsVi extends SharedLocalizations {
   @override
   String get noRehandlingReportsAvailable =>
       'Không có phản ánh xử lý lại nào đang xử lý';
+
+  @override
+  String get connectionTimeoutError =>
+      'Hết thời gian kết nối. Vui lòng thử lại!';
+
+  @override
+  String get noInternetError => 'Không có kết nối mạng.';
+
+  @override
+  String get genericError => 'Đã có lỗi xảy ra';
+
+  @override
+  String get unableToInitApp => 'Không thể khởi tạo ứng dụng.';
+
+  @override
+  String get latitudeLabel => 'Vĩ độ';
+
+  @override
+  String get longitudeLabel => 'Kinh độ';
+
+  @override
+  String minutesAgo(int count) {
+    return '$count phút trước';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '$count giờ trước';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '$count ngày trước';
+  }
+
+  @override
+  String get deviceLoggedOut => 'Đã đăng xuất thiết bị';
+
+  @override
+  String get allOtherDevicesLoggedOut => 'Đã đăng xuất tất cả thiết bị khác';
+
+  @override
+  String errorWithDetails(String error) {
+    return 'Lỗi: $error';
+  }
+
+  @override
+  String get statusRejectedLabel => 'Từ chối';
+
+  @override
+  String paginationSummary(int currentPage, int totalPages, int totalElements) {
+    return 'Trang $currentPage / $totalPages  ($totalElements phản ánh)';
+  }
 }

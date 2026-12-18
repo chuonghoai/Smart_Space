@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_shared/util/device_info_util.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
+import 'package:mobile_shared/mobile_shared.dart';
 import 'package:mobile_shared/features/auth/models/DeviceSessionModel.dart';
 import 'package:mobile_shared/features/auth/services/auth_service.dart';
 
@@ -52,8 +53,10 @@ class ManageDevicesController extends ChangeNotifier {
         _sessions.removeWhere((s) => s.sessionId == sessionId);
         notifyListeners();
         if (context.mounted) {
+          final sharedL10n = SharedLocalizations.of(context) ??
+              lookupSharedLocalizations(localeProvider.locale);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Đã đăng xuất thiết bị')),
+            SnackBar(content: Text(sharedL10n.deviceLoggedOut)),
           );
         }
       }
@@ -71,9 +74,11 @@ class ManageDevicesController extends ChangeNotifier {
         _sessions.removeWhere((s) => !s.isCurrentDevice);
         notifyListeners();
         if (context.mounted) {
+          final sharedL10n = SharedLocalizations.of(context) ??
+              lookupSharedLocalizations(localeProvider.locale);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã đăng xuất tất cả thiết bị khác'),
+            SnackBar(
+              content: Text(sharedL10n.allOtherDevicesLoggedOut),
             ),
           );
         }

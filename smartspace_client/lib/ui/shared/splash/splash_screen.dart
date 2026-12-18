@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
+import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_client/ui/shared/splash/splash_controller.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 
@@ -52,7 +54,9 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Unable to initialize application.',
+                      SharedLocalizations.of(context)?.unableToInitApp ??
+                          lookupSharedLocalizations(localeProvider.locale)
+                              .unableToInitApp,
                       style: textTheme.titleMedium?.copyWith(
                         color: colorScheme.error,
                         fontWeight: FontWeight.bold,
@@ -73,7 +77,11 @@ class _SplashScreenState extends State<SplashScreen> {
                         backgroundColor: colorScheme.error,
                         foregroundColor: colorScheme.onError,
                       ),
-                      child: const Text('Retry'),
+                      child: Text(
+                        SharedLocalizations.of(context)?.retry ??
+                            lookupSharedLocalizations(localeProvider.locale)
+                                .retry,
+                      ),
                     ),
                   ],
                 ),

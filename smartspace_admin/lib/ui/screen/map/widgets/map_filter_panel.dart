@@ -150,23 +150,23 @@ class _MapFilterPanelState extends ConsumerState<MapFilterPanel> {
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(clearSeverity: true),
                         ),
                         _buildChoiceChip(
-                          label: 'Low',
+                          label: l10n.severityLow,
                           selected: filter.severity == 'low',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'low'),
                         ),
                         _buildChoiceChip(
-                          label: 'Medium',
+                          label: l10n.severityMedium,
                           selected: filter.severity == 'medium',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'medium'),
                         ),
                         _buildChoiceChip(
-                          label: 'High',
+                          label: l10n.severityHigh,
                           selected: filter.severity == 'high',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'high'),
                           selectedColor: cs.errorContainer,
                         ),
                         _buildChoiceChip(
-                          label: 'Critical',
+                          label: l10n.severityCritical,
                           selected: filter.severity == 'critical',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'critical'),
                           selectedColor: cs.errorContainer,

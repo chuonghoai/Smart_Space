@@ -3,7 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mobile_shared/core/utils/report_category_helper.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
+import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_client/features/reports/models/report_category_model.dart';
 import 'package:smartspace_client/features/reports/models/report_detail_model.dart';
 import 'package:smartspace_client/features/reports/providers/report_providers.dart';
@@ -379,9 +380,12 @@ class _CreateReportForm extends ConsumerWidget {
                       child: TextField(
                         controller: controller.latController,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Latitude',
-                          prefixIcon: Icon(Icons.explore_outlined, size: 20),
+                        decoration: InputDecoration(
+                          labelText: (SharedLocalizations.of(context) ??
+                                  lookupSharedLocalizations(
+                                      localeProvider.locale))
+                              .latitudeLabel,
+                          prefixIcon: const Icon(Icons.explore_outlined, size: 20),
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -394,9 +398,12 @@ class _CreateReportForm extends ConsumerWidget {
                       child: TextField(
                         controller: controller.lngController,
                         textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: 'Longitude',
-                          prefixIcon: Icon(Icons.explore_outlined, size: 20),
+                        decoration: InputDecoration(
+                          labelText: (SharedLocalizations.of(context) ??
+                                  lookupSharedLocalizations(
+                                      localeProvider.locale))
+                              .longitudeLabel,
+                          prefixIcon: const Icon(Icons.explore_outlined, size: 20),
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,

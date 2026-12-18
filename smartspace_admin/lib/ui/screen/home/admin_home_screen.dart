@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
 import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_admin/features/home/application/home_providers.dart';
 import 'package:smartspace_admin/features/home/models/recent_report_model.dart';
@@ -424,7 +425,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stack) => Text(
-        'Error: $error',
+        (SharedLocalizations.of(context) ??
+                lookupSharedLocalizations(localeProvider.locale))
+            .errorWithDetails(error.toString()),
         style: TextStyle(color: theme.colorScheme.error),
       ),
     );
@@ -829,7 +832,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
           error: (error, stack) => Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Error: $error',
+              (SharedLocalizations.of(context) ??
+                      lookupSharedLocalizations(localeProvider.locale))
+                  .errorWithDetails(error.toString()),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
@@ -1062,7 +1067,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stack) => Text(
-            'Error: $error',
+            (SharedLocalizations.of(context) ??
+                    lookupSharedLocalizations(localeProvider.locale))
+                .errorWithDetails(error.toString()),
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ),

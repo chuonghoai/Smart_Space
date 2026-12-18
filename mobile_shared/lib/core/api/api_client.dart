@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'api_response.dart';
 import 'dio_client.dart';
+import '../localization/locale_provider.dart';
+import '../../l10n/generated/shared_localizations.dart';
 
 class ApiClient {
   String _handleDioError(DioException e) {
@@ -21,12 +23,14 @@ class ApiClient {
     debugPrint('║ STACKTRACE: ${e.stackTrace}');
     debugPrint('╚══════════════════════════════════════');
 
+    final l10n = lookupSharedLocalizations(localeProvider.locale);
+
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.sendTimeout) {
-      return "Hết thời gian kết nối. Vui lòng thử lại!";
+      return l10n.connectionTimeoutError;
     } else if (e.type == DioExceptionType.connectionError) {
-      return "Không có kết nối mạng.";
+      return l10n.noInternetError;
     }
     
     if (e.response?.data != null && e.response?.data is Map) {
@@ -35,7 +39,7 @@ class ApiClient {
         return data['message'].toString();
       }
     }
-    return e.message ?? "Đã có lỗi xảy ra";
+    return e.message ?? l10n.genericError;
   }
 
   Future<ApiResponse<T>> get<T>(
