@@ -57,9 +57,13 @@ class NearbyAlertsState {
 class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
   final ReportService _reportService;
   final Ref? _ref;
+  final Future<bool> Function()? _isAuthenticated;
 
-  NearbyReportsAlertNotifier(this._reportService, [this._ref])
-      : super(const NearbyAlertsState()) {
+  NearbyReportsAlertNotifier(
+    this._reportService, [
+    this._ref,
+    this._isAuthenticated,
+  ]) : super(const NearbyAlertsState()) {
     // Listen to the 15-minute periodic timer if ref is provided
     _ref?.listen<AsyncValue<DateTime>>(nearbyAlertTimerProvider, (previous, next) {
       if (next.hasValue) {
@@ -77,11 +81,19 @@ class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
     bool notify = true,
   }) async {
     try {
+      if (!mounted) return null;
+      if (_isAuthenticated != null && !(await _isAuthenticated())) {
+        debugPrint('[NearbyAlerts] No active session. Skipping alert check.');
+        return null;
+      }
+      if (!mounted) return null;
+
       state = state.copyWith(isLoading: true);
 
       // 1. Validate device location service and permissions
       if (customPosition == null) {
         final isLocationEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!mounted) return null;
         if (!isLocationEnabled) {
           debugPrint('[NearbyAlerts] Location service is disabled on device. Skipping alert check.');
           state = state.copyWith(isLoading: false);
@@ -89,6 +101,7 @@ class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
         }
 
         final permission = await Geolocator.checkPermission();
+        if (!mounted) return null;
         if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
           debugPrint('[NearbyAlerts] Location permission is denied. Skipping alert check.');
           state = state.copyWith(isLoading: false);
@@ -98,6 +111,7 @@ class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
 
       // 2. Obtain current position
       final position = customPosition ?? await locationService.getCurrentPosition();
+      if (!mounted) return null;
       if (position == null) {
         state = state.copyWith(isLoading: false);
         return null;
@@ -110,6 +124,7 @@ class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
         radius: 200.0,
         notify: notify,
       );
+      if (!mounted) return null;
 
       final alertData = res.data;
       if (alertData != null && alertData.count > 0 && alertData.reports.isNotEmpty) {
@@ -144,7 +159,9 @@ class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
       }
     } catch (e) {
       debugPrint('[NearbyAlerts] Error checking nearby alerts: $e');
-      state = state.copyWith(isLoading: false);
+      if (mounted) {
+        state = state.copyWith(isLoading: false);
+      }
       return null;
     }
   }
@@ -152,5 +169,9 @@ class NearbyReportsAlertNotifier extends StateNotifier<NearbyAlertsState> {
 
 final nearbyReportsAlertProvider =
     StateNotifierProvider<NearbyReportsAlertNotifier, NearbyAlertsState>((ref) {
-  return NearbyReportsAlertNotifier(reportService, ref);
+  return NearbyReportsAlertNotifier(reportService, ref, () async {
+    if (TokenStorage.scope == AppScope.unknown) return false;
+    final token = await TokenStorage.getAccessToken();
+    return token != null && token.isNotEmpty;
+  });
 });

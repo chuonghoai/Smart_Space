@@ -20,6 +20,12 @@ class TokenStorage {
       debugPrint('[TokenStorage] Found legacy refresh_token, removing it to enforce isolation');
       await securedStorageService.remove('refresh_token');
     }
+
+    final legacyUser = await securedStorageService.get('user');
+    if (legacyUser != null) {
+      debugPrint('[TokenStorage] Found legacy user, removing it to enforce isolation');
+      await securedStorageService.remove('user');
+    }
   }
 
   static AppScope get scope => _scope;

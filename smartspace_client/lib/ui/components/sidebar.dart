@@ -8,6 +8,7 @@ import 'package:mobile_shared/features/auth/services/auth_service.dart';
 import 'package:smartspace_client/features/notifications/providers/notification_provider.dart';
 import 'package:smartspace_client/features/chat/providers/client_conversations_provider.dart';
 import 'package:mobile_shared/core/auth/models/user_model.dart';
+import 'package:smartspace_client/features/app_services/root_scope.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 import 'package:smartspace_client/routes/app_router.dart';
 import 'package:smartspace_client/routes/router_path.dart';
@@ -235,6 +236,7 @@ class Sidebar extends ConsumerWidget {
                 onTap: () async {
                   Navigator.pop(context);
                   await authService.logout();
+                  resetRootProviderScope();
                   appRouter.go(RouterPath.login);
                 },
               ),
