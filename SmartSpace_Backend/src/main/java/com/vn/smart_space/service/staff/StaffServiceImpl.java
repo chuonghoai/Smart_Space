@@ -202,6 +202,7 @@ public class StaffServiceImpl implements IStaffService {
         }
 
         @Override
+        @Transactional
         public void updateStaffStatus(String id, UpdateStaffStatusRequest request, String adminId) {
 
                 User user = userRepository.findById(id)
@@ -209,6 +210,10 @@ public class StaffServiceImpl implements IStaffService {
 
                 if (user.getRole() != ERole.staff) {
                         throw new BadRequestException("Người dùng này không phải nhân viên");
+                }
+
+                if (request == null || request.status() == null || request.status().isBlank()) {
+                        throw new BadRequestException("Trạng thái không hợp lệ");
                 }
 
                 EUserStatus newStatus;

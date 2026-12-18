@@ -18,6 +18,7 @@ import com.vn.smart_space.model.Position;
 import com.vn.smart_space.model.User;
 import com.vn.smart_space.repository.ActivityHistoryRepository;
 import com.vn.smart_space.repository.PositionRepository;
+import com.vn.smart_space.repository.ReportCategoryRepository;
 import com.vn.smart_space.repository.UserRepository;
 
 import lombok.AccessLevel;
@@ -31,6 +32,7 @@ public class PositionServiceImpl implements IPositionService {
 
     PositionRepository positionRepository;
     UserRepository userRepository;
+    ReportCategoryRepository reportCategoryRepository;
     ActivityHistoryRepository activityHistoryRepository;
 
     @Override
@@ -97,7 +99,7 @@ public class PositionServiceImpl implements IPositionService {
     public void deletePosition(String id, String adminId) {
         Position position = findOrThrow(id);
 
-        if (userRepository.countByPositionId(id) > 0) {
+        if (userRepository.countByPositionId(id) > 0 || reportCategoryRepository.existsByPositionsId(id)) {
             throw new BadRequestException("position.in_use");
         }
 

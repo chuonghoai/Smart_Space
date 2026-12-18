@@ -197,9 +197,9 @@ public class ChatMessageService implements IChatMessageService {
                 boolean isViewingList = chatPresenceService.isUserViewingConversation(recipient.getId(), "list");
 
                 if (!isViewingConv) {
-                    // Increment unread count
+                    // Increment unread count atomically
+                    conversationParticipantRepository.incrementUnreadCount(participant.getId());
                     participant.setUnreadCount((participant.getUnreadCount() != null ? participant.getUnreadCount() : 0) + 1);
-                    conversationParticipantRepository.save(participant);
 
                     // Send FCM notification only if not viewing the conversation AND not in the conversation list
                     if (!isViewingList) {

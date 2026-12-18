@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.consts.EAssignmentSource;
 import com.vn.smart_space.consts.EAutoAssignMode;
 import com.vn.smart_space.consts.EDensityTimeframe;
@@ -115,6 +116,18 @@ public class ReportServiceImpl implements IReportService {
     private static final int MAP_PROCESSED_VISIBLE_DAYS = 30;
     private static final int MY_REPORTS_MAX_PAGE_SIZE = 50;
     private static final int CLIENT_MAX_SEARCH_LENGTH = 100;
+    private static final ObjectMapper ACTION_DATA_MAPPER = new ObjectMapper();
+
+    static String toActionDataJson(String type, Map<String, Object> payload) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("type", type);
+        root.put("payload", payload);
+        try {
+            return ACTION_DATA_MAPPER.writeValueAsString(root);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to serialize notification actionData", e);
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -475,18 +488,17 @@ public class ReportServiceImpl implements IReportService {
                         ? report.getCreatedAt().format(DateTimeFormatter.ISO_DATE_TIME)
                         : LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
 
-                String adminActionData = String.format(
-                        "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"%s\", \"severity\": \"%s\", \"createdAt\": \"%s\", \"imageUrl\": \"%s\", \"address\": \"%s\"}}",
-                        report.getId(),
-                        report.getTitle() != null ? report.getTitle().replace("\"", "\\\"") : "",
-                        report.getStatus() != null ? report.getStatus().name() : "pending",
-                        report.getSeverity() != null ? report.getSeverity().name() : "low",
-                        createdAtStr,
-                        report.getImageUrl() != null ? report.getImageUrl() : "",
-                        report.getAddress() != null ? report.getAddress().replace("\"", "\\\"")
-                                : (report.getLocationDescription() != null
-                                        ? report.getLocationDescription().replace("\"", "\\\"")
-                                        : ""));
+                Map<String, Object> adminPayload = new LinkedHashMap<>();
+                adminPayload.put("reportId", report.getId());
+                adminPayload.put("title", report.getTitle() != null ? report.getTitle() : "");
+                adminPayload.put("status", report.getStatus() != null ? report.getStatus().name() : "pending");
+                adminPayload.put("severity", report.getSeverity() != null ? report.getSeverity().name() : "low");
+                adminPayload.put("createdAt", createdAtStr);
+                adminPayload.put("imageUrl", report.getImageUrl() != null ? report.getImageUrl() : "");
+                adminPayload.put("address", report.getAddress() != null
+                        ? report.getAddress()
+                        : (report.getLocationDescription() != null ? report.getLocationDescription() : ""));
+                String adminActionData = toActionDataJson("REPORT_DETAIL", adminPayload);
 
                 Map<String, String> adminFcmData = Map.of(
                         "type", "REPORT_DETAIL",
@@ -1056,11 +1068,12 @@ public class ReportServiceImpl implements IReportService {
         // Notify Admins via WebSocket & FCM
         try {
             List<User> admins = userRepository.findByRole(ERole.admin);
-            String actionData = String.format(
-                    "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"processing\", \"severity\": \"%s\"}}",
-                    report.getId(),
-                    report.getTitle() != null ? report.getTitle().replace("\"", "\\\"") : "",
-                    report.getSeverity() != null ? report.getSeverity().name() : "low");
+            Map<String, Object> assignPayload = new LinkedHashMap<>();
+            assignPayload.put("reportId", report.getId());
+            assignPayload.put("title", report.getTitle() != null ? report.getTitle() : "");
+            assignPayload.put("status", "processing");
+            assignPayload.put("severity", report.getSeverity() != null ? report.getSeverity().name() : "low");
+            String actionData = toActionDataJson("REPORT_DETAIL", assignPayload);
 
             String scoreLabel = (decisionLog != null && decisionLog.getFinalScore() != null)
                     ? String.valueOf(decisionLog.getFinalScore())
@@ -1332,11 +1345,12 @@ public class ReportServiceImpl implements IReportService {
         // FCM push, only realtime event for dashboard refresh)
         try {
             List<User> admins = userRepository.findByRole(ERole.admin);
-            String actionData = String.format(
-                    "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"processed\", \"severity\": \"%s\"}}",
-                    report.getId(),
-                    report.getTitle() != null ? report.getTitle().replace("\"", "\\\"") : "",
-                    report.getSeverity() != null ? report.getSeverity().name() : "low");
+            Map<String, Object> processedPayload = new LinkedHashMap<>();
+            processedPayload.put("reportId", report.getId());
+            processedPayload.put("title", report.getTitle() != null ? report.getTitle() : "");
+            processedPayload.put("status", "processed");
+            processedPayload.put("severity", report.getSeverity() != null ? report.getSeverity().name() : "low");
+            String actionData = toActionDataJson("REPORT_DETAIL", processedPayload);
 
             for (User a : admins) {
                 try {
@@ -2594,12 +2608,15 @@ public class ReportServiceImpl implements IReportService {
                         new Object[] { count, Math.round(nearestDistance) },
                         userLocale);
 
-                String actionData = String.format(
-                        "{\"type\": \"NEARBY_REPORTS_ALERT\", \"payload\": {\"count\": %d, \"nearestDistance\": %.1f, \"reportId\": \"%s\", \"nearestReportId\": \"%s\", \"lat\": %s, \"lng\": %s, \"radius\": %s}}",
-                        count, nearestDistance, nearestReportId, nearestReportId,
-                        lat != null ? lat.toString() : "null",
-                        lng != null ? lng.toString() : "null",
-                        radius != null ? radius.toString() : "200.0");
+                Map<String, Object> alertPayload = new LinkedHashMap<>();
+                alertPayload.put("count", count);
+                alertPayload.put("nearestDistance", Math.round(nearestDistance * 10.0) / 10.0);
+                alertPayload.put("reportId", nearestReportId);
+                alertPayload.put("nearestReportId", nearestReportId);
+                alertPayload.put("lat", lat);
+                alertPayload.put("lng", lng);
+                alertPayload.put("radius", radius != null ? radius : 200.0);
+                String actionData = toActionDataJson("NEARBY_REPORTS_ALERT", alertPayload);
 
                 String firstImage = !items.isEmpty() ? items.get(0).getImageUrl() : null;
 

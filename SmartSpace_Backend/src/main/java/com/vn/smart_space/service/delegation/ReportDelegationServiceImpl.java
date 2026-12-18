@@ -186,6 +186,9 @@ public class ReportDelegationServiceImpl implements IReportDelegationService {
                 if (delegation.getExpiresAt().isBefore(LocalDateTime.now())) {
                         throw new BadRequestException("delegation.expired");
                 }
+                if (delegation.getHelper() == null || delegation.getHelper().getStatus() != EUserStatus.active) {
+                        throw new BadRequestException("delegation.helper_inactive");
+                }
 
                 // Phòng hờ: admin đã đổi người/trạng thái mà hook chưa kịp thu hồi
                 boolean stillRequesterTask = report.getStatus() == EReportStatus.processing
