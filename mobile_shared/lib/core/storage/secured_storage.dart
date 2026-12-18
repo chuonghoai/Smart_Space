@@ -30,7 +30,13 @@ class SecuredStorageService {
     if (value == null) {
       return null;
     }
-    return jsonDecode(value) as T;
+    try {
+      return jsonDecode(value) as T;
+    } catch (_) {
+      // Remove only the corrupted key so other scoped app keys remain intact
+      await _storage.delete(key: key);
+      return null;
+    }
   }
 
   Future<void> remove(String key) async {

@@ -1,10 +1,19 @@
+import 'package:mobile_shared/core/auth/app_scope.dart';
 import 'package:mobile_shared/core/auth/models/user_model.dart';
+import 'package:mobile_shared/core/auth/token_storage.dart';
 
 import '../storage/secured_storage.dart';
 
-const String _userKey = 'user';
+const String _baseUserKey = 'user';
 
 class UserStorageService {
+  String get _userKey {
+    final scope = TokenStorage.scope;
+    if (scope == AppScope.unknown) {
+      throw Exception('TokenStorage scope not initialized. Call TokenStorage.init() in main.');
+    }
+    return '${scope.name}.$_baseUserKey';
+  }
   Future<void> saveUser(UserModel user) async {
     await securedStorageService.set(_userKey, user);
   }
@@ -22,7 +31,7 @@ class UserStorageService {
   }
 
   Future<void> clear() async {
-    await securedStorageService.clear();
+    await removeUser();
   }
 }
 

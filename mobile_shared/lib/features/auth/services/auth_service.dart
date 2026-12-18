@@ -113,7 +113,7 @@ class AuthService {
       stopScheduledTokenRefresh();
       // Xóa token
       await TokenStorage.clearAuth();
-      userStorageService.clear();
+      await userStorageService.clear();
       await chatLocalStorageService.clearAll();
       connectionManager.stopAllAndCleanUp();
     }

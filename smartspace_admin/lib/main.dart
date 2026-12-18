@@ -15,6 +15,7 @@ import 'package:mobile_shared/mobile_shared.dart';
 import 'package:mobile_shared/features/auth/services/session_ws_service.dart';
 import 'firebase_options.dart';
 import 'package:smartspace_admin/features/app_services/app_services_initializer.dart';
+import 'package:smartspace_admin/features/app_services/root_scope.dart';
 import 'package:smartspace_admin/features/notifications/services/notification_ws_service.dart';
 import 'package:smartspace_admin/features/sos/services/admin_sos_alert_service.dart';
 import 'package:mobile_shared/features/sos/services/sos_ws_service.dart';
@@ -40,6 +41,7 @@ void main() async {
   await adminSosAlertService.init();
   
   ErrorInterceptor.unauthenticatedStream.stream.listen((String reason) {
+    resetRootProviderScope();
     appRouter.go(RouterPath.login);
     final context = navigatorKey.currentContext;
     if (context != null) {
@@ -63,7 +65,17 @@ void main() async {
   WsServicesRegistry.register(callWsService);
   WsServicesRegistry.register(sosWsService);
 
-  runApp(const ProviderScope(child: SmartSpaceAdminApp()));
+  runApp(
+    ValueListenableBuilder<Key>(
+      valueListenable: rootProviderScopeKeyNotifier,
+      builder: (context, key, _) {
+        return ProviderScope(
+          key: key,
+          child: const SmartSpaceAdminApp(),
+        );
+      },
+    ),
+  );
 }
 
 class SmartSpaceAdminApp extends StatefulWidget {

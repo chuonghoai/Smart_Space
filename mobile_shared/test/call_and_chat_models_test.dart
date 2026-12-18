@@ -1,6 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_shared/core/api/api_response.dart';
+import 'package:mobile_shared/core/auth/app_scope.dart';
+import 'package:mobile_shared/core/auth/token_storage.dart';
 import 'package:mobile_shared/core/connection/connection_manager.dart';
 import 'package:mobile_shared/core/connection/connection_state_provider.dart';
 import 'package:mobile_shared/core/websocket/websocket_service.dart';
@@ -253,6 +255,7 @@ void main() {
     test('ensureConversationCreated resolves real conversation ID and loads messages', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       FlutterSecureStorage.setMockInitialValues({});
+      await TokenStorage.init(AppScope.client);
       final fakeRepo = _FakeChatRepoForDraftTest();
       final notifier = ChatDetailNotifier(
         conversationId: 'new_client_u-99',

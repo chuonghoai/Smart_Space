@@ -27,6 +27,8 @@ class _AppServicesInitializerState
     extends ConsumerState<AppServicesInitializer> with WidgetsBindingObserver {
   StreamSubscription<Map<String, dynamic>>? _fcmTapSub;
   VoidCallback? _wsStateListener;
+  Future<void> Function()? _previousOnBeforeLogout;
+  Future<void> Function()? _registeredLogoutHook;
 
   @override
   void initState() {
@@ -45,12 +47,18 @@ class _AppServicesInitializerState
       if (router.routeInformationProvider.value.uri.path == targetPath) return;
       router.push(targetPath);
     };
-    AuthService.onBeforeLogout = () async {
+    _previousOnBeforeLogout = AuthService.onBeforeLogout;
+    Future<void> chainedLogoutHook() async {
+      if (_previousOnBeforeLogout != null) {
+        await _previousOnBeforeLogout!();
+      }
       if (mounted) {
         ref.read(sosProvider.notifier).resetOnLogout();
         await callCtrl.cleanupOnLogout();
       }
-    };
+    }
+    _registeredLogoutHook = chainedLogoutHook;
+    AuthService.onBeforeLogout = chainedLogoutHook;
 
     _wsStateListener = () {
       if (webSocketService.isConnected) {
@@ -110,6 +118,9 @@ class _AppServicesInitializerState
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _fcmTapSub?.cancel();
+    if (identical(AuthService.onBeforeLogout, _registeredLogoutHook)) {
+      AuthService.onBeforeLogout = _previousOnBeforeLogout;
+    }
     if (_wsStateListener != null) {
       webSocketService.removeListener(_wsStateListener!);
     }
