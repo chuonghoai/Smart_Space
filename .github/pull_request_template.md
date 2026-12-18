@@ -42,7 +42,6 @@ Refs #<!-- issue number, e.g. #54 -->
 - [ ] No secrets, credentials or personal data committed; input validated and authorization checked
 - [ ] Tests added/updated; CI passes
 - [ ] Commit messages follow Conventional Commits with issue code
-- [ ] AI-generated code reviewed and understood by the author
 
 ## Reviewer checklist
 <!-- Filled by the reviewer (not the author) before Approve. -->
