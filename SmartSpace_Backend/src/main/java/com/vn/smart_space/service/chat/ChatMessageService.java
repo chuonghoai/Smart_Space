@@ -173,7 +173,7 @@ public class ChatMessageService implements IChatMessageService {
         } else if (message.getMessageType() == EMessageType.report) {
             snippet = "[phản ánh đính kèm]";
         }
-        conversation.setLastMessageContent(snippet);
+        conversation.setLastMessageContent(Conversation.truncateLastMessagePreview(snippet));
         conversation.setLastMessageTime(message.getSentAt());
         conversationRepository.save(conversation);
 

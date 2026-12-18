@@ -279,7 +279,7 @@ public class ConversationService implements IConversationService {
         message = chatMessageRepository.save(message);
 
         conversation.setLastMessageId(message.getId());
-        conversation.setLastMessageContent(message.getContent());
+        conversation.setLastMessageContent(Conversation.truncateLastMessagePreview(message.getContent()));
         conversation.setLastMessageTime(message.getSentAt());
         conversationRepository.save(conversation);
 
