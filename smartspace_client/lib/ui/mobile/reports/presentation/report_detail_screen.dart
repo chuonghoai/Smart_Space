@@ -329,12 +329,9 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen>
     final currentUserAsync = ref.watch(currentUserProvider);
     final currentUserId = currentUserAsync.valueOrNull?.id;
     final detailReport = reportAsyncValue.valueOrNull;
-    final isMyReport = currentUserId != null &&
-        detailReport != null &&
-        detailReport.userId != null &&
-        currentUserId == detailReport.userId;
-    final canEdit = isMyReport && detailReport.status == ReportStatus.pending;
-    final canCancel = isMyReport && detailReport.status == ReportStatus.pending;
+    final isMyReport = detailReport?.isOwnedBy(currentUserId) ?? false;
+    final canEdit = detailReport?.canBeEditedBy(currentUserId) ?? false;
+    final canCancel = detailReport?.canBeCancelledBy(currentUserId) ?? false;
     final hasMyReportActions = canEdit || canCancel;
 
     return Scaffold(
@@ -361,7 +358,7 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen>
                 ),
               ),
             ),
-          if (hasMyReportActions)
+          if (hasMyReportActions && detailReport != null)
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (val) {

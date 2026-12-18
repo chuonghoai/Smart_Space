@@ -192,9 +192,20 @@ public class SosAndEmergencyIntegrationTest {
                 assertTrue(MAPPER.readTree(afterSafe.body()).path("data").isNull(),
                         "Sau khi báo an toàn, GET /sos/active phải trả về data=null");
             } else {
-                // Nếu tài khoản vừa chạy test trong vòng 3 phút trước đó, Redis cooldown trả 400/429 hợp lệ
-                assertTrue(startRes.statusCode() == 400 || startRes.statusCode() == 429,
-                        "Mã lỗi bất ngờ khi kích hoạt SOS: " + startRes.statusCode() + " -> " + startRes.body());
+                String bodyLower = startRes.body() == null ? "" : startRes.body().toLowerCase();
+                boolean isCooldown = (startRes.statusCode() == 400 || startRes.statusCode() == 429)
+                        && (bodyLower.contains("cooldown")
+                                || bodyLower.contains("giây")
+                                || bodyLower.contains("phút")
+                                || bodyLower.contains("second")
+                                || bodyLower.contains("minute")
+                                || bodyLower.contains("chờ")
+                                || bodyLower.contains("wait"));
+                if (isCooldown) {
+                    org.junit.jupiter.api.Assumptions.assumeTrue(false,
+                            "Bỏ qua vòng đời SOS do tài khoản đang trong cooldown Redis: " + startRes.body());
+                }
+                fail("Mã lỗi bất ngờ khi kích hoạt SOS: " + startRes.statusCode() + " -> " + startRes.body());
             }
         } finally {
             if (startedSosId != null && !startedSosId.isBlank()) {

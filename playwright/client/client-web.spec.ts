@@ -91,7 +91,8 @@ test.describe('Flutter Client Web Automation (Playwright)', () => {
     await page.getByText('Tạo phản ánh').first().click();
     await expect
       .poll(() => getSemanticText(page), { timeout: 15_000 })
-      .toContain('Tạo phản ánh');
+      .toContain('Tiêu đề *');
+    await expect(page.getByRole('button', { name: 'Gửi phản ánh' })).toBeVisible({ timeout: 15_000 });
 
     expect(pageErrors, `Lỗi runtime trên browser: ${pageErrors.join('; ')}`).toEqual([]);
   });

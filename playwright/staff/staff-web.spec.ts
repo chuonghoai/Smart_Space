@@ -45,7 +45,15 @@ test.describe('Flutter Staff Web Automation (Playwright)', () => {
     ]);
 
     expect([400, 401]).toContain(loginRes.status());
-    await page.waitForTimeout(500);
+    const loginBody = await loginRes.json().catch(() => null);
+    const expectedMsg = loginBody?.message ? String(loginBody.message).trim() : '';
+    await expect
+      .poll(async () => {
+        const text = await getSemanticText(page);
+        if (expectedMsg) return text.includes(expectedMsg);
+        return /login failed|không|sai|invalid/i.test(text);
+      }, { timeout: 10_000 })
+      .toBe(true);
     expect(page.url()).toContain('/login');
   });
 
