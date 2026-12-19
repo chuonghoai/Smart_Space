@@ -159,7 +159,7 @@ class _SosHomeCardState extends ConsumerState<SosHomeCard> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -195,7 +195,7 @@ class _SosHomeCardState extends ConsumerState<SosHomeCard> {
               TextButton.icon(
                 onPressed: () => context.push(RouterPath.emergencyContacts),
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: const Size(48, 48),
                   tapTargetSize: MaterialTapTargetSize.padded,
                 ),
@@ -214,12 +214,14 @@ class _SosHomeCardState extends ConsumerState<SosHomeCard> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           SosSlideButton(onActivated: _onSosActivated),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             l10n.sosSlideHint,
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

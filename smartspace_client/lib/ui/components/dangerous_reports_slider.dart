@@ -60,7 +60,7 @@ class _DangerousReportsSliderState extends State<DangerousReportsSlider> {
       onEnter: (_) => _timer?.cancel(),
       onExit: (_) => _startAutoPlay(),
       child: Container(
-        height: 185,
+        height: 148,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -182,10 +182,13 @@ class _DangerousReportSlide extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          image: DecorationImage(
-            image: NetworkImage(report.imageUrl),
-            fit: BoxFit.cover,
-          ),
+          image: report.imageUrl.isNotEmpty
+              ? DecorationImage(
+                  image: NetworkImage(report.imageUrl),
+                  fit: BoxFit.cover,
+                  onError: (_, _) {},
+                )
+              : null,
         ),
         child: Container(
           decoration: BoxDecoration(
@@ -200,7 +203,7 @@ class _DangerousReportSlide extends StatelessWidget {
               ],
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.end,
@@ -281,7 +284,7 @@ class _DangerousReportSlide extends StatelessWidget {
                   ],
                 ),
               ],
-              const SizedBox(height: 14), // Leave space for pagination dots
+              const SizedBox(height: 10), // Leave space for pagination dots
             ],
           ),
         ),
