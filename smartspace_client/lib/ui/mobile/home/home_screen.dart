@@ -128,7 +128,7 @@ class MobileHomeScreen extends ConsumerWidget {
                         ),
                         TextButton(
                           onPressed: () {
-                            context.push(RouterPath.myReports);
+                            context.push(RouterPath.communityFeed);
                           },
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
