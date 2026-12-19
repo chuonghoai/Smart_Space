@@ -1,4 +1,4 @@
-package com.vn.smart_space.controller.call;
+package com.vn.smart_space.service.call;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -11,6 +11,7 @@ import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import com.vn.smart_space.configuration.websocket.WebSocketSessionRegistry;
+import com.vn.smart_space.controller.call.CallWebSocketController;
 import com.vn.smart_space.service.call.ICallService;
 
 class CallWebSocketControllerTest {

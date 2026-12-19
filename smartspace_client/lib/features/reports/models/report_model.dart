@@ -25,6 +25,15 @@ class ReportModel {
   bool get isDangerous =>
       severity == EReportSeverity.high || severity == EReportSeverity.critical;
 
+  bool isOwnedBy(String? currentUserId) =>
+      currentUserId != null && userId != null && currentUserId == userId;
+
+  bool canBeEditedBy(String? currentUserId) =>
+      isOwnedBy(currentUserId) && status == ReportStatus.pending;
+
+  bool canBeCancelledBy(String? currentUserId) =>
+      isOwnedBy(currentUserId) && status == ReportStatus.pending;
+
   bool get isOverdue => ReportDeadlineHelper.isOverdue(
         status: status.name,
         deadline: deadline,
