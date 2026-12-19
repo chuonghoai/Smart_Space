@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:ui' as ui;
+import 'package:mobile_shared/core/auth/models/user_model.dart';
+import 'package:mobile_shared/core/auth/user_storage_service.dart';
 import 'package:smartspace_client/features/reports/models/report_detail_model.dart';
 import 'package:smartspace_client/features/reports/models/report_dto.dart';
 import 'package:smartspace_client/features/reports/models/report_model.dart';
 import 'package:smartspace_client/features/reports/services/report_background_upload_service.dart';
 import 'package:smartspace_client/features/reports/services/report_service.dart';
+import 'package:smartspace_client/features/reports/services/resident_address_storage.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 
 class CreateReportController extends ChangeNotifier {
@@ -20,6 +24,8 @@ class CreateReportController extends ChangeNotifier {
   final ImagePicker _imagePicker;
   final ReportUploadMediaFn? _uploadMediaFn;
   final ReportBackgroundUploadService _uploadService;
+  final ResidentAddressStorage _addressStorage;
+  final Future<UserModel?> Function() _getUserFn;
 
   final titleController = TextEditingController();
   final descriptionController = TextEditingController();
@@ -76,18 +82,119 @@ class CreateReportController extends ChangeNotifier {
   String? _categoryError;
   String? get categoryError => _categoryError;
 
+  List<String> _suggestedAddresses = const [];
+  List<String> get suggestedAddresses => _suggestedAddresses;
+
+  bool _isAddressPrefilled = false;
+  bool get isAddressPrefilled => _isAddressPrefilled;
+
+  bool _saveAsDefaultAddress = true;
+  bool get saveAsDefaultAddress => _saveAsDefaultAddress;
+
+  String? _currentUserId;
+  bool _isSettingAddressProgrammatically = false;
+  bool _disposed = false;
+
   CreateReportController({
     ImagePicker? imagePicker,
     ReportUploadMediaFn? uploadMediaFn,
     ReportBackgroundUploadService? uploadService,
+    ResidentAddressStorage? addressStorage,
+    Future<UserModel?> Function()? getUserFn,
     bool autoLoadLocation = true,
+    bool autoLoadAddress = true,
   })  : _imagePicker = imagePicker ?? ImagePicker(),
         _uploadMediaFn = uploadMediaFn,
-        _uploadService = uploadService ?? reportBackgroundUploadService {
+        _uploadService = uploadService ?? reportBackgroundUploadService,
+        _addressStorage = addressStorage ?? residentAddressStorage,
+        _getUserFn = getUserFn ?? userStorageService.getUser {
     latController.addListener(_onLatChanged);
     lngController.addListener(_onLngChanged);
+    addressController.addListener(_onAddressChanged);
     if (autoLoadLocation) {
       _getCurrentLocation();
+    }
+    if (autoLoadAddress) {
+      unawaited(loadResidentAddress());
+    }
+  }
+
+  void _onAddressChanged() {
+    if (_disposed || _isSettingAddressProgrammatically) return;
+    if (_isAddressPrefilled) {
+      _isAddressPrefilled = false;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadResidentAddress() async {
+    try {
+      final user = await _getUserFn();
+      if (_disposed || user == null) return;
+      _currentUserId = user.id;
+
+      final suggestions = await _addressStorage.buildSuggestions(
+        userId: user.id,
+        profileBaseAddress: user.baseAddress,
+      );
+      final preferred = await _addressStorage.resolvePreferredAddress(
+        userId: user.id,
+        profileBaseAddress: user.baseAddress,
+      );
+      if (_disposed) return;
+
+      _suggestedAddresses = suggestions;
+      if (!isEditing &&
+          addressController.text.trim().isEmpty &&
+          preferred != null &&
+          preferred.isNotEmpty) {
+        _isSettingAddressProgrammatically = true;
+        addressController.text = preferred;
+        _isSettingAddressProgrammatically = false;
+        _isAddressPrefilled = true;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Ignore storage errors so report creation stays unblocked.
+    }
+  }
+
+  void selectSuggestedAddress(String address) {
+    _isSettingAddressProgrammatically = true;
+    addressController.value = TextEditingValue(
+      text: address,
+      selection: TextSelection.collapsed(offset: address.length),
+    );
+    _isSettingAddressProgrammatically = false;
+    _isAddressPrefilled = false;
+    notifyListeners();
+  }
+
+  void clearAddress() {
+    _isSettingAddressProgrammatically = true;
+    addressController.clear();
+    _isSettingAddressProgrammatically = false;
+    _isAddressPrefilled = false;
+    notifyListeners();
+  }
+
+  void setSaveAsDefaultAddress(bool value) {
+    if (_saveAsDefaultAddress == value) return;
+    _saveAsDefaultAddress = value;
+    notifyListeners();
+  }
+
+  Future<void> _persistSubmittedAddress(String address) async {
+    try {
+      final userId = _currentUserId ?? (await _getUserFn())?.id;
+      if (userId == null || userId.isEmpty) return;
+      await _addressStorage.recordSubmittedAddress(
+        userId,
+        address,
+        saveAsDefault: _saveAsDefaultAddress,
+      );
+    } catch (_) {
+      // Best-effort client-side persistence.
     }
   }
 
@@ -96,7 +203,10 @@ class CreateReportController extends ChangeNotifier {
     _reportToEdit = report;
     titleController.text = report.title;
     descriptionController.text = report.description;
+    _isSettingAddressProgrammatically = true;
     addressController.text = report.address ?? '';
+    _isSettingAddressProgrammatically = false;
+    _isAddressPrefilled = false;
     locationDescController.text = report.locationDescription ?? '';
     _latitude = report.latitude;
     _longitude = report.longitude;
@@ -286,6 +396,11 @@ class CreateReportController extends ChangeNotifier {
       categoryId: _selectedCategoryId,
     );
 
+    // Lưu địa chỉ căn hộ vừa nhập (mặc định & gần đây) để tự động điền lần sau (C6)
+    if (dto.address != null && dto.address!.isNotEmpty) {
+      unawaited(_persistSubmittedAddress(dto.address!));
+    }
+
     // Bắt đầu background upload với bản sao danh sách ảnh (tiến trình hiển thị qua ReportUploadProgressBanner trên Home)
     _uploadService.startUploadAndCreateReport(
       dto,
@@ -401,6 +516,7 @@ class CreateReportController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     titleController.dispose();
     descriptionController.dispose();
     addressController.dispose();

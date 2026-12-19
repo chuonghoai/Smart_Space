@@ -1906,4 +1906,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sidebarSectionInfo => 'News & Support';
+
+  @override
+  String get reportAddressHint => 'e.g. Tower A - Apt 1205';
+
+  @override
+  String get reportAddressPrefilledHelper =>
+      'Auto-filled from your resident profile or saved address';
+
+  @override
+  String get reportRecentAddressesLabel => 'Saved & recent addresses';
+
+  @override
+  String get reportSaveDefaultAddress => 'Save as default apartment address';
+
+  @override
+  String get clearAddressTooltip => 'Clear address';
+
+  @override
+  String get defaultApartmentAddressLabel => 'Default apartment address';
 }

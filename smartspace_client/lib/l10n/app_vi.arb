@@ -819,5 +819,11 @@
   "reportUploadPreparing": "Đang chuẩn bị hình ảnh...",
   "incidentMap": "Bản đồ sự cố",
   "sidebarSectionReports": "Sự cố & Bản đồ",
-  "sidebarSectionInfo": "Tin tức & Hỗ trợ"
+  "sidebarSectionInfo": "Tin tức & Hỗ trợ",
+  "reportAddressHint": "VD: Tòa A - Căn hộ 1205",
+  "reportAddressPrefilledHelper": "Đã điền sẵn từ hồ sơ cư dân hoặc địa chỉ đã lưu",
+  "reportRecentAddressesLabel": "Địa chỉ đã lưu & gần đây",
+  "reportSaveDefaultAddress": "Lưu làm địa chỉ căn hộ mặc định",
+  "clearAddressTooltip": "Xóa địa chỉ",
+  "defaultApartmentAddressLabel": "Địa chỉ căn hộ mặc định"
 }
