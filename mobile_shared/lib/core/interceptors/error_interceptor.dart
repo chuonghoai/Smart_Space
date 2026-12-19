@@ -11,11 +11,19 @@ class ErrorInterceptor extends Interceptor {
   static final StreamController<String> unauthenticatedStream =
       StreamController<String>.broadcast();
 
-  static int _refreshCount = 0;
-  static DateTime _lastRefreshTime = DateTime.now();
+  static bool _isHandlingUnauthenticated = false;
 
-  static bool _isRefreshing = false;
-  static Completer<bool>? _refreshCompleter;
+  final AuthService? _authServiceOverride;
+  final Dio? _dioOverride;
+
+  ErrorInterceptor({
+    AuthService? authServiceOverride,
+    Dio? dioOverride,
+  })  : _authServiceOverride = authServiceOverride,
+        _dioOverride = dioOverride;
+
+  AuthService get _authService => _authServiceOverride ?? authService;
+  Dio get _dio => _dioOverride ?? dioInstance;
 
   @override
   Future<void> onError(
@@ -32,66 +40,64 @@ class ErrorInterceptor extends Interceptor {
         !(requestUrl.contains('/devices/fcm-token') &&
             err.requestOptions.method.toUpperCase() == 'DELETE') &&
         err.requestOptions.extra['isRetry'] != true) {
-      
-      final now = DateTime.now();
-      if (now.difference(_lastRefreshTime).inSeconds <= 3) {
-        _refreshCount++;
-      } else {
-        _refreshCount = 1;
-        _lastRefreshTime = now;
-      }
+      final data = err.requestOptions.data;
+      final isFinalizedFormData = data is FormData && data.isFinalized;
 
-      if (_refreshCount > 5) {
-        await TokenStorage.clearAuth();
-        await userStorageService.clear();
-        
-        unauthenticatedStream.add('session_expired');
-        return handler.next(err);
-      }
-
-      if (_isRefreshing) {
-        final isSuccess = await _refreshCompleter!.future;
-        if (isSuccess) {
+      final failedAuthHeader =
+          err.requestOptions.headers['Authorization']?.toString();
+      if (!AuthService.isRefreshing &&
+          failedAuthHeader != null &&
+          failedAuthHeader.isNotEmpty) {
+        String? currentAccessToken;
+        try {
+          currentAccessToken = await TokenStorage.getAccessToken();
+        } catch (_) {}
+        if (currentAccessToken != null &&
+            currentAccessToken.isNotEmpty &&
+            'Bearer $currentAccessToken' != failedAuthHeader) {
+          if (isFinalizedFormData) {
+            return handler.next(err);
+          }
           try {
-            final newAccessToken = await TokenStorage.getAccessToken();
-            err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+            err.requestOptions.headers['Authorization'] =
+                'Bearer $currentAccessToken';
             err.requestOptions.extra['isRetry'] = true;
-            final response = await dioInstance.fetch(err.requestOptions);
+            final response = await _dio.fetch(err.requestOptions);
             return handler.resolve(response);
           } on DioException catch (retryErr) {
             return handler.next(retryErr);
-          } catch (e) {
+          } catch (_) {
             return handler.next(err);
           }
-        } else {
-          return handler.next(err);
         }
       }
 
-      _isRefreshing = true;
-      _refreshCompleter = Completer<bool>();
+      String? refreshToken;
+      try {
+        refreshToken = await TokenStorage.getRefreshToken();
+      } catch (_) {
+        refreshToken = null;
+      }
 
-      final refreshToken = await TokenStorage.getRefreshToken();
       String reason = 'unauthorized';
-
-      if (refreshToken != null) {
-        bool refreshTokenSuccess = await authService.refreshToken(refreshToken);
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        final refreshTokenSuccess = await _authService.refreshToken(refreshToken);
 
         if (refreshTokenSuccess) {
-          _isRefreshing = false;
-          _refreshCompleter?.complete(true);
-
+          if (isFinalizedFormData) {
+            return handler.next(err);
+          }
           try {
             final newAccessToken = await TokenStorage.getAccessToken();
             err.requestOptions.headers['Authorization'] =
                 'Bearer $newAccessToken';
             err.requestOptions.extra['isRetry'] = true;
-            final response = await dioInstance.fetch(err.requestOptions);
+            final response = await _dio.fetch(err.requestOptions);
             debugPrint("Refreshed token success");
             return handler.resolve(response);
           } on DioException catch (retryErr) {
             return handler.next(retryErr);
-          } catch (e) {
+          } catch (_) {
             return handler.next(err);
           }
         }
@@ -99,17 +105,20 @@ class ErrorInterceptor extends Interceptor {
         reason = 'expired';
       }
 
-      _isRefreshing = false;
-      _refreshCompleter?.complete(false);
-
-      try {
-        await authService.logout();
-      } catch (_) {
-        // Fallback clear
-        await TokenStorage.clearAuth();
-        await userStorageService.clear();
+      if (!_isHandlingUnauthenticated) {
+        _isHandlingUnauthenticated = true;
+        try {
+          try {
+            await _authService.logout();
+          } catch (_) {
+            await TokenStorage.clearAuth();
+            await userStorageService.clear();
+          }
+          unauthenticatedStream.add(reason);
+        } finally {
+          _isHandlingUnauthenticated = false;
+        }
       }
-      unauthenticatedStream.add(reason);
       return handler.next(err);
     }
 
