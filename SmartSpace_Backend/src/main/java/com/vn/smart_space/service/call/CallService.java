@@ -15,6 +15,8 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.vn.smart_space.configuration.websocket.WebSocketSessionRegistry;
 import com.vn.smart_space.consts.ECallStatus;
@@ -102,10 +104,29 @@ public class CallService implements ICallService {
     @Override
     @Transactional
     public CallSessionResponse initiateCall(String callerId, String callerDeviceId, InitiateCallRequest request) {
-        User caller = userRepository.findById(callerId)
-                .orElseThrow(() -> new BadRequestException("user.not_found"));
-        User receiver = userRepository.findById(request.receiverId())
-                .orElseThrow(() -> new BadRequestException("user.not_found"));
+        String receiverId = request.receiverId();
+        if (receiverId == null || receiverId.isBlank()) {
+            throw new BadRequestException("user.not_found");
+        }
+
+        // Lock caller & receiver in deterministic ascending ID order to serialize concurrent call initiations without deadlock
+        User caller;
+        User receiver;
+        if (callerId.equals(receiverId)) {
+            caller = userRepository.findByIdForUpdate(callerId)
+                    .orElseThrow(() -> new BadRequestException("user.not_found"));
+            receiver = caller;
+        } else if (callerId.compareTo(receiverId) < 0) {
+            caller = userRepository.findByIdForUpdate(callerId)
+                    .orElseThrow(() -> new BadRequestException("user.not_found"));
+            receiver = userRepository.findByIdForUpdate(receiverId)
+                    .orElseThrow(() -> new BadRequestException("user.not_found"));
+        } else {
+            receiver = userRepository.findByIdForUpdate(receiverId)
+                    .orElseThrow(() -> new BadRequestException("user.not_found"));
+            caller = userRepository.findByIdForUpdate(callerId)
+                    .orElseThrow(() -> new BadRequestException("user.not_found"));
+        }
 
         CommunicationEligibility eligibility = communicationPermissionService.evaluatePairEligibility(
                 caller, receiver, request.conversationId(), request.isAnonymous());
@@ -169,9 +190,9 @@ public class CallService implements ICallService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = BadRequestException.class)
     public CallSessionResponse acknowledgeRinging(String receiverId, String deviceId, String callId) {
-        CallSession session = loadAndVerifyParticipant(callId, receiverId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, receiverId);
         if (!Objects.equals(session.getReceiver().getId(), receiverId)) {
             throw new BadRequestException("call.permission.not_receiver");
         }
@@ -207,9 +228,9 @@ public class CallService implements ICallService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = BadRequestException.class)
     public CallSessionResponse acceptCall(String receiverId, String deviceId, String callId) {
-        CallSession session = loadAndVerifyParticipant(callId, receiverId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, receiverId);
         if (!Objects.equals(session.getReceiver().getId(), receiverId)) {
             throw new BadRequestException("call.permission.not_receiver");
         }
@@ -275,7 +296,7 @@ public class CallService implements ICallService {
     @Override
     @Transactional
     public CallSessionResponse rejectCall(String receiverId, String callId, String reason) {
-        CallSession session = loadAndVerifyParticipant(callId, receiverId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, receiverId);
         if (!Objects.equals(session.getReceiver().getId(), receiverId)) {
             throw new BadRequestException("call.permission.not_receiver");
         }
@@ -299,7 +320,7 @@ public class CallService implements ICallService {
     @Override
     @Transactional
     public CallSessionResponse cancelCall(String callerId, String callId) {
-        CallSession session = loadAndVerifyParticipant(callId, callerId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, callerId);
         if (!Objects.equals(session.getCaller().getId(), callerId)) {
             throw new BadRequestException("call.permission.not_caller");
         }
@@ -324,7 +345,7 @@ public class CallService implements ICallService {
     @Override
     @Transactional
     public CallSessionResponse markConnected(String userId, String callId) {
-        CallSession session = loadAndVerifyParticipant(callId, userId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, userId);
 
         if (session.getStatus() == ECallStatus.ONGOING) {
             return toSessionResponse(session, null, null);
@@ -354,7 +375,7 @@ public class CallService implements ICallService {
     @Override
     @Transactional
     public CallSessionResponse endCall(String userId, String callId, String reason) {
-        CallSession session = loadAndVerifyParticipant(callId, userId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, userId);
 
         if (isTerminal(session.getStatus())) {
             return toSessionResponse(session, null, null);
@@ -389,7 +410,7 @@ public class CallService implements ICallService {
     @Override
     @Transactional
     public CallSessionResponse markFailed(String userId, String callId, String reason) {
-        CallSession session = loadAndVerifyParticipant(callId, userId);
+        CallSession session = loadAndVerifyParticipantForUpdate(callId, userId);
 
         if (isTerminal(session.getStatus())) {
             return toSessionResponse(session, null, null);
@@ -467,8 +488,9 @@ public class CallService implements ICallService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        for (CallSession session : activeCalls) {
-            if (isTerminal(session.getStatus())) {
+        for (CallSession candidate : activeCalls) {
+            CallSession session = callSessionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+            if (session == null || isTerminal(session.getStatus())) {
                 continue;
             }
             if (stillHasValidWs) {
@@ -511,8 +533,12 @@ public class CallService implements ICallService {
                 List.of(ECallStatus.CONNECTING, ECallStatus.RINGING, ECallStatus.ACCEPTED, ECallStatus.ONGOING),
                 now);
 
-        for (CallSession session : expired) {
+        for (CallSession candidate : expired) {
             try {
+                CallSession session = callSessionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+                if (session == null || isTerminal(session.getStatus()) || !isExpired(session)) {
+                    continue;
+                }
                 if (session.getStatus() == ECallStatus.CONNECTING) {
                     session.setStatus(ECallStatus.FAILED);
                     session.setEndedAt(now);
@@ -546,7 +572,7 @@ public class CallService implements ICallService {
                     notifyPeerTerminalEvent(session, session.getReceiver().getId(), eventType, reason);
                 }
             } catch (Exception e) {
-                log.warn("Failed to expire call session {}: {}", session.getId(), e.getMessage());
+                log.warn("Failed to expire call session {}: {}", candidate.getId(), e.getMessage());
             }
         }
     }
@@ -573,9 +599,19 @@ public class CallService implements ICallService {
         notifyPeerTerminalEvent(session, session.getReceiver().getId(), "CALL_MISSED", reason);
     }
 
+    private CallSession loadAndVerifyParticipantForUpdate(String callId, String userId) {
+        CallSession session = callSessionRepository.findByIdForUpdate(callId)
+                .orElseThrow(() -> new BadRequestException("call.session.not_found"));
+        return verifyParticipant(session, userId);
+    }
+
     private CallSession loadAndVerifyParticipant(String callId, String userId) {
         CallSession session = callSessionRepository.findByIdWithUsers(callId)
                 .orElseThrow(() -> new BadRequestException("call.session.not_found"));
+        return verifyParticipant(session, userId);
+    }
+
+    private CallSession verifyParticipant(CallSession session, String userId) {
         boolean isCaller = session.getCaller() != null && Objects.equals(session.getCaller().getId(), userId);
         boolean isReceiver = session.getReceiver() != null && Objects.equals(session.getReceiver().getId(), userId);
         if (!isCaller && !isReceiver) {
@@ -652,10 +688,22 @@ public class CallService implements ICallService {
     }
 
     private void sendWsToUser(String userId, Map<String, Object> payload) {
-        try {
-            messagingTemplate.convertAndSendToUser(userId, "/queue/call", payload);
-        } catch (Exception e) {
-            log.warn("Failed to push call WS event to user {}: {}", userId, e.getMessage());
+        Runnable emit = () -> {
+            try {
+                messagingTemplate.convertAndSendToUser(userId, "/queue/call", payload);
+            } catch (Exception e) {
+                log.warn("Failed to push call WS event to user {}: {}", userId, e.getMessage());
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    emit.run();
+                }
+            });
+        } else {
+            emit.run();
         }
     }
 

@@ -200,6 +200,7 @@ public class ConversationController {
     }
 
     // 9. Search users for chat (Staff & Admin only, Client is blocked)
+    @PreAuthorize("hasAnyRole('admin', 'staff')")
     @GetMapping("/search-users")
     public ResponseEntity<ApiResponse> searchUsersForChat(
             @AuthenticationPrincipal Jwt jwt,

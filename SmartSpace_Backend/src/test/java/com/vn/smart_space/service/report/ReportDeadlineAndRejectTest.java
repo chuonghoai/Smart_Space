@@ -3,6 +3,7 @@ package com.vn.smart_space.service.report;
 import com.vn.smart_space.consts.EReportSeverity;
 import com.vn.smart_space.consts.EReportStatus;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.EUserStatus;
 import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
 import com.vn.smart_space.dto.request.report.ReportCreateRequest;
 import com.vn.smart_space.dto.response.admin.StaffStatisticsResponse;
@@ -112,7 +113,7 @@ class ReportDeadlineAndRejectTest {
     // Description: Xác minh assignReport cập nhật mức độ nghiêm trọng và tính lại deadline 7 ngày (mức high) tính từ assignedAt.
     @Test
     void assignReportRecalculatesDeadlineFromAssignedAtAndSeverity() {
-        User staff = User.builder().email("s@test.com").fullName("Staff A").role(ERole.staff).language("vi").build();
+        User staff = User.builder().email("s@test.com").fullName("Staff A").role(ERole.staff).status(EUserStatus.active).language("vi").build();
         staff.setId("staff-1");
         Report existing = Report.builder()
                 .title("Nước rò rỉ")
@@ -122,7 +123,7 @@ class ReportDeadlineAndRejectTest {
         existing.setId("rep-2");
         existing.setCreatedAt(LocalDateTime.of(2026, 5, 1, 9, 0));
 
-        when(reportRepository.findById("rep-2")).thenReturn(Optional.of(existing));
+        when(reportRepository.findByIdForUpdate("rep-2")).thenReturn(Optional.of(existing));
         when(userRepository.findById("staff-1")).thenReturn(Optional.of(staff));
         when(userRepository.findByRole(ERole.admin)).thenReturn(List.of());
         when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -159,7 +160,7 @@ class ReportDeadlineAndRejectTest {
         report.setId("rep-3");
         report.setCreatedAt(LocalDateTime.now().minusDays(1));
 
-        when(reportRepository.findById("rep-3")).thenReturn(Optional.of(report));
+        when(reportRepository.findByIdForUpdate("rep-3")).thenReturn(Optional.of(report));
         when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
         when(reportRepository.countStaffReportsGroupByStatus("s1")).thenReturn(List.of());
 
@@ -178,7 +179,7 @@ class ReportDeadlineAndRejectTest {
     void rejectReportFromProcessedThrowsBadRequest() {
         Report report = Report.builder().title("Done").status(EReportStatus.processed).build();
         report.setId("rep-4");
-        when(reportRepository.findById("rep-4")).thenReturn(Optional.of(report));
+        when(reportRepository.findByIdForUpdate("rep-4")).thenReturn(Optional.of(report));
 
         assertThrows(BadRequestException.class,
                 () -> reportService.updateReportStatus("rep-4", "rejected", "Too late", null));
@@ -255,7 +256,7 @@ class ReportDeadlineAndRejectTest {
                 .build();
         report.setId("rep-reopen");
 
-        when(reportRepository.findById("rep-reopen")).thenReturn(Optional.of(report));
+        when(reportRepository.findByIdForUpdate("rep-reopen")).thenReturn(Optional.of(report));
         when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
         when(reportRepository.countStaffReportsGroupByStatus("s-reopen")).thenReturn(List.of());
         when(userRepository.findByRole(ERole.admin)).thenReturn(List.of(admin));

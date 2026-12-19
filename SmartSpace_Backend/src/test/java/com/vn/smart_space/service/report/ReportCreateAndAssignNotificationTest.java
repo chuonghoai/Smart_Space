@@ -33,6 +33,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import com.vn.smart_space.consts.EReportSeverity;
 import com.vn.smart_space.consts.EReportStatus;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.EUserStatus;
 import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
 import com.vn.smart_space.dto.request.report.ReportCreateRequest;
 import com.vn.smart_space.model.Conversation;
@@ -76,7 +77,7 @@ class ReportCreateAndAssignNotificationTest {
     }
 
     private static User user(String id, ERole role) {
-        User u = User.builder().email(id + "@test.com").fullName("User " + id).role(role).language("vi").build();
+        User u = User.builder().email(id + "@test.com").fullName("User " + id).role(role).status(EUserStatus.active).language("vi").build();
         u.setId(id);
         return u;
     }
@@ -128,7 +129,7 @@ class ReportCreateAndAssignNotificationTest {
                 .deadline(LocalDateTime.now().minusDays(5)).build();
         report.setId("rep-1");
         Conversation conv = Conversation.builder().id("conv-1").build();
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(report));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(report));
         when(userRepository.findById("staff-1")).thenReturn(Optional.of(staff));
         when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
         when(conversationService.getOrCreateReportConversation(report)).thenReturn(conv);

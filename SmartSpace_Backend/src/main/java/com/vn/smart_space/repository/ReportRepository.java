@@ -33,6 +33,12 @@ public interface ReportRepository extends JpaRepository<Report, String> {
        List<Report> findTopBySeverityInOrderByCreatedAtDesc(@Param("severities") List<EReportSeverity> severities,
                      Limit limit);
 
+       @Query("SELECT r FROM Report r WHERE r.severity IN :severities AND r.status = :status ORDER BY r.createdAt DESC")
+       List<Report> findTopBySeverityInAndStatusOrderByCreatedAtDesc(
+                     @Param("severities") List<EReportSeverity> severities,
+                     @Param("status") EReportStatus status,
+                     Limit limit);
+
        @Query("SELECT r FROM Report r ORDER BY r.createdAt DESC")
        List<Report> findTopByOrderByCreatedAtDesc(Limit limit);
 
@@ -40,7 +46,8 @@ public interface ReportRepository extends JpaRepository<Report, String> {
        List<Report> findNearestReports(@Param("userLat") Double userLat, @Param("userLong") Double userLong,
                      Limit limit);
 
-       @Query(value = "SELECT * FROM reports r WHERE r.status NOT IN ('REJECTED', 'PROCESSED') " +
+       @Query(value = "SELECT * FROM reports r WHERE r.status NOT IN ('rejected', 'processed') " +
+                     "AND r.latitude IS NOT NULL AND r.longitude IS NOT NULL " +
                      "AND (6371000 * acos(least(1.0, greatest(-1.0, cos(radians(:userLat)) * cos(radians(r.latitude)) * cos(radians(r.longitude) - radians(:userLong)) + sin(radians(:userLat)) * sin(radians(r.latitude)))))) <= :radius "
                      +
                      "ORDER BY (6371000 * acos(least(1.0, greatest(-1.0, cos(radians(:userLat)) * cos(radians(r.latitude)) * cos(radians(r.longitude) - radians(:userLong)) + sin(radians(:userLat)) * sin(radians(r.latitude)))))) ASC", nativeQuery = true)
@@ -230,9 +237,9 @@ public interface ReportRepository extends JpaRepository<Report, String> {
                      "AND (:search IS NULL OR " +
                      "     LOWER(r.id) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                      "     LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                     "     (r.isAnonymous = false AND u IS NOT NULL AND LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%'))) OR "
+                     "     ((r.isAnonymous IS NULL OR r.isAnonymous = false) AND u IS NOT NULL AND LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%'))) OR "
                      +
-                     "     (r.isAnonymous = false AND u IS NOT NULL AND LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')))) "
+                     "     ((r.isAnonymous IS NULL OR r.isAnonymous = false) AND u IS NOT NULL AND LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')))) "
                      +
                      "ORDER BY r.createdAt DESC")
        Page<Report> findAllFiltered(
@@ -659,9 +666,9 @@ public interface ReportRepository extends JpaRepository<Report, String> {
                      "AND (:search IS NULL OR " +
                      "     LOWER(r.id) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                      "     LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                     "     (r.isAnonymous = false AND u IS NOT NULL AND LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%'))) OR "
+                     "     ((r.isAnonymous IS NULL OR r.isAnonymous = false) AND u IS NOT NULL AND LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%'))) OR "
                      +
-                     "     (r.isAnonymous = false AND u IS NOT NULL AND LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')))) "
+                     "     ((r.isAnonymous IS NULL OR r.isAnonymous = false) AND u IS NOT NULL AND LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')))) "
                      +
                      "ORDER BY r.createdAt DESC")
        List<Report> findAllFilteredList(
