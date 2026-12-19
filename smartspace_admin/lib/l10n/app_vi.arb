@@ -330,6 +330,7 @@
   "mapFilterStatus": "Trạng thái",
   "mapFilterSeverity": "Mức độ",
   "mapFilterDateRange": "Khoảng thời gian",
+  "mapFilterCustomDateRange": "Chọn khoảng ngày tùy chỉnh",
   "mapFilterAssignee": "Người được giao",
   "mapFilterAll": "Tất cả",
   "mapFilterClear": "Xóa bộ lọc",

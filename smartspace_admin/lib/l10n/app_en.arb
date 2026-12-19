@@ -330,6 +330,7 @@
   "mapFilterStatus": "Status",
   "mapFilterSeverity": "Severity",
   "mapFilterDateRange": "Date Range",
+  "mapFilterCustomDateRange": "Custom date range",
   "mapFilterAssignee": "Assignee",
   "mapFilterAll": "All",
   "mapFilterClear": "Clear Filters",
