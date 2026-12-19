@@ -1832,6 +1832,30 @@ abstract class AppLocalizations {
   /// **'Send request'**
   String get delegationSendAction;
 
+  /// No description provided for @delegationChatAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get delegationChatAction;
+
+  /// No description provided for @delegationChatOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open chat'**
+  String get delegationChatOpenFailed;
+
+  /// No description provided for @delegationLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking delegation status...'**
+  String get delegationLoading;
+
+  /// No description provided for @delegationLoadStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load delegation option'**
+  String get delegationLoadStateFailed;
+
   /// No description provided for @delegationSentSuccess.
   ///
   /// In en, this message translates to:

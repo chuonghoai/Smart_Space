@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:smartspace_staff/features/chat/data/chat_repository.dart';
+import 'package:smartspace_staff/features/chat/models/conversation_model.dart';
 import 'package:smartspace_staff/features/delegation/models/delegation_model.dart';
 import 'package:smartspace_staff/features/delegation/providers/delegation_providers.dart';
 import 'package:smartspace_staff/l10n/app_localizations.dart';
+import 'package:smartspace_staff/routes/router_path.dart';
 
 /// Bottom sheet nhờ đồng nghiệp làm giùm: chọn người → ghi chú → gửi.
 /// Trả về true khi gửi thành công.
@@ -30,11 +34,63 @@ class _DelegationRequestSheetState extends ConsumerState<DelegationRequestSheet>
   final _noteCtrl = TextEditingController();
   ColleagueModel? _selected;
   bool _sending = false;
+  String? _openingChatForId;
 
   @override
   void dispose() {
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _openChatWithColleague(ColleagueModel colleague) async {
+    if (_openingChatForId != null || _sending) return;
+    final l10n = AppLocalizations.of(context)!;
+    final errorColor = Theme.of(context).colorScheme.error;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
+
+    setState(() => _openingChatForId = colleague.id);
+    try {
+      final res = await ref.read(chatRepositoryProvider).createOrGetConversation(
+            participantIds: [colleague.id],
+          );
+      if (!mounted) return;
+      if (res.success && res.data != null) {
+        final partner = ParticipantModel(
+          userId: colleague.id,
+          name: colleague.fullName,
+          avatarUrl: colleague.avatarUrl,
+          role: 'staff',
+        );
+        setState(() => _openingChatForId = null);
+        navigator.pop();
+        router.push(RouterPath.chatDetailWithId(res.data!.id), extra: partner);
+        return;
+      }
+      setState(() => _openingChatForId = null);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              res.message.isNotEmpty ? res.message : l10n.delegationChatOpenFailed,
+            ),
+            backgroundColor: errorColor,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _openingChatForId = null);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.delegationChatOpenFailed),
+            backgroundColor: errorColor,
+          ),
+        );
+    }
   }
 
   Future<void> _send() async {
@@ -98,7 +154,9 @@ class _DelegationRequestSheetState extends ConsumerState<DelegationRequestSheet>
             Expanded(child: _ColleagueList(
               state: colleagues,
               selectedId: _selected?.id,
+              openingChatForId: _openingChatForId,
               onSelected: (colleague) => setState(() => _selected = colleague),
+              onMessageTap: _openChatWithColleague,
               onLoadMore: () => ref.read(colleagueSearchProvider.notifier).loadMore(),
               onRetry: () => ref.read(colleagueSearchProvider.notifier).loadFirst(),
             )),
@@ -120,18 +178,57 @@ class _DelegationRequestSheetState extends ConsumerState<DelegationRequestSheet>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: _selected == null || _sending ? null : _send,
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                    icon: _sending
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
-                          )
-                        : const Icon(Icons.send_rounded, size: 18),
-                    label: Text(_selected == null ? l10n.delegationChooseColleague : l10n.delegationSendAction),
-                  ),
+                  if (_selected == null)
+                    FilledButton.icon(
+                      onPressed: null,
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      icon: const Icon(Icons.send_rounded, size: 18),
+                      label: Text(l10n.delegationChooseColleague),
+                    )
+                  else
+                    Row(
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _openingChatForId != null || _sending
+                              ? null
+                              : () => _openChatWithColleague(_selected!),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                          ),
+                          icon: _openingChatForId == _selected!.id
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                          label: Text(l10n.delegationChatAction),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _sending ? null : _send,
+                            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                            icon: _sending
+                                ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: cs.onPrimary,
+                                    ),
+                                  )
+                                : const Icon(Icons.send_rounded, size: 18),
+                            label: Text(
+                              l10n.delegationSendAction,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -145,14 +242,18 @@ class _DelegationRequestSheetState extends ConsumerState<DelegationRequestSheet>
 class _ColleagueList extends StatelessWidget {
   final PagedState<ColleagueModel> state;
   final String? selectedId;
+  final String? openingChatForId;
   final ValueChanged<ColleagueModel> onSelected;
+  final ValueChanged<ColleagueModel> onMessageTap;
   final VoidCallback onLoadMore;
   final VoidCallback onRetry;
 
   const _ColleagueList({
     required this.state,
     required this.selectedId,
+    required this.openingChatForId,
     required this.onSelected,
+    required this.onMessageTap,
     required this.onLoadMore,
     required this.onRetry,
   });
@@ -214,9 +315,32 @@ class _ColleagueList extends StatelessWidget {
             subtitle: colleague.positionName != null
                 ? Text(colleague.positionName!, maxLines: 1, overflow: TextOverflow.ellipsis)
                 : null,
-            trailing: Icon(
-              selected ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: selected ? cs.primary : cs.outline,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: l10n.delegationChatAction,
+                  icon: openingChatForId == colleague.id
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 20,
+                          color: cs.primary,
+                        ),
+                  onPressed: openingChatForId != null
+                      ? null
+                      : () => onMessageTap(colleague),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: selected ? cs.primary : cs.outline,
+                ),
+              ],
             ),
           );
         },

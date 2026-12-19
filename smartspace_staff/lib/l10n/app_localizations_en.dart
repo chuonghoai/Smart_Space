@@ -922,6 +922,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get delegationSendAction => 'Send request';
 
   @override
+  String get delegationChatAction => 'Message';
+
+  @override
+  String get delegationChatOpenFailed => 'Could not open chat';
+
+  @override
+  String get delegationLoading => 'Checking delegation status...';
+
+  @override
+  String get delegationLoadStateFailed => 'Could not load delegation option';
+
+  @override
   String get delegationSentSuccess => 'Delegation request sent';
 
   @override

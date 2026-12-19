@@ -17,24 +17,86 @@ class DelegationSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(delegationReportStateProvider(reportId)).valueOrNull;
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final stateAsync = ref.watch(delegationReportStateProvider(reportId));
     final staffId = ref.watch(currentStaffIdProvider).valueOrNull;
-    if (state == null) return const SizedBox.shrink();
 
-    final active = state.activeDelegation;
-    if (active != null) {
-      return Padding(
+    return stateAsync.when(
+      loading: () => Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: _ActiveDelegationBanner(delegation: active, staffId: staffId),
-      );
-    }
-    if (state.canRequest) {
-      return Padding(
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: cs.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
+          child: Row(
+            children: [
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.delegationLoading,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      error: (_, _) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: _RequestButton(reportId: reportId, state: state),
-      );
-    }
-    return const SizedBox.shrink();
+        child: Row(
+          children: [
+            Icon(Icons.error_outline_rounded, size: 18, color: cs.error),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.delegationLoadStateFailed,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.invalidate(delegationReportStateProvider(reportId)),
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
+      ),
+      data: (state) {
+        final active = state.activeDelegation;
+        if (active != null) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _ActiveDelegationBanner(delegation: active, staffId: staffId),
+          );
+        }
+        if (state.canRequest) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _RequestButton(reportId: reportId, state: state),
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
   }
 }
 
