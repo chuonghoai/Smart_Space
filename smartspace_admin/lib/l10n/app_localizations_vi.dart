@@ -3757,6 +3757,29 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tín hiệu SOS này đã đóng nhưng chưa có kết quả xác minh từ Admin. Vui lòng bổ sung phân loại SOS thật hoặc báo nhầm.';
 
   @override
+  String get sosVerifyGuideTitle => 'Bước xác minh SOS là gì?';
+
+  @override
+  String get sosVerifyGuideBulletPurpose =>
+      'Xác nhận tín hiệu SOS đã kết thúc là sự cố thật hay báo nhầm.';
+
+  @override
+  String get sosVerifyGuideBulletImpact =>
+      'Tín hiệu báo nhầm được thống kê để theo dõi và cảnh cáo tái phạm.';
+
+  @override
+  String get sosVerifyGuideBulletOptionalNote =>
+      'Ghi chú là tùy chọn — cần chọn 1 phân loại để lưu xác minh.';
+
+  @override
+  String get sosVerifySelectRequiredHint =>
+      'Chọn 1 phân loại ở trên để bật nút lưu.';
+
+  @override
+  String get sosHistoryUnverifiedHint =>
+      'Các tín hiệu SOS này đã đóng nhưng chưa được phân loại. Nhấn \"Bổ sung xác minh\" để ghi nhận SOS thật hoặc báo nhầm.';
+
+  @override
   String get sosVerificationSectionTitle => 'Kết quả xác minh của Admin';
 
   @override

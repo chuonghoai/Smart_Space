@@ -1916,6 +1916,12 @@
   "sosClientCloseSectionTitle": "Citizen self-close reason",
   "sosVerifyNeededCardTitle": "Admin verification required",
   "sosVerifyNeededCardDesc": "This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).",
+  "sosVerifyGuideTitle": "What is SOS verification?",
+  "sosVerifyGuideBulletPurpose": "Confirm whether the closed alert was a real emergency or a false alarm.",
+  "sosVerifyGuideBulletImpact": "False alarms are counted to monitor and warn repeat offenders.",
+  "sosVerifyGuideBulletOptionalNote": "Adding a note is optional — selecting a classification is required to save.",
+  "sosVerifySelectRequiredHint": "Select one option above to enable saving.",
+  "sosHistoryUnverifiedHint": "These SOS alerts were closed without Admin classification yet. Tap \"Supplement verification\" to record whether each was real or a false alarm.",
   "sosVerificationSectionTitle": "Admin verification",
   "sosVerifiedByLine": "Verified by {name} · {time}",
   "@sosVerifiedByLine": {

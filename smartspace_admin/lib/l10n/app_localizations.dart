@@ -6831,6 +6831,42 @@ abstract class AppLocalizations {
   /// **'This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).'**
   String get sosVerifyNeededCardDesc;
 
+  /// No description provided for @sosVerifyGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is SOS verification?'**
+  String get sosVerifyGuideTitle;
+
+  /// No description provided for @sosVerifyGuideBulletPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm whether the closed alert was a real emergency or a false alarm.'**
+  String get sosVerifyGuideBulletPurpose;
+
+  /// No description provided for @sosVerifyGuideBulletImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'False alarms are counted to monitor and warn repeat offenders.'**
+  String get sosVerifyGuideBulletImpact;
+
+  /// No description provided for @sosVerifyGuideBulletOptionalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a note is optional — selecting a classification is required to save.'**
+  String get sosVerifyGuideBulletOptionalNote;
+
+  /// No description provided for @sosVerifySelectRequiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one option above to enable saving.'**
+  String get sosVerifySelectRequiredHint;
+
+  /// No description provided for @sosHistoryUnverifiedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These SOS alerts were closed without Admin classification yet. Tap \"Supplement verification\" to record whether each was real or a false alarm.'**
+  String get sosHistoryUnverifiedHint;
+
   /// No description provided for @sosVerificationSectionTitle.
   ///
   /// In en, this message translates to:
