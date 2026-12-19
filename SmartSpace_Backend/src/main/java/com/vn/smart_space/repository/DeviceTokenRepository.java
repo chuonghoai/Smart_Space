@@ -21,8 +21,15 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, String
     // Find token
     Optional<DeviceToken> findByUserIdAndFcmToken(String userId, String fcmToken);
 
-    // Delete when Logout
-    void deleteByFcmToken(String fcmToken);
+    // Delete when Logout (scoped strictly to caller's userId)
+    @Modifying
+    @Query("DELETE FROM DeviceToken dt WHERE dt.user.id = :userId AND dt.fcmToken = :fcmToken")
+    void deleteByUserIdAndFcmToken(@Param("userId") String userId, @Param("fcmToken") String fcmToken);
+
+    // Reassign shared device token cleanly across account switches on the same device
+    @Modifying
+    @Query("DELETE FROM DeviceToken dt WHERE dt.fcmToken = :fcmToken AND dt.user.id <> :userId")
+    void deleteByFcmTokenAndUserIdNot(@Param("fcmToken") String fcmToken, @Param("userId") String userId);
 
     // Get fcmToken strings for multicast
     @Query("SELECT dt.fcmToken FROM DeviceToken dt WHERE dt.user.id = :userId")

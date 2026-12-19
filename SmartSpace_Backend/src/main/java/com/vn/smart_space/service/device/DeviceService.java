@@ -3,6 +3,7 @@ package com.vn.smart_space.service.device;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.vn.smart_space.dto.request.device.RegisterFcmTokenRequest;
 import com.vn.smart_space.exception.BadRequestException;
@@ -26,9 +27,13 @@ public class DeviceService implements IDeviceService {
      * If Not Exist - Create New
      */
     @Override
+    @Transactional
     public void registerFcmToken(String userId, String deviceId, RegisterFcmTokenRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadRequestException("User not found"));
+
+        // Gỡ token khỏi tài khoản cũ trước đó trên cùng thiết bị vật lý để tránh rò rỉ push chéo tài khoản
+        deviceTokenRepository.deleteByFcmTokenAndUserIdNot(request.fcmToken(), userId);
 
         DeviceToken deviceToken = deviceTokenRepository.findByUserIdAndFcmToken(userId, request.fcmToken())
                 .orElse(DeviceToken.builder()
@@ -49,8 +54,9 @@ public class DeviceService implements IDeviceService {
 
     // Delete FCM Token when logout
     @Override
-    public void clearFcmToken(String fcmToken) {
-        deviceTokenRepository.deleteByFcmToken(fcmToken);
+    @Transactional
+    public void clearFcmToken(String userId, String fcmToken) {
+        deviceTokenRepository.deleteByUserIdAndFcmToken(userId, fcmToken);
 
     }
 
