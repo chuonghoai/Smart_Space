@@ -1688,6 +1688,42 @@ abstract class AppLocalizations {
   /// **'Clear Filters'**
   String get clearFilters;
 
+  /// No description provided for @reportSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by code, title, reporter email...'**
+  String get reportSearchHint;
+
+  /// No description provided for @reportCountTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reports'**
+  String reportCountTotal(int count);
+
+  /// No description provided for @reportMoreFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get reportMoreFilters;
+
+  /// No description provided for @reportMoreFiltersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters ({count})'**
+  String reportMoreFiltersCount(int count);
+
+  /// No description provided for @reportFilterGroupBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get reportFilterGroupBasic;
+
+  /// No description provided for @reportFilterGroupSla.
+  ///
+  /// In en, this message translates to:
+  /// **'SLA status'**
+  String get reportFilterGroupSla;
+
   /// No description provided for @reporter.
   ///
   /// In en, this message translates to:

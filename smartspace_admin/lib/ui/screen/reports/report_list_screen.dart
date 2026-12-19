@@ -55,7 +55,7 @@ class _ReportListScreenState extends ConsumerState<ReportListScreen> {
                       ),
                       listAsync.whenOrNull(
                             data: (d) => Text(
-                              '${d.totalElements} phản ánh',
+                              l10n.reportCountTotal(d.totalElements),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -92,17 +92,13 @@ class _ReportListScreenState extends ConsumerState<ReportListScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Filter bar
-            const ReportFilterBar(),
-            const SizedBox(height: 12),
-
             // Search
             TextField(
               controller: _searchController,
               onChanged: (v) =>
                   ref.read(reportListProvider.notifier).setSearch(v),
               decoration: InputDecoration(
-                hintText: 'Tìm theo mã, tiêu đề, email người gửi...',
+                hintText: l10n.reportSearchHint,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -129,6 +125,10 @@ class _ReportListScreenState extends ConsumerState<ReportListScreen> {
                 fillColor: theme.colorScheme.surface,
               ),
             ),
+            const SizedBox(height: 12),
+
+            // Filter bar
+            const ReportFilterBar(),
             const SizedBox(height: 16),
 
             // Content
