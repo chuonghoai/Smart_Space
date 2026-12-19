@@ -1,5 +1,6 @@
 server:
   port: 8989
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:native}
 
 spring:
   config:

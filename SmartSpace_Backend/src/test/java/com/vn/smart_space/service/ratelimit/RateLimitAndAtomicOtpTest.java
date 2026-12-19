@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -16,8 +17,10 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,10 +46,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.configuration.ratelimit.ApiRateLimitFilter;
+import com.vn.smart_space.configuration.ratelimit.ClientIpResolver;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.EUserStatus;
 import com.vn.smart_space.dto.TokenPayload;
 import com.vn.smart_space.dto.request.auth.LoginRequest;
 import com.vn.smart_space.dto.request.auth.RegisterRequest;
+import com.vn.smart_space.dto.response.auth.LoginResponse;
 import com.vn.smart_space.dto.response.user.UserResponse;
 import com.vn.smart_space.exception.BadRequestException;
 import com.vn.smart_space.exception.TooManyRequestsException;
@@ -196,6 +202,190 @@ class RateLimitAndAtomicOtpTest {
         assertEquals("auth.login.too_many_attempts", ex.getMessage());
         assertEquals(600L, ex.getRetryAfterSeconds());
         verify(userRepo, never()).findByEmailAndRole(any(), any());
+    }
+
+    @Test
+    void loginBasic_25FailedAttemptsFromSameIp_doesNotLockOtherAccounts() {
+        Map<String, Long> redisCounts = new ConcurrentHashMap<>();
+        AuthenticationService authService = createAuthServiceWithSimulatedLoginRedis(redisCounts);
+
+        // Simulate 25 failed login attempts from the same IP (e.g. localhost/proxy/building NAT) across different emails
+        for (int i = 1; i <= 25; i++) {
+            LoginRequest wrongReq = buildLoginRequest("wrong" + i + "@example.com", ERole.client, "badpass", "127.0.0.1");
+            assertThrows(BadRequestException.class, () -> authService.loginBasic(wrongReq));
+        }
+
+        // Another valid account from the exact same IP MUST still log in without 15-minute lockout
+        LoginRequest validAdminReq = buildLoginRequest("admin@example.com", ERole.admin, "CorrectPass123!", "127.0.0.1");
+        LoginResponse response = authService.loginBasic(validAdminReq);
+        assertNotNull(response);
+        assertEquals("at", response.getAccessToken());
+    }
+
+    @Test
+    void loginBasic_5FailedAttemptsForAccountFromSameIp_locksOnlyThatIpAndAccount() {
+        Map<String, Long> redisCounts = new ConcurrentHashMap<>();
+        AuthenticationService authService = createAuthServiceWithSimulatedLoginRedis(redisCounts);
+
+        // 4 failed attempts return BadRequestException, 5th hits per-(IP + account) lockout
+        for (int i = 1; i <= 4; i++) {
+            LoginRequest wrongReq = buildLoginRequest("victim@example.com", ERole.client, "badpass", "203.0.113.10");
+            assertThrows(BadRequestException.class, () -> authService.loginBasic(wrongReq));
+        }
+        LoginRequest fifthWrong = buildLoginRequest("victim@example.com", ERole.client, "badpass", "203.0.113.10");
+        assertThrows(TooManyRequestsException.class, () -> authService.loginBasic(fifthWrong));
+
+        // Same IP + same victim account is now locked even with right password
+        LoginRequest lockedAttempt = buildLoginRequest("victim@example.com", ERole.client, "CorrectPass123!", "203.0.113.10");
+        assertThrows(TooManyRequestsException.class, () -> authService.loginBasic(lockedAttempt));
+
+        // Different account on the SAME IP MUST NOT be locked
+        LoginRequest otherUserSameIp = buildLoginRequest("admin@example.com", ERole.admin, "CorrectPass123!", "203.0.113.10");
+        assertNotNull(authService.loginBasic(otherUserSameIp));
+
+        // Same victim account from a DIFFERENT IP (e.g. switched to 4G) MUST still succeed and clear counters
+        LoginRequest victimOtherIp = buildLoginRequest("victim@example.com", ERole.client, "CorrectPass123!", "198.51.100.42");
+        assertNotNull(authService.loginBasic(victimOtherIp));
+        assertFalse(redisCounts.containsKey("rate_limit:login_fail:acct:victim@example.com:client"));
+    }
+
+    @Test
+    void loginBasic_10FailedAttemptsAcrossMultipleIps_locksOnlyTargetAccountAndNotOthers() {
+        Map<String, Long> redisCounts = new ConcurrentHashMap<>();
+        AuthenticationService authService = createAuthServiceWithSimulatedLoginRedis(redisCounts);
+
+        // Distributed brute-force: 10 different IPs guessing victim@example.com
+        for (int i = 1; i <= 9; i++) {
+            LoginRequest wrongReq = buildLoginRequest("victim@example.com", ERole.client, "badpass", "203.0.113." + i);
+            assertThrows(BadRequestException.class, () -> authService.loginBasic(wrongReq));
+        }
+        LoginRequest tenthWrong = buildLoginRequest("victim@example.com", ERole.client, "badpass", "203.0.113.10");
+        assertThrows(TooManyRequestsException.class, () -> authService.loginBasic(tenthWrong));
+
+        // Target account is locked even from a fresh IP
+        LoginRequest freshIpVictim = buildLoginRequest("victim@example.com", ERole.client, "CorrectPass123!", "203.0.113.99");
+        assertThrows(TooManyRequestsException.class, () -> authService.loginBasic(freshIpVictim));
+
+        // Other accounts remain completely unaffected
+        LoginRequest validAdmin = buildLoginRequest("admin@example.com", ERole.admin, "CorrectPass123!", "203.0.113.99");
+        assertNotNull(authService.loginBasic(validAdmin));
+    }
+
+    @Test
+    void loginBasic_successfulLogin_clearsBothIpAccountAndAccountFailKeys() {
+        Map<String, Long> redisCounts = new ConcurrentHashMap<>();
+        AuthenticationService authService = createAuthServiceWithSimulatedLoginRedis(redisCounts);
+
+        for (int i = 1; i <= 3; i++) {
+            LoginRequest wrongReq = buildLoginRequest("victim@example.com", ERole.client, "badpass", "203.0.113.5");
+            assertThrows(BadRequestException.class, () -> authService.loginBasic(wrongReq));
+        }
+        assertEquals(3L, redisCounts.get("rate_limit:login_fail:ip_acct:203.0.113.5:victim@example.com:client"));
+        assertEquals(3L, redisCounts.get("rate_limit:login_fail:acct:victim@example.com:client"));
+
+        LoginRequest okReq = buildLoginRequest("victim@example.com", ERole.client, "CorrectPass123!", "203.0.113.5");
+        assertNotNull(authService.loginBasic(okReq));
+
+        assertFalse(redisCounts.containsKey("rate_limit:login_fail:ip_acct:203.0.113.5:victim@example.com:client"));
+        assertFalse(redisCounts.containsKey("rate_limit:login_fail:acct:victim@example.com:client"));
+    }
+
+    @Test
+    void clientIpResolver_picksRightmostClientIpBehindTrustedProxyAndIgnoresUntrustedHeaders() {
+        MockHttpServletRequest directPublic = new MockHttpServletRequest();
+        directPublic.setRemoteAddr("198.51.100.5");
+        directPublic.addHeader("X-Forwarded-For", "1.2.3.4");
+        assertEquals("198.51.100.5", ClientIpResolver.resolve(directPublic));
+
+        MockHttpServletRequest behindCaddyWithSpoofedLeft = new MockHttpServletRequest();
+        behindCaddyWithSpoofedLeft.setRemoteAddr("172.18.0.3");
+        behindCaddyWithSpoofedLeft.addHeader("X-Forwarded-For", "1.1.1.1, 203.0.113.9");
+        assertEquals("203.0.113.9", ClientIpResolver.resolve(behindCaddyWithSpoofedLeft));
+
+        MockHttpServletRequest behindChainedPrivateProxies = new MockHttpServletRequest();
+        behindChainedPrivateProxies.setRemoteAddr("172.18.0.3");
+        behindChainedPrivateProxies.addHeader("X-Forwarded-For", "1.1.1.1, 203.0.113.9, 10.0.0.5");
+        assertEquals("203.0.113.9", ClientIpResolver.resolve(behindChainedPrivateProxies));
+    }
+
+    private static LoginRequest buildLoginRequest(String email, ERole role, String password, String ipAddress) {
+        LoginRequest req = new LoginRequest();
+        req.setEmail(email);
+        req.setRole(role);
+        req.setPassword(password);
+        req.setDeviceId("dev-1");
+        req.setDeviceName("Test Device");
+        req.setPlatform("android");
+        req.setIpAddress(ipAddress);
+        req.setRememberMe(false);
+        return req;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static AuthenticationService createAuthServiceWithSimulatedLoginRedis(Map<String, Long> redisCounts) {
+        UserRepository userRepo = mock(UserRepository.class);
+        User adminUser = User.builder()
+                .email("admin@example.com")
+                .password("encoded-pass")
+                .role(ERole.admin)
+                .status(EUserStatus.active)
+                .build();
+        adminUser.setId("u-admin");
+        User victimUser = User.builder()
+                .email("victim@example.com")
+                .password("encoded-pass")
+                .role(ERole.client)
+                .status(EUserStatus.active)
+                .build();
+        victimUser.setId("u-victim");
+
+        when(userRepo.findByEmailAndRole(any(), any())).thenReturn(Optional.empty());
+        when(userRepo.findByEmailAndRole("admin@example.com", ERole.admin)).thenReturn(Optional.of(adminUser));
+        when(userRepo.findByEmailAndRole("victim@example.com", ERole.client)).thenReturn(Optional.of(victimUser));
+
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        when(passwordEncoder.matches(any(), any())).thenAnswer(
+                inv -> "CorrectPass123!".equals(inv.getArgument(0)) && "encoded-pass".equals(inv.getArgument(1)));
+
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> valOps = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(valOps);
+        when(valOps.get(any())).thenAnswer(inv -> {
+            Long count = redisCounts.get(inv.getArgument(0, String.class));
+            return count != null ? String.valueOf(count) : null;
+        });
+        when(redis.getExpire(any())).thenReturn(900L);
+        when(redis.delete(any(String.class))).thenAnswer(inv -> redisCounts.remove(inv.getArgument(0, String.class)) != null);
+        when(redis.execute(any(RedisScript.class), anyList(), any(Object[].class))).thenAnswer(inv -> {
+            List<String> keys = inv.getArgument(1);
+            String key = keys.get(0);
+            long next = redisCounts.merge(key, 1L, Long::sum);
+            return List.of(next, 900L);
+        });
+
+        IJwtService jwtService = mock(IJwtService.class);
+        when(jwtService.generateAccessToken(any(), any())).thenReturn(
+                TokenPayload.builder().token("at").expiryTime(new Date(System.currentTimeMillis() + 60_000)).build());
+        when(jwtService.generateRefreshToken(any(), anyBoolean())).thenReturn(
+                TokenPayload.builder().token("rt").expiryTime(new Date(System.currentTimeMillis() + 3600_000)).build());
+
+        UserMapper userMapper = mock(UserMapper.class);
+        when(userMapper.toUserResponse(any())).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            return UserResponse.builder().id(u.getId()).email(u.getEmail()).build();
+        });
+
+        return new AuthenticationService(
+                userRepo,
+                mock(InvalidatedTokenRepository.class),
+                mock(RefreshTokenSessionRepository.class),
+                mock(DeviceTokenRepository.class),
+                mock(ApplicationEventPublisher.class),
+                jwtService,
+                mock(IMailService.class),
+                passwordEncoder,
+                redis,
+                userMapper);
     }
 
     @Test

@@ -117,11 +117,11 @@ public class AuthenticationService implements IAuthenticationService {
     }
 
     private static final int MAX_OTP_ATTEMPTS = 5;
+    private static final int MAX_LOGIN_FAIL_PER_IP_ACCOUNT = 5;
     private static final int MAX_LOGIN_FAIL_PER_ACCOUNT = 10;
-    private static final int MAX_LOGIN_FAIL_PER_IP = 20;
     private static final long LOGIN_FAIL_WINDOW_SECONDS = 900L;
+    private static final String LOGIN_FAIL_IP_ACCOUNT_PREFIX = "rate_limit:login_fail:ip_acct:";
     private static final String LOGIN_FAIL_ACCOUNT_PREFIX = "rate_limit:login_fail:acct:";
-    private static final String LOGIN_FAIL_IP_PREFIX = "rate_limit:login_fail:ip:";
 
     private static final DefaultRedisScript<String> VERIFY_OTP_SCRIPT;
     @SuppressWarnings("rawtypes")
@@ -171,24 +171,35 @@ public class AuthenticationService implements IAuthenticationService {
     @Override
     public LoginResponse loginBasic(LoginRequest request) {
         String acctFailKey = buildAccountLoginFailKey(request.getEmail(), request.getRole());
-        String ipFailKey = buildIpLoginFailKey(request.getIpAddress());
-        assertNotLoginRateLimited(acctFailKey, MAX_LOGIN_FAIL_PER_ACCOUNT);
-        if (ipFailKey != null) {
-            assertNotLoginRateLimited(ipFailKey, MAX_LOGIN_FAIL_PER_IP);
+        String ipAcctFailKey = buildIpAccountLoginFailKey(
+                request.getIpAddress(), request.getEmail(), request.getRole());
+        if (ipAcctFailKey != null) {
+            assertNotLoginRateLimited(ipAcctFailKey, MAX_LOGIN_FAIL_PER_IP_ACCOUNT);
         }
+        assertNotLoginRateLimited(acctFailKey, MAX_LOGIN_FAIL_PER_ACCOUNT);
 
         User user = userRepository.findByEmailAndRole(request.getEmail(), request.getRole())
                 .orElse(null);
 
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            recordFailedLoginAttempt(acctFailKey, MAX_LOGIN_FAIL_PER_ACCOUNT);
-            if (ipFailKey != null) {
-                recordFailedLoginAttempt(ipFailKey, MAX_LOGIN_FAIL_PER_IP);
+            Long retryAfter = null;
+            if (ipAcctFailKey != null) {
+                retryAfter = recordFailedLoginAttempt(ipAcctFailKey, MAX_LOGIN_FAIL_PER_IP_ACCOUNT);
+            }
+            Long acctRetryAfter = recordFailedLoginAttempt(acctFailKey, MAX_LOGIN_FAIL_PER_ACCOUNT);
+            if (acctRetryAfter != null && (retryAfter == null || acctRetryAfter > retryAfter)) {
+                retryAfter = acctRetryAfter;
+            }
+            if (retryAfter != null) {
+                throw new TooManyRequestsException("auth.login.too_many_attempts", retryAfter);
             }
             throw new BadRequestException("auth.invalid_credentials");
         }
 
         assertNotBlocked(user);
+        if (ipAcctFailKey != null) {
+            clearLoginFailKey(ipAcctFailKey);
+        }
         clearLoginFailKey(acctFailKey);
 
         if (request.getLanguage() != null && !request.getLanguage().isBlank()) {
@@ -582,11 +593,13 @@ public class AuthenticationService implements IAuthenticationService {
         return LOGIN_FAIL_ACCOUNT_PREFIX + normalizedEmail + ":" + roleName;
     }
 
-    private String buildIpLoginFailKey(String ipAddress) {
+    private String buildIpAccountLoginFailKey(String ipAddress, String email, ERole role) {
         if (ipAddress == null || ipAddress.isBlank()) {
             return null;
         }
-        return LOGIN_FAIL_IP_PREFIX + ipAddress.trim();
+        String normalizedEmail = email != null ? email.trim().toLowerCase() : "unknown";
+        String roleName = role != null ? role.name() : "unknown";
+        return LOGIN_FAIL_IP_ACCOUNT_PREFIX + ipAddress.trim() + ":" + normalizedEmail + ":" + roleName;
     }
 
     private void assertNotLoginRateLimited(String key, int maxAttempts) {
@@ -607,7 +620,7 @@ public class AuthenticationService implements IAuthenticationService {
         }
     }
 
-    private void recordFailedLoginAttempt(String key, int maxAttempts) {
+    private Long recordFailedLoginAttempt(String key, int maxAttempts) {
         try {
             @SuppressWarnings("unchecked")
             List<Object> res = stringRedisTemplate.execute(
@@ -616,16 +629,14 @@ public class AuthenticationService implements IAuthenticationService {
                     String.valueOf(LOGIN_FAIL_WINDOW_SECONDS));
             if (res != null && res.size() >= 2 && res.get(0) instanceof Number count) {
                 if (count.longValue() >= maxAttempts) {
-                    long ttl = res.get(1) instanceof Number n && n.longValue() > 0
+                    return res.get(1) instanceof Number n && n.longValue() > 0
                             ? n.longValue()
                             : LOGIN_FAIL_WINDOW_SECONDS;
-                    throw new TooManyRequestsException("auth.login.too_many_attempts", ttl);
                 }
             }
-        } catch (TooManyRequestsException e) {
-            throw e;
         } catch (Exception ignored) {
         }
+        return null;
     }
 
     private void clearLoginFailKey(String key) {
