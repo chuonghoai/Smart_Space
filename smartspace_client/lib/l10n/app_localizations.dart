@@ -3541,6 +3541,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Toggle report density layer'**
   String get mapDensityToolbarTooltip;
+
+  /// No description provided for @reportUploadInProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending incident report'**
+  String get reportUploadInProgressTitle;
+
+  /// No description provided for @reportUploadImagesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed}/{total} photos uploaded'**
+  String reportUploadImagesSummary(int completed, int total);
+
+  /// No description provided for @reportUploadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report upload failed'**
+  String get reportUploadFailedTitle;
+
+  /// No description provided for @reportUploadPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing images...'**
+  String get reportUploadPreparing;
 }
 
 class _AppLocalizationsDelegate

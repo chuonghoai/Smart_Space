@@ -8,6 +8,7 @@ import 'package:smartspace_client/l10n/app_localizations.dart';
 import 'package:smartspace_client/ui/layout/app_layout.dart';
 import 'package:smartspace_client/features/reports/utils/report_status_ext.dart';
 import 'package:smartspace_client/ui/components/dangerous_reports_slider.dart';
+import 'package:smartspace_client/ui/components/report_upload_progress_banner.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartspace_client/routes/router_path.dart';
 import 'package:smartspace_client/ui/mobile/news/widgets/news_card.dart';
@@ -42,6 +43,7 @@ class MobileHomeScreen extends ConsumerWidget {
                       welcomeText: l10n.welcomeBack,
                       displayName: state.user?.fullname ?? l10n.user,
                     ),
+                    const ReportUploadProgressBanner(),
                     const SizedBox(height: 20),
 
                     const SosHomeCard(),

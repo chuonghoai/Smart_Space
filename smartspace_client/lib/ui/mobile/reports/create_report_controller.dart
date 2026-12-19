@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:ui' as ui;
-import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_client/features/reports/models/report_detail_model.dart';
 import 'package:smartspace_client/features/reports/models/report_dto.dart';
 import 'package:smartspace_client/features/reports/models/report_model.dart';
@@ -14,6 +13,14 @@ import 'package:smartspace_client/features/reports/services/report_service.dart'
 import 'package:smartspace_client/l10n/app_localizations.dart';
 
 class CreateReportController extends ChangeNotifier {
+  static const int maxImages = 10;
+  static const double imageMaxDimension = 1600;
+  static const int imageUploadQuality = 78;
+
+  final ImagePicker _imagePicker;
+  final ReportUploadMediaFn? _uploadMediaFn;
+  final ReportBackgroundUploadService _uploadService;
+
   final titleController = TextEditingController();
   final descriptionController = TextEditingController();
   final addressController = TextEditingController();
@@ -48,6 +55,15 @@ class CreateReportController extends ChangeNotifier {
   bool _isSubmittingEdit = false;
   bool get isSubmittingEdit => _isSubmittingEdit;
 
+  double _editUploadProgress = 0.0;
+  double get editUploadProgress => _editUploadProgress;
+
+  int _editUploadedImagesCount = 0;
+  int get editUploadedImagesCount => _editUploadedImagesCount;
+
+  int _editTotalNewImages = 0;
+  int get editTotalNewImages => _editTotalNewImages;
+
   String? _titleError;
   String? get titleError => _titleError;
 
@@ -60,10 +76,19 @@ class CreateReportController extends ChangeNotifier {
   String? _categoryError;
   String? get categoryError => _categoryError;
 
-  CreateReportController() {
+  CreateReportController({
+    ImagePicker? imagePicker,
+    ReportUploadMediaFn? uploadMediaFn,
+    ReportBackgroundUploadService? uploadService,
+    bool autoLoadLocation = true,
+  })  : _imagePicker = imagePicker ?? ImagePicker(),
+        _uploadMediaFn = uploadMediaFn,
+        _uploadService = uploadService ?? reportBackgroundUploadService {
     latController.addListener(_onLatChanged);
     lngController.addListener(_onLngChanged);
-    _getCurrentLocation();
+    if (autoLoadLocation) {
+      _getCurrentLocation();
+    }
   }
 
   void initForEdit(ReportDetailModel report) {
@@ -168,15 +193,36 @@ class CreateReportController extends ChangeNotifier {
   }
 
   Future<void> pickImage(ImageSource source, BuildContext context) async {
-    if (totalImagesCount >= 10) {
+    final remaining = maxImages - totalImagesCount;
+    if (remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.maxImagesError)),
       );
       return;
     }
 
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: source);
+    if (source == ImageSource.gallery && remaining >= 2) {
+      final pickedFiles = await _imagePicker.pickMultiImage(
+        maxWidth: imageMaxDimension,
+        maxHeight: imageMaxDimension,
+        imageQuality: imageUploadQuality,
+        limit: remaining,
+      );
+      if (pickedFiles.isEmpty) return;
+
+      final selected = pickedFiles.take(remaining).toList();
+      final bytesList = await Future.wait(selected.map((f) => f.readAsBytes()));
+      _images.addAll(bytesList);
+      notifyListeners();
+      return;
+    }
+
+    final pickedFile = await _imagePicker.pickImage(
+      source: source,
+      maxWidth: imageMaxDimension,
+      maxHeight: imageMaxDimension,
+      imageQuality: imageUploadQuality,
+    );
     if (pickedFile != null) {
       final bytes = await pickedFile.readAsBytes();
       _images.add(bytes);
@@ -228,8 +274,6 @@ class CreateReportController extends ChangeNotifier {
   }) {
     if (!validate(context, requireCategory: requireCategory)) return;
 
-    final l10n = AppLocalizations.of(context)!;
-
     final dto = ReportDto(
       title: titleController.text.trim(),
       description: descriptionController.text.trim(),
@@ -242,29 +286,14 @@ class CreateReportController extends ChangeNotifier {
       categoryId: _selectedCategoryId,
     );
 
-    // Bắt đầu background upload
-    reportBackgroundUploadService.startUploadAndCreateReport(
-      dto, 
-      _images,
+    // Bắt đầu background upload với bản sao danh sách ảnh (tiến trình hiển thị qua ReportUploadProgressBanner trên Home)
+    _uploadService.startUploadAndCreateReport(
+      dto,
+      List<Uint8List>.from(_images),
       onSuccess: onSuccess,
     );
 
-    // Hiện snackbar đang gửi
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: ListenableBuilder(
-          listenable: reportBackgroundUploadService,
-          builder: (context, child) {
-            final current = reportBackgroundUploadService.currentStep;
-            final total = reportBackgroundUploadService.totalSteps;
-            return Text(l10n.sendingReportProgress(current, total));
-          },
-        ),
-        duration: const Duration(seconds: 15),
-      ),
-    );
-
-    // Route về Home ngay lập tức
+    // Route về Home ngay lập tức để xem thanh tiến trình trực tiếp
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
@@ -287,20 +316,27 @@ class CreateReportController extends ChangeNotifier {
     }
 
     _isSubmittingEdit = true;
+    _editTotalNewImages = _images.length;
+    _editUploadedImagesCount = 0;
+    _editUploadProgress = _images.isEmpty ? 0.5 : 0.0;
     notifyListeners();
 
     try {
-      // 1. Upload newly picked images
-      List<String> newUploadedUrls = [];
-      for (int i = 0; i < _images.length; i++) {
-        String url = await mediaUploadUtil.uploadMedia(
-          _images[i],
-          'report_edit_${DateTime.now().millisecondsSinceEpoch}_$i.jpg',
-        );
-        if (url.isNotEmpty) {
-          newUploadedUrls.add(url);
-        }
-      }
+      // 1. Upload newly picked images concurrently with byte-level progress
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final newUploadedUrls = await uploadImagesConcurrently(
+        images: List<Uint8List>.from(_images),
+        fileNameBuilder: (i) => 'report_edit_${timestamp}_$i.jpg',
+        uploadFn: _uploadMediaFn,
+        onProgress: (fraction, completedCount) {
+          _editUploadedImagesCount = completedCount;
+          _editUploadProgress = (fraction * 0.90).clamp(0.0, 0.90);
+          notifyListeners();
+        },
+      );
+
+      _editUploadProgress = 0.92;
+      notifyListeners();
 
       // 2. Combine existing with new
       final allImages = [..._existingImageUrls, ...newUploadedUrls];
@@ -322,6 +358,8 @@ class CreateReportController extends ChangeNotifier {
       final response = await reportService.updateReport(_reportToEdit!.id, dto);
 
       if (response.success && response.data != null) {
+        _editUploadProgress = 1.0;
+        notifyListeners();
         if (onSuccess != null) {
           onSuccess(response.data!);
         }

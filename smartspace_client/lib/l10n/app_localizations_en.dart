@@ -1883,4 +1883,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapDensityToolbarTooltip => 'Toggle report density layer';
+
+  @override
+  String get reportUploadInProgressTitle => 'Sending incident report';
+
+  @override
+  String reportUploadImagesSummary(int completed, int total) {
+    return '$completed/$total photos uploaded';
+  }
+
+  @override
+  String get reportUploadFailedTitle => 'Report upload failed';
+
+  @override
+  String get reportUploadPreparing => 'Preparing images...';
 }
