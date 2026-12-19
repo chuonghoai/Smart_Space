@@ -1,12 +1,12 @@
 package com.vn.smart_space.service.ratelimit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.MessageSource;
+import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -57,7 +59,6 @@ import com.vn.smart_space.repository.RefreshTokenSessionRepository;
 import com.vn.smart_space.repository.UserRepository;
 import com.vn.smart_space.service.auth.AuthenticationService;
 import com.vn.smart_space.service.auth.IAuthenticationService;
-import com.vn.smart_space.service.i18n.MessageService;
 import com.vn.smart_space.service.jwt.IJwtService;
 import com.vn.smart_space.service.mail.IMailService;
 import com.vn.smart_space.service.user.UserService;
@@ -71,26 +72,32 @@ class RateLimitAndAtomicOtpTest {
         }
     }
 
+    private static MessageSource createRealMessageSource() {
+        ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
+        ms.setBasenames("i18n/messages");
+        ms.setDefaultEncoding("UTF-8");
+        ms.setFallbackToSystemLocale(false);
+        return ms;
+    }
+
     @Test
-    void rateLimitFilter_returns429WhenLoginOrOtpLimitExceededFromSameIp() throws Exception {
+    void rateLimitFilter_returns429WithLocalizedViAndEnMessagesWhenLimitExceeded() throws Exception {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         when(redis.execute(any(RedisScript.class), anyList(), any(Object[].class)))
                 .thenThrow(new RuntimeException("redis unavailable in unit test"));
 
         ApiRateLimitService service = new ApiRateLimitService(redis, true);
-        MessageService messageService = mock(MessageService.class);
-        when(messageService.get(eq("rate_limit.too_many_requests"), anyString()))
-                .thenReturn("Too many requests");
+        MessageSource messageSource = createRealMessageSource();
 
         ApiRateLimitFilter filter = new ApiRateLimitFilter(
-                service, messageService, new ObjectMapper(),
+                service, messageSource, new ObjectMapper(),
                 3, 60,  // login max=3
                 2, 60,  // otp-send max=2
                 5, 60,  // otp-verify max=5
                 5, 60   // write-api max=5
         );
 
-        // 3 allowed login calls, 4th returns 429 Too Many Requests
+        // 3 allowed login calls, 4th (no Accept-Language) returns localized VI message, never raw key
         for (int i = 1; i <= 4; i++) {
             MockHttpServletRequest req = new MockHttpServletRequest("POST", "/auth/login");
             req.setServletPath("/auth/login");
@@ -103,9 +110,22 @@ class RateLimitAndAtomicOtpTest {
             } else {
                 assertEquals(HttpStatus.TOO_MANY_REQUESTS.value(), res.getStatus());
                 assertNotNull(res.getHeader("Retry-After"));
-                assertTrue(res.getContentAsString().contains("Too many requests"));
+                String body = res.getContentAsString();
+                assertTrue(body.contains("Quá nhiều yêu cầu"), "Expected localized VI message, got: " + body);
+                assertFalse(body.contains("rate_limit.too_many_requests"), "Must not expose raw i18n key");
             }
         }
+
+        // 5th call with Accept-Language: en-US returns localized EN message
+        MockHttpServletRequest enReq = new MockHttpServletRequest("POST", "/auth/login");
+        enReq.setServletPath("/auth/login");
+        enReq.setRemoteAddr("203.0.113.10");
+        enReq.addHeader("Accept-Language", "en-US,en;q=0.9");
+        MockHttpServletResponse enRes = new MockHttpServletResponse();
+        filter.doFilter(enReq, enRes, new MockFilterChain());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS.value(), enRes.getStatus());
+        assertTrue(enRes.getContentAsString().contains("Too many requests"));
+        assertFalse(enRes.getContentAsString().contains("rate_limit.too_many_requests"));
 
         // 2 allowed OTP sends from same IP, 3rd returns 429
         for (int i = 1; i <= 3; i++) {
@@ -126,11 +146,10 @@ class RateLimitAndAtomicOtpTest {
                 .thenThrow(new RuntimeException("use local fallback"));
 
         ApiRateLimitService service = new ApiRateLimitService(redis, true);
-        MessageService messageService = mock(MessageService.class);
-        when(messageService.get(eq("rate_limit.too_many_requests"), anyString())).thenReturn("Too many requests");
+        MessageSource messageSource = createRealMessageSource();
 
         ApiRateLimitFilter filter = new ApiRateLimitFilter(
-                service, messageService, new ObjectMapper(),
+                service, messageSource, new ObjectMapper(),
                 2, 60, 2, 60, 5, 60, 5, 60);
 
         for (int i = 1; i <= 3; i++) {

@@ -2,8 +2,10 @@ package com.vn.smart_space.configuration.ratelimit;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -11,7 +13,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.dto.ApiResponse;
-import com.vn.smart_space.service.i18n.MessageService;
 import com.vn.smart_space.service.ratelimit.ApiRateLimitService;
 
 import jakarta.servlet.FilterChain;
@@ -27,7 +28,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class ApiRateLimitFilter extends OncePerRequestFilter {
 
     private final ApiRateLimitService rateLimitService;
-    private final MessageService messageService;
+    private final MessageSource messageSource;
     private final ObjectMapper objectMapper;
 
     private final int loginMaxRequests;
@@ -41,7 +42,7 @@ public class ApiRateLimitFilter extends OncePerRequestFilter {
 
     public ApiRateLimitFilter(
             ApiRateLimitService rateLimitService,
-            MessageService messageService,
+            MessageSource messageSource,
             ObjectMapper objectMapper,
             @Value("${app.rate-limit.login.max-requests:30}") int loginMaxRequests,
             @Value("${app.rate-limit.login.window-seconds:60}") long loginWindowSeconds,
@@ -52,7 +53,7 @@ public class ApiRateLimitFilter extends OncePerRequestFilter {
             @Value("${app.rate-limit.write-api.max-requests:60}") int writeApiMaxRequests,
             @Value("${app.rate-limit.write-api.window-seconds:60}") long writeApiWindowSeconds) {
         this.rateLimitService = rateLimitService;
-        this.messageService = messageService;
+        this.messageSource = messageSource;
         this.objectMapper = objectMapper;
         this.loginMaxRequests = loginMaxRequests;
         this.loginWindowSeconds = loginWindowSeconds;
@@ -96,17 +97,39 @@ public class ApiRateLimitFilter extends OncePerRequestFilter {
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
+            Locale locale = resolveLocale(request);
+            String defaultMessage = "en".equals(locale.getLanguage())
+                    ? "Too many requests. Please try again later!"
+                    : "Quá nhiều yêu cầu, vui lòng thử lại sau!";
+            String localizedMessage = messageSource.getMessage(
+                    "rate_limit.too_many_requests",
+                    null,
+                    defaultMessage,
+                    locale);
+
             ApiResponse body = ApiResponse.builder()
                     .success(false)
-                    .message(messageService.get(
-                            "rate_limit.too_many_requests",
-                            "Quá nhiều yêu cầu, vui lòng thử lại sau!"))
+                    .message(localizedMessage)
                     .build();
             response.getWriter().write(objectMapper.writeValueAsString(body));
             return;
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    static Locale resolveLocale(HttpServletRequest request) {
+        String acceptLanguage = request != null ? request.getHeader("Accept-Language") : null;
+        if (acceptLanguage != null && !acceptLanguage.isBlank()) {
+            String primary = acceptLanguage.split(",")[0].trim().toLowerCase(Locale.ROOT);
+            if (primary.startsWith("en")) {
+                return Locale.forLanguageTag("en");
+            }
+            if (primary.startsWith("vi")) {
+                return Locale.forLanguageTag("vi");
+            }
+        }
+        return Locale.forLanguageTag("vi");
     }
 
     private Policy resolvePolicy(String method, String path) {
