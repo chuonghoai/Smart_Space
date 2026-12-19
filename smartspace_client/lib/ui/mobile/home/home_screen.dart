@@ -60,9 +60,21 @@ class MobileHomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
 
-                    // Compact single-row Quick Actions strip (C4)
+                    // Compact single-row Quick Actions strip (C4 & C5: Incident Map prominent & distinct from News)
                     Row(
                       children: [
+                        Expanded(
+                          child: _QuickActionCard(
+                            key: const ValueKey('home_quick_action_incident_map'),
+                            title: l10n.incidentMap,
+                            icon: Icons.map_rounded,
+                            isHighlighted: true,
+                            onTap: () {
+                              context.push(RouterPath.map);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: _QuickActionCard(
                             title: l10n.myReports,
@@ -75,18 +87,10 @@ class MobileHomeScreen extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _QuickActionCard(
-                            title: l10n.map,
-                            icon: Icons.map_outlined,
-                            onTap: () {
-                              context.push(RouterPath.map);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _QuickActionCard(
+                            key: const ValueKey('home_quick_action_news'),
                             title: l10n.news,
                             icon: Icons.article_outlined,
+                            isMuted: true,
                             onTap: () {
                               context.push(RouterPath.news);
                             },
@@ -97,6 +101,7 @@ class MobileHomeScreen extends ConsumerWidget {
                           child: _QuickActionCard(
                             title: l10n.instructions,
                             icon: Icons.help_outline_rounded,
+                            isMuted: true,
                             onTap: () {
                               // TODO: Navigate to instructions
                             },
@@ -504,26 +509,48 @@ class _QuickActionCard extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final int badgeCount;
+  final bool isHighlighted;
+  final bool isMuted;
 
   const _QuickActionCard({
+    super.key,
     required this.title,
     required this.icon,
     required this.onTap,
     // ignore: unused_element_parameter
     this.badgeCount = 0,
+    this.isHighlighted = false,
+    this.isMuted = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    final Color cardBg = isHighlighted ? cs.primaryContainer : cs.surface;
+    final Color borderColor = isHighlighted
+        ? cs.primary.withValues(alpha: 0.55)
+        : cs.outlineVariant.withValues(alpha: 0.45);
+    final Color iconBg = isHighlighted
+        ? cs.primary
+        : (isMuted
+            ? cs.surfaceContainerHighest.withValues(alpha: 0.75)
+            : cs.primary.withValues(alpha: 0.1));
+    final Color iconColor = isHighlighted
+        ? cs.onPrimary
+        : (isMuted ? cs.onSurfaceVariant : cs.primary);
+    final Color textColor =
+        isHighlighted ? cs.onPrimaryContainer : cs.onSurface;
 
     return Material(
-      color: theme.colorScheme.surface,
+      color: cardBg,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+          color: borderColor,
+          width: isHighlighted ? 1.2 : 1.0,
         ),
       ),
       child: InkWell(
@@ -538,14 +565,14 @@ class _QuickActionCard extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  color: iconBg,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    Icon(icon, color: theme.colorScheme.primary, size: 20),
+                    Icon(icon, color: iconColor, size: 20),
                     if (badgeCount > 0)
                       Positioned(
                         top: -3,
@@ -556,13 +583,13 @@ class _QuickActionCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.error,
+                            color: cs.error,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             badgeCount > 9 ? '9+' : badgeCount.toString(),
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onError,
+                              color: cs.onError,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                             ),
@@ -580,8 +607,9 @@ class _QuickActionCard extends StatelessWidget {
                     title,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                      fontWeight:
+                          isHighlighted ? FontWeight.w700 : FontWeight.w600,
                       height: 1.15,
                     ),
                     maxLines: 2,

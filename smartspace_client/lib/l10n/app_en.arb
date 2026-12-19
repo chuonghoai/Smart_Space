@@ -816,5 +816,8 @@
     }
   },
   "reportUploadFailedTitle": "Report upload failed",
-  "reportUploadPreparing": "Preparing images..."
+  "reportUploadPreparing": "Preparing images...",
+  "incidentMap": "Incident Map",
+  "sidebarSectionReports": "Incidents & Map",
+  "sidebarSectionInfo": "News & Support"
 }

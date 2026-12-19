@@ -1890,4 +1890,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get reportUploadPreparing => 'Đang chuẩn bị hình ảnh...';
+
+  @override
+  String get incidentMap => 'Bản đồ sự cố';
+
+  @override
+  String get sidebarSectionReports => 'Sự cố & Bản đồ';
+
+  @override
+  String get sidebarSectionInfo => 'Tin tức & Hỗ trợ';
 }
