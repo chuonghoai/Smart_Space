@@ -3,7 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mobile_shared/core/utils/report_category_helper.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
+import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_client/features/reports/models/report_category_model.dart';
 import 'package:smartspace_client/features/reports/models/report_detail_model.dart';
 import 'package:smartspace_client/features/reports/providers/report_providers.dart';
@@ -319,18 +320,20 @@ class _CreateReportForm extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // Section 2: Địa điểm & Bản đồ (Location & Map)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+          Material(
+            color: theme.colorScheme.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
+              side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Row(
                   children: [
                     Icon(
@@ -350,16 +353,95 @@ class _CreateReportForm extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // Address
+                // Address (prefilled from resident profile / saved apartment address — C6)
                 TextField(
+                  key: const ValueKey('create_report_address_field'),
                   controller: controller.addressController,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: l10n.reportAddressLabel,
+                    hintText: l10n.reportAddressHint,
+                    helperText: controller.isAddressPrefilled
+                        ? l10n.reportAddressPrefilledHelper
+                        : null,
+                    helperMaxLines: 2,
                     prefixIcon: const Icon(Icons.location_on_outlined),
+                    suffixIcon: controller.addressController.text.isNotEmpty
+                        ? IconButton(
+                            key: const ValueKey('clear_report_address_button'),
+                            tooltip: l10n.clearAddressTooltip,
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: controller.clearAddress,
+                          )
+                        : null,
                   ),
                 ),
-                const SizedBox(height: 14),
+                if (!controller.isEditing &&
+                    controller.suggestedAddresses.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.reportRecentAddressesLabel,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: controller.suggestedAddresses.map((addr) {
+                      final isSelected =
+                          controller.addressController.text.trim().toLowerCase() ==
+                              addr.toLowerCase();
+                      return ChoiceChip(
+                        label: Text(
+                          addr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        selected: isSelected,
+                        selectedColor: theme.colorScheme.primaryContainer,
+                        backgroundColor: theme.colorScheme.surfaceContainerLow,
+                        side: BorderSide(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outlineVariant,
+                        ),
+                        labelStyle: theme.textTheme.labelMedium?.copyWith(
+                          color: isSelected
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onSurface,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                        onSelected: (_) =>
+                            controller.selectSuggestedAddress(addr),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                if (!controller.isEditing) ...[
+                  const SizedBox(height: 4),
+                  CheckboxListTile(
+                    key: const ValueKey('save_default_address_checkbox'),
+                    value: controller.saveAsDefaultAddress,
+                    onChanged: (val) =>
+                        controller.setSaveAsDefaultAddress(val ?? false),
+                    title: Text(
+                      l10n.reportSaveDefaultAddress,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    visualDensity: VisualDensity.compact,
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ],
+                const SizedBox(height: 10),
 
                 // Location Description
                 TextField(
@@ -379,9 +461,12 @@ class _CreateReportForm extends ConsumerWidget {
                       child: TextField(
                         controller: controller.latController,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Latitude',
-                          prefixIcon: Icon(Icons.explore_outlined, size: 20),
+                        decoration: InputDecoration(
+                          labelText: (SharedLocalizations.of(context) ??
+                                  lookupSharedLocalizations(
+                                      localeProvider.locale))
+                              .latitudeLabel,
+                          prefixIcon: const Icon(Icons.explore_outlined, size: 20),
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -394,9 +479,12 @@ class _CreateReportForm extends ConsumerWidget {
                       child: TextField(
                         controller: controller.lngController,
                         textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: 'Longitude',
-                          prefixIcon: Icon(Icons.explore_outlined, size: 20),
+                        decoration: InputDecoration(
+                          labelText: (SharedLocalizations.of(context) ??
+                                  lookupSharedLocalizations(
+                                      localeProvider.locale))
+                              .longitudeLabel,
+                          prefixIcon: const Icon(Icons.explore_outlined, size: 20),
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -484,6 +572,7 @@ class _CreateReportForm extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
             ),
           ),
           const SizedBox(height: 16),
@@ -673,11 +762,12 @@ class _CreateReportForm extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // Section 4: Tùy chọn ẩn danh (Anonymous Option)
-          Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+          Material(
+            color: theme.colorScheme.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
+              side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
@@ -727,12 +817,64 @@ class _CreateReportForm extends ConsumerWidget {
                         context: context,
                         barrierDismissible: false,
                         builder: (ctx) => AlertDialog(
-                          content: Row(
-                            children: [
-                              const CircularProgressIndicator(),
-                              const SizedBox(width: 16),
-                              Expanded(child: Text(l10n.uploadingReport)),
-                            ],
+                          content: ListenableBuilder(
+                            listenable: controller,
+                            builder: (dialogCtx, _) {
+                              final dialogTheme = Theme.of(dialogCtx);
+                              final progress =
+                                  controller.editUploadProgress.clamp(0.0, 1.0);
+                              final percent = (progress * 100).round();
+                              final statusText = controller.editTotalNewImages > 0 &&
+                                      progress < 0.92
+                                  ? l10n.reportUploadImagesSummary(
+                                      controller.editUploadedImagesCount,
+                                      controller.editTotalNewImages,
+                                    )
+                                  : l10n.uploadingReport;
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          statusText,
+                                          style: dialogTheme
+                                              .textTheme.bodyMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '$percent%',
+                                        style: dialogTheme.textTheme.labelLarge
+                                            ?.copyWith(
+                                          color:
+                                              dialogTheme.colorScheme.primary,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: LinearProgressIndicator(
+                                      value: progress,
+                                      minHeight: 6,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       );
@@ -770,41 +912,14 @@ class _CreateReportForm extends ConsumerWidget {
           else
             FilledButton.icon(
               onPressed: () {
-                if (!controller.validate(
+                final reportsNotifier = ref.read(reportsProvider.notifier);
+                controller.submit(
                   context,
                   requireCategory: requireCategory,
-                )) {
-                  return;
-                }
-                // Show dialog
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (ctx) => AlertDialog(
-                    content: Row(
-                      children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(width: 16),
-                        Expanded(child: Text(l10n.uploadingReport)),
-                      ],
-                    ),
-                  ),
+                  onSuccess: (report) {
+                    reportsNotifier.addNewReport(report);
+                  },
                 );
-
-                final reportsNotifier = ref.read(reportsProvider.notifier);
-
-                // Allow UI to render the dialog before submitting and popping to home
-                Future.delayed(const Duration(milliseconds: 500), () {
-                  if (!context.mounted) return;
-                  Navigator.of(context).pop();
-                  controller.submit(
-                    context,
-                    requireCategory: requireCategory,
-                    onSuccess: (report) {
-                      reportsNotifier.addNewReport(report);
-                    },
-                  );
-                });
               },
               icon: const Icon(Icons.send_rounded, size: 18),
               label: Text(

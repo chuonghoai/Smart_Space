@@ -16,6 +16,8 @@ public interface ReportCategoryRepository extends JpaRepository<ReportCategory, 
 
     boolean existsByCodeIgnoreCaseAndIdNot(String code, String id);
 
+    boolean existsByPositionsId(String positionId);
+
     @EntityGraph(attributePaths = { "positions" })
     List<ReportCategory> findAllByOrderByDisplayOrderAscNameViAsc();
 

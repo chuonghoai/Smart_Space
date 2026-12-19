@@ -2,6 +2,7 @@ package com.vn.smart_space.service.notification;
 
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.dto.PageResponse;
 import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.response.notification.NotificationCountResponse;
@@ -23,6 +25,7 @@ import com.vn.smart_space.dto.response.notification.NotificationResponse;
 import com.vn.smart_space.exception.ResourceNotFoundException;
 import com.vn.smart_space.model.Notification;
 import com.vn.smart_space.model.User;
+import com.vn.smart_space.model.UserNotificationState;
 import com.vn.smart_space.repository.NotificationRepository;
 import com.vn.smart_space.repository.UserNotificationStateRepository;
 import com.vn.smart_space.repository.UserRepository;
@@ -36,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 public class NotificationServiceImpl implements INotificationService {
 
     private static final int MY_NOTIFICATIONS_MAX_PAGE_SIZE = 50;
+    private static final ObjectMapper ACTION_DATA_MAPPER = new ObjectMapper();
 
     private final NotificationRepository notificationRepository;
     private final UserNotificationStateRepository userNotificationStateRepository;
@@ -88,16 +92,33 @@ public class NotificationServiceImpl implements INotificationService {
         Page<Notification> notifs = unreadOnly
                 ? notificationRepository.findUnreadPersonalByUserId(userId, pageable)
                 : notificationRepository.findByUserIdOrUserIsNullOrderByCreatedAtDesc(userId, pageable);
-        
+
+        List<String> broadcastIds = notifs.getContent().stream()
+                .filter(n -> n.getUser() == null && n.getId() != null)
+                .map(Notification::getId)
+                .toList();
+        Map<String, Boolean> broadcastReadStates = broadcastIds.isEmpty()
+                ? Map.of()
+                : userNotificationStateRepository.findByUserIdAndNotificationIdIn(userId, broadcastIds).stream()
+                        .filter(state -> state.getNotification() != null && state.getNotification().getId() != null)
+                        .collect(Collectors.toMap(
+                                state -> state.getNotification().getId(),
+                                state -> Boolean.TRUE.equals(state.getIsRead()),
+                                (a, b) -> a || b
+                        ));
+
         List<NotificationResponse> content = notifs.getContent().stream()
                 .map(n -> {
                     long createdAtEpoch = n.getCreatedAt() != null ? n.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() : 0L;
+                    boolean isRead = n.getUser() == null
+                            ? broadcastReadStates.getOrDefault(n.getId(), Boolean.TRUE.equals(n.getIsRead()))
+                            : Boolean.TRUE.equals(n.getIsRead());
                     return NotificationResponse.builder()
                         .id(n.getId())
                         .title(n.getTitle())
                         .message(n.getMessage())
                         .imageUrl(n.getImageUrl())
-                        .isRead(n.getIsRead())
+                        .isRead(isRead)
                         .createdAt(createdAtEpoch)
                         .actionData(n.getActionData())
                         .build();
@@ -117,9 +138,16 @@ public class NotificationServiceImpl implements INotificationService {
     @Transactional
     public void markAllAsRead(String userId) {
         List<Notification> unreads = notificationRepository.findByUserIdAndIsReadFalse(userId);
-        unreads.forEach(n -> n.setIsRead(true));
-        notificationRepository.saveAll(unreads);
-        // Note: Broadcast notification read tracking can be added here if needed
+        if (!unreads.isEmpty()) {
+            unreads.forEach(n -> n.setIsRead(true));
+            notificationRepository.saveAll(unreads);
+        }
+
+        List<UserNotificationState> unreadBroadcasts = userNotificationStateRepository.findByUserIdAndIsReadFalse(userId);
+        if (!unreadBroadcasts.isEmpty()) {
+            unreadBroadcasts.forEach(state -> state.setIsRead(true));
+            userNotificationStateRepository.saveAll(unreadBroadcasts);
+        }
     }
 
     @Override
@@ -127,7 +155,26 @@ public class NotificationServiceImpl implements INotificationService {
     public void markAsRead(String userId, String notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification not found"));
-        
+
+        if (notification.getUser() == null) {
+            UserNotificationState state = userNotificationStateRepository
+                    .findByUserIdAndNotificationId(userId, notificationId)
+                    .orElseGet(() -> {
+                        User user = new User();
+                        user.setId(userId);
+                        return UserNotificationState.builder()
+                                .user(user)
+                                .notification(notification)
+                                .isRead(false)
+                                .build();
+                    });
+            if (!Boolean.TRUE.equals(state.getIsRead())) {
+                state.setIsRead(true);
+                userNotificationStateRepository.save(state);
+            }
+            return;
+        }
+
         if (!notification.getUser().getId().equals(userId)) {
             throw new ResourceNotFoundException("Notification not found");
         }
@@ -168,8 +215,14 @@ public class NotificationServiceImpl implements INotificationService {
                         String.format("[%s] Chào %s! Đây là thông báo thử nghiệm ngôn ngữ (%s) gửi từ hệ thống SmartSpace.", roleName, recipientName, langDisplayName),
                         userLocale);
 
-                String actionData = String.format("{\"type\": \"TEST_BROADCAST\", \"payload\": {\"language\": \"%s\", \"userId\": \"%s\", \"role\": \"%s\"}}",
-                        userLocale.getLanguage(), user.getId(), roleName);
+                Map<String, Object> actionPayload = new LinkedHashMap<>();
+                actionPayload.put("language", userLocale.getLanguage());
+                actionPayload.put("userId", user.getId());
+                actionPayload.put("role", roleName);
+                Map<String, Object> actionRoot = new LinkedHashMap<>();
+                actionRoot.put("type", "TEST_BROADCAST");
+                actionRoot.put("payload", actionPayload);
+                String actionData = ACTION_DATA_MAPPER.writeValueAsString(actionRoot);
 
                 // 1. Lưu DB Notification
                 createNotification(user.getId(), title, message, actionData, null);

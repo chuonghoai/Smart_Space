@@ -730,6 +730,8 @@
     }
   },
   "sosSendNow": "Gửi SOS ngay",
+  "sosCancelCountdown": "Hủy gửi SOS",
+  "sosCountdownCancelHint": "Nhấn Hủy gửi SOS nếu bạn trượt nhầm. Tín hiệu sẽ tự động gửi khi hết thời gian đếm ngược.",
   "sosLocationRequiredToSend": "Vui lòng bật vị trí thiết bị để gửi tín hiệu SOS.",
   "sosTurnOnLocation": "Bật vị trí",
   "sosStatusWaiting": "Đang chờ tiếp nhận",
@@ -798,5 +800,30 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "mapDensityToolbarLabel": "Mật độ",
+  "mapDensityToolbarTooltip": "Bật/tắt lớp mật độ phản ánh",
+  "reportUploadInProgressTitle": "Đang gửi phản ánh sự cố",
+  "reportUploadImagesSummary": "Đã tải {completed}/{total} ảnh",
+  "@reportUploadImagesSummary": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "reportUploadFailedTitle": "Gửi phản ánh thất bại",
+  "reportUploadPreparing": "Đang chuẩn bị hình ảnh...",
+  "incidentMap": "Bản đồ sự cố",
+  "sidebarSectionReports": "Sự cố & Bản đồ",
+  "sidebarSectionInfo": "Tin tức & Hỗ trợ",
+  "reportAddressHint": "VD: Tòa A - Căn hộ 1205",
+  "reportAddressPrefilledHelper": "Đã điền sẵn từ hồ sơ cư dân hoặc địa chỉ đã lưu",
+  "reportRecentAddressesLabel": "Địa chỉ đã lưu & gần đây",
+  "reportSaveDefaultAddress": "Lưu làm địa chỉ căn hộ mặc định",
+  "clearAddressTooltip": "Xóa địa chỉ",
+  "defaultApartmentAddressLabel": "Địa chỉ căn hộ mặc định"
 }

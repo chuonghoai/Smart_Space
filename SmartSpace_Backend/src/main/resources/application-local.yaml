@@ -8,3 +8,8 @@ spring:
 smartspace:
   database:
     local-only: true
+
+app:
+  seed:
+    default-accounts:
+      enabled: true

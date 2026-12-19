@@ -32,22 +32,25 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
 
-    @Value("${PW_ADMIN_EMAIL:admin@gmail.com}")
+    @Value("${app.seed.default-accounts.enabled:false}")
+    private boolean seedDefaultAccountsEnabled;
+
+    @Value("${PW_ADMIN_EMAIL:}")
     private String defaultAdminEmail;
 
-    @Value("${PW_ADMIN_PASSWORD:Ad123456!}")
+    @Value("${PW_ADMIN_PASSWORD:}")
     private String defaultAdminPassword;
 
-    @Value("${PW_STAFF_EMAIL:staff1@gmail.com}")
+    @Value("${PW_STAFF_EMAIL:}")
     private String defaultStaffEmail;
 
-    @Value("${PW_STAFF_PASSWORD:Ad123456!}")
+    @Value("${PW_STAFF_PASSWORD:}")
     private String defaultStaffPassword;
 
-    @Value("${PW_CLIENT_EMAIL:user@gmail.com}")
+    @Value("${PW_CLIENT_EMAIL:}")
     private String defaultClientEmail;
 
-    @Value("${PW_CLIENT_PASSWORD:Ad123456!}")
+    @Value("${PW_CLIENT_PASSWORD:}")
     private String defaultClientPassword;
 
     @Override
@@ -90,30 +93,34 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
 
-        seedDefaultAccount(
-                defaultAdminEmail,
-                defaultAdminPassword,
-                ERole.admin,
-                "Nguyễn Văn Admin",
-                EGender.male,
-                "0901234567",
-                "https://ui-avatars.com/api/?name=AD&background=6366f1&color=fff&size=200&bold=true&font-size=0.4");
-        seedDefaultAccount(
-                defaultStaffEmail,
-                defaultStaffPassword,
-                ERole.staff,
-                "Nguyễn Văn Nhân Viên",
-                EGender.male,
-                "0934567890",
-                "https://ui-avatars.com/api/?name=ST&background=0284c7&color=fff&size=200&bold=true&font-size=0.4");
-        seedDefaultAccount(
-                defaultClientEmail,
-                defaultClientPassword,
-                ERole.client,
-                "Trần Thị User",
-                EGender.female,
-                "0912345678",
-                "https://ui-avatars.com/api/?name=US&background=10b981&color=fff&size=200&bold=true&font-size=0.4");
+        if (seedDefaultAccountsEnabled) {
+            seedDefaultAccount(
+                    defaultAdminEmail,
+                    defaultAdminPassword,
+                    ERole.admin,
+                    "Nguyễn Văn Admin",
+                    EGender.male,
+                    "0901234567",
+                    "https://ui-avatars.com/api/?name=AD&background=6366f1&color=fff&size=200&bold=true&font-size=0.4");
+            seedDefaultAccount(
+                    defaultStaffEmail,
+                    defaultStaffPassword,
+                    ERole.staff,
+                    "Nguyễn Văn Nhân Viên",
+                    EGender.male,
+                    "0934567890",
+                    "https://ui-avatars.com/api/?name=ST&background=0284c7&color=fff&size=200&bold=true&font-size=0.4");
+            seedDefaultAccount(
+                    defaultClientEmail,
+                    defaultClientPassword,
+                    ERole.client,
+                    "Trần Thị User",
+                    EGender.female,
+                    "0912345678",
+                    "https://ui-avatars.com/api/?name=US&background=10b981&color=fff&size=200&bold=true&font-size=0.4");
+        } else {
+            log.info("Skipping default account seeding (app.seed.default-accounts.enabled=false)");
+        }
 
         seedDefaultCategories();
         seedDefaultAutoAssignConfig();

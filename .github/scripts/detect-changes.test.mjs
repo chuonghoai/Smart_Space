@@ -611,4 +611,42 @@ describe('summarize-ci.mjs Skipped & Failure Status Handling', () => {
     assert.equal(res.status, 1);
     assert.match(res.summary, /Lỗi Build Backend JAR/);
   });
+
+  it('Reports Playwright flaky tests separately from pass count', () => {
+    const dir = makeTempDir('smartspace-sum-flaky-');
+    const artifactsDir = path.join(dir, 'artifacts');
+    const backendReportDir = path.join(artifactsDir, 'backend');
+    const summaryFile = path.join(dir, 'step-summary.md');
+    fs.mkdirSync(backendReportDir, { recursive: true });
+    fs.writeFileSync(summaryFile, '', 'utf8');
+    fs.writeFileSync(
+      path.join(backendReportDir, 'results.json'),
+      JSON.stringify({ stats: { expected: 3, flaky: 1, unexpected: 0, skipped: 0 } }),
+      'utf8',
+    );
+
+    const proc = spawnSync(process.execPath, [SUMMARIZE_CI_PATH, artifactsDir], {
+      env: {
+        ...process.env,
+        GITHUB_STEP_SUMMARY: summaryFile,
+        RES_DETECT_CHANGES: 'success',
+        RES_BUILD_BACKEND: 'success',
+        RUN_TESTS: 'true',
+        RUN_BACKEND: 'true',
+        RUN_ADMIN: 'false',
+        RUN_STAFF: 'false',
+        RUN_CLIENT: 'false',
+        RES_BACKEND: 'success',
+        RES_ADMIN: 'skipped',
+        RES_STAFF: 'skipped',
+        RES_CLIENT: 'skipped',
+      },
+      encoding: 'utf8',
+    });
+
+    assert.equal(proc.status, 0);
+    const summary = fs.readFileSync(summaryFile, 'utf8');
+    assert.match(summary, /\| Backend \| success \| 4 \| 3 \| 1 \| 0 \| 0 \|/);
+    assert.match(summary, /PASS=3, FLAKY=1, FAIL=0, SKIPPED=0/);
+  });
 });

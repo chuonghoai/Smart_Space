@@ -1,6 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_shared/core/api/api_response.dart';
+import 'package:mobile_shared/core/auth/app_scope.dart';
+import 'package:mobile_shared/core/auth/token_storage.dart';
 import 'package:mobile_shared/core/connection/connection_manager.dart';
 import 'package:mobile_shared/core/connection/connection_state_provider.dart';
 import 'package:mobile_shared/core/websocket/websocket_service.dart';
@@ -15,6 +17,8 @@ import 'package:mobile_shared/features/chat/services/chat_ws_service.dart';
 
 void main() {
   group('CallStatus', () {
+    // Test Case ID: SMP-571
+    // Description: Đọc đúng mọi trạng thái vòng đời cuộc gọi từ API; kỳ vọng: Ánh xạ đúng enum.
     test('parses every lifecycle wire state accurately', () {
       expect(CallStatus.fromBackend('connecting'), CallStatus.connecting);
       expect(CallStatus.fromBackend('ringing'), CallStatus.ringing);
@@ -28,6 +32,8 @@ void main() {
       expect(CallStatus.fromBackend(null), CallStatus.idle);
     });
 
+    // Test Case ID: SMP-572
+    // Description: Phân biệt đã chấp nhận với đang gọi và nhận diện trạng thái kết thúc; kỳ vọng: ACCEPTED khác ONGOING; nhận diện đúng trạng thái kết thúc.
     test('distinguishes accepted from ongoing and flags terminal states', () {
       expect(CallStatus.accepted.isTerminal, isFalse);
       expect(CallStatus.ongoing.isTerminal, isFalse);
@@ -41,6 +47,8 @@ void main() {
   });
 
   group('CallSessionModel & IceServerModel', () {
+    // Test Case ID: SMP-573
+    // Description: Đọc phiên gọi kèm thông tin bên kia và ICE servers; kỳ vọng: Model có thông tin peer và ICE.
     test('parses CallSessionModel with peer and ICE servers', () {
       final model = CallSessionModel.fromJson({
         'callId': 'call-123',
@@ -78,6 +86,8 @@ void main() {
   });
 
   group('ChatMessageModel multi-report & legacy parsing', () {
+    // Test Case ID: SMP-574
+    // Description: Đọc tin nhắn đính kèm nhiều phản ánh; kỳ vọng: Danh sách phản ánh đính kèm đầy đủ.
     test('parses multiple attached reports while keeping effectiveReports intact', () {
       final msg = ChatMessageModel.fromJson({
         'id': 'm-1',
@@ -108,6 +118,8 @@ void main() {
       expect(msg.effectiveReports.last.id, 'r-2');
     });
 
+    // Test Case ID: SMP-575
+    // Description: Dùng trường phản ánh đơn khi không có mảng reports; kỳ vọng: Vẫn hiển thị một phản ánh đính kèm.
     test('falls back to single legacy report field when reports array absent', () {
       final msg = ChatMessageModel.fromJson({
         'id': 'm-2',
@@ -129,6 +141,8 @@ void main() {
   });
 
   group('ConversationModel & LinkedReportModel', () {
+    // Test Case ID: SMP-576
+    // Description: Đọc quyền gọi thoại và che danh tính bên kia khi ẩn danh; kỳ vọng: canVoiceCall đúng; danh tính được che.
     test('parses canVoiceCall and anonymous partner masking safely', () {
       final conv = ConversationModel.fromJson({
         'id': 'conv-admin',
@@ -146,6 +160,8 @@ void main() {
       expect(conv.partnerPhone, isNull);
     });
 
+    // Test Case ID: SMP-577
+    // Description: Nhận diện phản ánh đang xử lý lại; kỳ vọng: isRehandling = true.
     test('LinkedReportModel.isRehandling detects needsRehandling and unresolved review', () {
       const unresolved = LinkedReportModel(
         id: '1',
@@ -165,6 +181,8 @@ void main() {
   });
 
   group('CallController WebSocket-only connect guard', () {
+    // Test Case ID: SMP-578
+    // Description: Gọi thoại thất bại ngay khi mất WebSocket, không tạo phiên; kỳ vọng: Không gọi API tạo phiên; báo lỗi.
     test('fails immediately without creating session when WebSocket is disconnected', () async {
       webSocketService.setStatusForTest(WebSocketStatus.disconnected);
       final controller = CallController();
@@ -186,6 +204,8 @@ void main() {
   });
 
   group('ConnectionManagerService independent WS + Firebase state rule', () {
+    // Test Case ID: SMP-579
+    // Description: Chỉ báo kết nối xanh khi cả WebSocket và Firebase đều kết nối; kỳ vọng: Xanh khi cả hai kết nối, còn lại đỏ.
     test('turns green only when both WebSocket and Firebase are connected, red otherwise', () {
       ConnectionManagerService.evaluateGlobalConnectionState(
         wsConnected: true,
@@ -230,9 +250,12 @@ void main() {
   });
 
   group('ChatDetailNotifier draft resolution', () {
+    // Test Case ID: SMP-580
+    // Description: Tạo hội thoại lấy id thật và tải tin nhắn; kỳ vọng: Nhận id thật và tải danh sách tin nhắn.
     test('ensureConversationCreated resolves real conversation ID and loads messages', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       FlutterSecureStorage.setMockInitialValues({});
+      await TokenStorage.init(AppScope.client);
       final fakeRepo = _FakeChatRepoForDraftTest();
       final notifier = ChatDetailNotifier(
         conversationId: 'new_client_u-99',

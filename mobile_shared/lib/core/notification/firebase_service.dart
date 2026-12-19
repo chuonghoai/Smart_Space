@@ -224,9 +224,19 @@ class FirebaseService {
     }
   }
 
+  @visibleForTesting
+  static String resolvePlatform({
+    bool isWeb = kIsWeb,
+    TargetPlatform? targetPlatform,
+  }) {
+    if (isWeb) return 'web';
+    final platform = targetPlatform ?? defaultTargetPlatform;
+    return platform == TargetPlatform.iOS ? 'ios' : 'android';
+  }
+
   static Future<bool> _sendTokenToServer(String token) async {
     try {
-      final platform = kIsWeb ? 'web' : 'android';
+      final platform = resolvePlatform();
       final response = await apiClient.post(
         '/devices/fcm-token',
         data: {

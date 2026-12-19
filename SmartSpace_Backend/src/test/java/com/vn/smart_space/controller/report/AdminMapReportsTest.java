@@ -119,7 +119,7 @@ public class AdminMapReportsTest {
                 .uri(URI.create(BASE_URL + "/admin/reports/" + reportId + "/status"))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + adminToken)
-                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\": \"rejected\"}"))
+                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\": \"rejected\", \"reason\": \"Test reject report for map\"}", StandardCharsets.UTF_8))
                 .build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode(), "Admin từ chối report phải thành công: " + response.body());

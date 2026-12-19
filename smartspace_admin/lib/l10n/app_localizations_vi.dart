@@ -827,6 +827,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get clearFilters => 'Xóa bộ lọc';
 
   @override
+  String get reportSearchHint => 'Tìm theo mã, tiêu đề, email người gửi...';
+
+  @override
+  String reportCountTotal(int count) {
+    return '$count phản ánh';
+  }
+
+  @override
+  String get reportMoreFilters => 'Bộ lọc';
+
+  @override
+  String reportMoreFiltersCount(int count) {
+    return 'Bộ lọc ($count)';
+  }
+
+  @override
+  String get reportFilterGroupBasic => 'Chi tiết';
+
+  @override
+  String get reportFilterGroupSla => 'Tình trạng hạn xử lý';
+
+  @override
   String get reporter => 'Người phản ánh';
 
   @override
@@ -910,6 +932,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mapFilterDateRange => 'Khoảng thời gian';
+
+  @override
+  String get mapFilterCustomDateRange => 'Chọn khoảng ngày tùy chỉnh';
 
   @override
   String get mapFilterAssignee => 'Người được giao';
@@ -2530,6 +2555,25 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa có chức vụ nào đang hoạt động. Vui lòng tạo chức vụ trước.';
 
   @override
+  String get quickAssignPositionsButton => 'Gán chức vụ nhanh';
+
+  @override
+  String quickAssignPositionsTitle(String category) {
+    return 'Gán chức vụ cho $category';
+  }
+
+  @override
+  String get quickAssignPositionsSuccess =>
+      'Đã gán chức vụ và chạy lại phân công thông minh';
+
+  @override
+  String get quickAssignPositionsFailed => 'Gán chức vụ thất bại';
+
+  @override
+  String get quickAssignPositionsCategoryNotFound =>
+      'Không tải được thông tin danh mục';
+
+  @override
   String get categorySaveSuccess => 'Đã lưu danh mục phản ánh';
 
   @override
@@ -2995,7 +3039,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String volumeSpikeZScoreBadge(String zScore) {
-    return 'Z = $zScore';
+    return 'Tăng đột biến (Z=$zScore)';
   }
 
   @override
@@ -3029,6 +3073,59 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pulse7dTitle => 'Nhịp độ 7 ngày gần đây';
 
   @override
+  String get pulse7dSubtitle =>
+      'So sánh phản ánh mới tiếp nhận và đã hoàn thành mỗi ngày (7 ngày qua)';
+
+  @override
+  String get reportTrendSubtitle =>
+      'Theo dõi lượng phản ánh theo thời gian; điểm nổi bật là ngày tăng bất thường.';
+
+  @override
+  String get adminOverviewAccountsGroup => 'Tài khoản';
+
+  @override
+  String get adminOverviewReportsGroup => 'Phản ánh';
+
+  @override
+  String get reportStatTooltipTotal => 'Tổng số phản ánh đã ghi nhận';
+
+  @override
+  String get reportStatTooltipPending =>
+      'Phản ánh đang chờ phân công nhân viên';
+
+  @override
+  String get reportStatTooltipProcessing => 'Phản ánh nhân viên đang xử lý';
+
+  @override
+  String get reportStatTooltipResolved => 'Phản ánh đã xử lý xong';
+
+  @override
+  String get reportStatTooltipRejected => 'Phản ánh bị ban quản lý từ chối';
+
+  @override
+  String get reportStatTooltipRehandling =>
+      'Phản ánh cư dân đánh giá chưa đạt, cần xử lý lại';
+
+  @override
+  String get reportStatTooltipOverdue =>
+      'Phản ánh chưa xong nhưng đã quá hạn xử lý';
+
+  @override
+  String get reportStatTooltipAtRisk => 'Phản ánh sắp đến hạn xử lý';
+
+  @override
+  String get reportStatTooltipBottleneck =>
+      'Phản ánh xử lý lâu hơn 90% các trường hợp trước đây';
+
+  @override
+  String reportSeverityLegendItem(String label, int count, int percent) {
+    return '$label: $count ($percent%)';
+  }
+
+  @override
+  String get reportStatsLoadError => 'Không tải được thống kê';
+
+  @override
   String get pulseInflowLabel => 'Tiếp nhận';
 
   @override
@@ -3053,7 +3150,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get bottleneckShort => 'Kéo dài > P90';
 
   @override
-  String get bottleneckStatLabel => 'Xử lý kéo dài (>P90)';
+  String get bottleneckStatLabel => 'Xử lý chậm (>P90)';
 
   @override
   String get filterAtRiskLabel => 'Sắp chạm hạn SLA';
@@ -3387,6 +3484,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get routeSosCenter => 'Tín hiệu SOS';
+
+  @override
+  String get sosDetailTitle => 'Chi tiết tín hiệu SOS';
+
+  @override
+  String get sosOffenderDetailTitle => 'Chi tiết người báo nhầm SOS';
 
   @override
   String get sosTabOpen => 'Đang mở';
@@ -3730,6 +3833,29 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get sosVerifyNeededCardDesc =>
       'Tín hiệu SOS này đã đóng nhưng chưa có kết quả xác minh từ Admin. Vui lòng bổ sung phân loại SOS thật hoặc báo nhầm.';
+
+  @override
+  String get sosVerifyGuideTitle => 'Bước xác minh SOS là gì?';
+
+  @override
+  String get sosVerifyGuideBulletPurpose =>
+      'Xác nhận tín hiệu SOS đã kết thúc là sự cố thật hay báo nhầm.';
+
+  @override
+  String get sosVerifyGuideBulletImpact =>
+      'Tín hiệu báo nhầm được thống kê để theo dõi và cảnh cáo tái phạm.';
+
+  @override
+  String get sosVerifyGuideBulletOptionalNote =>
+      'Ghi chú là tùy chọn — cần chọn 1 phân loại để lưu xác minh.';
+
+  @override
+  String get sosVerifySelectRequiredHint =>
+      'Chọn 1 phân loại ở trên để bật nút lưu.';
+
+  @override
+  String get sosHistoryUnverifiedHint =>
+      'Các tín hiệu SOS này đã đóng nhưng chưa được phân loại. Nhấn \"Bổ sung xác minh\" để ghi nhận SOS thật hoặc báo nhầm.';
 
   @override
   String get sosVerificationSectionTitle => 'Kết quả xác minh của Admin';

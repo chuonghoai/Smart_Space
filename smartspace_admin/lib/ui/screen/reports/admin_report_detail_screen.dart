@@ -4,6 +4,8 @@ import 'package:smartspace_admin/ui/layout/app_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_shared/mobile_shared.dart';
+import 'package:smartspace_admin/features/category/application/category_providers.dart';
+import 'package:smartspace_admin/features/category/models/category_model.dart';
 import 'package:smartspace_admin/features/home/application/home_providers.dart';
 import 'package:smartspace_admin/features/reports/application/report_dashboard_providers.dart';
 import 'package:smartspace_admin/features/reports/application/report_list_providers.dart';
@@ -16,6 +18,7 @@ import 'package:smartspace_admin/ui/shared/image/app_network_image.dart';
 import 'package:smartspace_admin/features/reports/models/auto_assign_models.dart';
 import 'package:smartspace_admin/ui/screen/reports/widgets/assign_report_category_dialog.dart';
 import 'package:smartspace_admin/ui/screen/reports/widgets/auto_assign_widgets.dart';
+import 'package:smartspace_admin/ui/screen/reports/widgets/quick_assign_category_positions_dialog.dart';
 import 'package:smartspace_admin/ui/shared/position/position_widgets.dart';
 import 'package:smartspace_admin/ui/screen/staff/widgets/staff_workload_badge.dart';
 import 'package:go_router/go_router.dart';
@@ -394,6 +397,8 @@ class _AdminReportDetailScreenState
                 _submitAssignCandidate(context, l10n, candidate),
             onAutoAssign: () => _submitAutoAssign(context, l10n),
             onAssignCategory: () => _openAssignCategoryDialog(context, report),
+            onAssignPositions: () =>
+                _openQuickAssignPositionsDialog(context, report, l10n),
           ),
           const SizedBox(height: 16),
           _buildAssignStaffTwoColumnSection(context, report, l10n, theme),
@@ -2342,6 +2347,61 @@ class _AdminReportDetailScreenState
     await showDialog<ReportDetailModel>(
       context: context,
       builder: (_) => AssignReportCategoryDialog(reportId: report.id),
+    );
+  }
+
+  Future<void> _openQuickAssignPositionsDialog(
+    BuildContext context,
+    ReportDetailModel report,
+    AppLocalizations l10n,
+  ) async {
+    final categoryId =
+        report.categoryId ??
+        ref.read(reportRecommendationsProvider(report.id)).valueOrNull?.categoryId;
+    if (categoryId == null || categoryId.trim().isEmpty) {
+      Toast.show(ToastType.error, l10n.quickAssignPositionsCategoryNotFound);
+      return;
+    }
+
+    CategoryModel? matched;
+    try {
+      final allCategories = await ref.read(categoryListProvider.future);
+      for (final c in allCategories) {
+        if (c.id == categoryId) {
+          matched = c;
+          break;
+        }
+      }
+    } catch (_) {
+      matched = null;
+    }
+
+    if (matched == null) {
+      try {
+        final activeCategories = await ref.read(activeCategoriesProvider.future);
+        for (final c in activeCategories) {
+          if (c.id == categoryId) {
+            matched = c;
+            break;
+          }
+        }
+      } catch (_) {
+        matched = null;
+      }
+    }
+
+    if (!context.mounted) return;
+    if (matched == null) {
+      Toast.show(ToastType.error, l10n.quickAssignPositionsCategoryNotFound);
+      return;
+    }
+
+    await showDialog<CategoryModel>(
+      context: context,
+      builder: (_) => QuickAssignCategoryPositionsDialog(
+        category: matched!,
+        reportId: report.id,
+      ),
     );
   }
 

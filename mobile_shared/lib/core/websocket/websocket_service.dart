@@ -173,6 +173,8 @@ class WebSocketService extends ChangeNotifier {
           debugPrint('🔄 [WS] Proactively refreshing token after auth error...');
           authService.refreshToken(rt);
         }
+      }).catchError((Object e) {
+        debugPrint('🔴 [WS] Error reading/refreshing token: $e');
       });
     }
   }

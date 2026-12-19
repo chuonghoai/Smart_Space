@@ -1688,6 +1688,42 @@ abstract class AppLocalizations {
   /// **'Clear Filters'**
   String get clearFilters;
 
+  /// No description provided for @reportSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by code, title, reporter email...'**
+  String get reportSearchHint;
+
+  /// No description provided for @reportCountTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reports'**
+  String reportCountTotal(int count);
+
+  /// No description provided for @reportMoreFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get reportMoreFilters;
+
+  /// No description provided for @reportMoreFiltersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters ({count})'**
+  String reportMoreFiltersCount(int count);
+
+  /// No description provided for @reportFilterGroupBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get reportFilterGroupBasic;
+
+  /// No description provided for @reportFilterGroupSla.
+  ///
+  /// In en, this message translates to:
+  /// **'SLA status'**
+  String get reportFilterGroupSla;
+
   /// No description provided for @reporter.
   ///
   /// In en, this message translates to:
@@ -1849,6 +1885,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Date Range'**
   String get mapFilterDateRange;
+
+  /// No description provided for @mapFilterCustomDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom date range'**
+  String get mapFilterCustomDateRange;
 
   /// No description provided for @mapFilterAssignee.
   ///
@@ -4777,6 +4819,36 @@ abstract class AppLocalizations {
   /// **'No active positions available. Please create positions first.'**
   String get categoryNoActivePositions;
 
+  /// No description provided for @quickAssignPositionsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Assign Positions'**
+  String get quickAssignPositionsButton;
+
+  /// No description provided for @quickAssignPositionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Positions to {category}'**
+  String quickAssignPositionsTitle(String category);
+
+  /// No description provided for @quickAssignPositionsSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions assigned. Smart dispatch re-evaluated.'**
+  String get quickAssignPositionsSuccess;
+
+  /// No description provided for @quickAssignPositionsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to assign positions'**
+  String get quickAssignPositionsFailed;
+
+  /// No description provided for @quickAssignPositionsCategoryNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Category information could not be loaded'**
+  String get quickAssignPositionsCategoryNotFound;
+
   /// No description provided for @categorySaveSuccess.
   ///
   /// In en, this message translates to:
@@ -5594,7 +5666,7 @@ abstract class AppLocalizations {
   /// No description provided for @volumeSpikeZScoreBadge.
   ///
   /// In en, this message translates to:
-  /// **'Z = {zScore}'**
+  /// **'Spike (Z={zScore})'**
   String volumeSpikeZScoreBadge(String zScore);
 
   /// No description provided for @slaAtRiskTitle.
@@ -5645,6 +5717,96 @@ abstract class AppLocalizations {
   /// **'Last 7 days pulse'**
   String get pulse7dTitle;
 
+  /// No description provided for @pulse7dSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New reports received vs completed each day (last 7 days)'**
+  String get pulse7dSubtitle;
+
+  /// No description provided for @reportTrendSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track incoming reports over time; highlighted dots mark unusual spikes.'**
+  String get reportTrendSubtitle;
+
+  /// No description provided for @adminOverviewAccountsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get adminOverviewAccountsGroup;
+
+  /// No description provided for @adminOverviewReportsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get adminOverviewReportsGroup;
+
+  /// No description provided for @reportStatTooltipTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'All submitted reports in the system'**
+  String get reportStatTooltipTotal;
+
+  /// No description provided for @reportStatTooltipPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports waiting to be assigned to staff'**
+  String get reportStatTooltipPending;
+
+  /// No description provided for @reportStatTooltipProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports currently being handled by staff'**
+  String get reportStatTooltipProcessing;
+
+  /// No description provided for @reportStatTooltipResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports completed by staff'**
+  String get reportStatTooltipResolved;
+
+  /// No description provided for @reportStatTooltipRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports rejected by management'**
+  String get reportStatTooltipRejected;
+
+  /// No description provided for @reportStatTooltipRehandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports reopened because citizen was unsatisfied'**
+  String get reportStatTooltipRehandling;
+
+  /// No description provided for @reportStatTooltipOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports past their SLA deadline'**
+  String get reportStatTooltipOverdue;
+
+  /// No description provided for @reportStatTooltipAtRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports approaching their SLA deadline'**
+  String get reportStatTooltipAtRisk;
+
+  /// No description provided for @reportStatTooltipBottleneck.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports taking longer than 90% of past cases'**
+  String get reportStatTooltipBottleneck;
+
+  /// No description provided for @reportSeverityLegendItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {count} ({percent}%)'**
+  String reportSeverityLegendItem(String label, int count, int percent);
+
+  /// No description provided for @reportStatsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load statistics'**
+  String get reportStatsLoadError;
+
   /// No description provided for @pulseInflowLabel.
   ///
   /// In en, this message translates to:
@@ -5690,7 +5852,7 @@ abstract class AppLocalizations {
   /// No description provided for @bottleneckStatLabel.
   ///
   /// In en, this message translates to:
-  /// **'Bottleneck (>P90)'**
+  /// **'Slow (>90th pct)'**
   String get bottleneckStatLabel;
 
   /// No description provided for @filterAtRiskLabel.
@@ -6218,6 +6380,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SOS alerts'**
   String get routeSosCenter;
+
+  /// No description provided for @sosDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS Alert Detail'**
+  String get sosDetailTitle;
+
+  /// No description provided for @sosOffenderDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'False Alarm User Detail'**
+  String get sosOffenderDetailTitle;
 
   /// No description provided for @sosTabOpen.
   ///
@@ -6788,6 +6962,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).'**
   String get sosVerifyNeededCardDesc;
+
+  /// No description provided for @sosVerifyGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is SOS verification?'**
+  String get sosVerifyGuideTitle;
+
+  /// No description provided for @sosVerifyGuideBulletPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm whether the closed alert was a real emergency or a false alarm.'**
+  String get sosVerifyGuideBulletPurpose;
+
+  /// No description provided for @sosVerifyGuideBulletImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'False alarms are counted to monitor and warn repeat offenders.'**
+  String get sosVerifyGuideBulletImpact;
+
+  /// No description provided for @sosVerifyGuideBulletOptionalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a note is optional — selecting a classification is required to save.'**
+  String get sosVerifyGuideBulletOptionalNote;
+
+  /// No description provided for @sosVerifySelectRequiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one option above to enable saving.'**
+  String get sosVerifySelectRequiredHint;
+
+  /// No description provided for @sosHistoryUnverifiedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These SOS alerts were closed without Admin classification yet. Tap \"Supplement verification\" to record whether each was real or a false alarm.'**
+  String get sosHistoryUnverifiedHint;
 
   /// No description provided for @sosVerificationSectionTitle.
   ///

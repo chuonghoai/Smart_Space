@@ -459,6 +459,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterAll => 'All';
 
   @override
+  String get filterAllAssigned => 'All assigned';
+
+  @override
+  String get homeDelegationBannerTitle => 'Delegation tasks';
+
+  @override
+  String homeDelegationReceivedCount(int count) {
+    return '$count incoming request(s)';
+  }
+
+  @override
+  String homeDelegationSentCount(int count) {
+    return '$count outgoing task(s)';
+  }
+
+  @override
   String distanceAway(String distance) {
     return '$distance away';
   }
@@ -920,6 +936,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get delegationSendAction => 'Send request';
+
+  @override
+  String get delegationChatAction => 'Message';
+
+  @override
+  String get delegationChatOpenFailed => 'Could not open chat';
+
+  @override
+  String get delegationLoading => 'Checking delegation status...';
+
+  @override
+  String get delegationLoadStateFailed => 'Could not load delegation option';
 
   @override
   String get delegationSentSuccess => 'Delegation request sent';

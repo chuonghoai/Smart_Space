@@ -487,6 +487,90 @@ abstract class SharedLocalizations {
   /// In vi, this message translates to:
   /// **'Không có phản ánh xử lý lại nào đang xử lý'**
   String get noRehandlingReportsAvailable;
+
+  /// No description provided for @connectionTimeoutError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết thời gian kết nối. Vui lòng thử lại!'**
+  String get connectionTimeoutError;
+
+  /// No description provided for @noInternetError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có kết nối mạng.'**
+  String get noInternetError;
+
+  /// No description provided for @genericError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có lỗi xảy ra'**
+  String get genericError;
+
+  /// No description provided for @unableToInitApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể khởi tạo ứng dụng.'**
+  String get unableToInitApp;
+
+  /// No description provided for @latitudeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vĩ độ'**
+  String get latitudeLabel;
+
+  /// No description provided for @longitudeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kinh độ'**
+  String get longitudeLabel;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} phút trước'**
+  String minutesAgo(int count);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} giờ trước'**
+  String hoursAgo(int count);
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ngày trước'**
+  String daysAgo(int count);
+
+  /// No description provided for @deviceLoggedOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đăng xuất thiết bị'**
+  String get deviceLoggedOut;
+
+  /// No description provided for @allOtherDevicesLoggedOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đăng xuất tất cả thiết bị khác'**
+  String get allOtherDevicesLoggedOut;
+
+  /// No description provided for @errorWithDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lỗi: {error}'**
+  String errorWithDetails(String error);
+
+  /// No description provided for @statusRejectedLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ chối'**
+  String get statusRejectedLabel;
+
+  /// No description provided for @paginationSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang {currentPage} / {totalPages}  ({totalElements} phản ánh)'**
+  String paginationSummary(int currentPage, int totalPages, int totalElements);
 }
 
 class _SharedLocalizationsDelegate

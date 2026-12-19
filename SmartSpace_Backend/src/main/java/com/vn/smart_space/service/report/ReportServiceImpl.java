@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.consts.EAssignmentSource;
 import com.vn.smart_space.consts.EAutoAssignMode;
 import com.vn.smart_space.consts.EDensityTimeframe;
@@ -41,6 +42,7 @@ import com.vn.smart_space.consts.EMapReportFilter;
 import com.vn.smart_space.consts.EReportSeverity;
 import com.vn.smart_space.consts.EReportStatus;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.EUserStatus;
 import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
 import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.request.report.ReportCompleteRequest;
@@ -115,12 +117,25 @@ public class ReportServiceImpl implements IReportService {
     private static final int MAP_PROCESSED_VISIBLE_DAYS = 30;
     private static final int MY_REPORTS_MAX_PAGE_SIZE = 50;
     private static final int CLIENT_MAX_SEARCH_LENGTH = 100;
+    private static final ObjectMapper ACTION_DATA_MAPPER = new ObjectMapper();
+
+    static String toActionDataJson(String type, Map<String, Object> payload) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("type", type);
+        root.put("payload", payload);
+        try {
+            return ACTION_DATA_MAPPER.writeValueAsString(root);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to serialize notification actionData", e);
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
     public List<ReportResponse> getDangerousReports() {
-        List<Report> reports = reportRepository.findTopBySeverityInOrderByCreatedAtDesc(
+        List<Report> reports = reportRepository.findTopBySeverityInAndStatusOrderByCreatedAtDesc(
                 Arrays.asList(EReportSeverity.high, EReportSeverity.critical),
+                EReportStatus.processing,
                 Limit.of(5));
         return reports.stream().map(this::mapToResponse).collect(Collectors.toList());
     }
@@ -475,18 +490,17 @@ public class ReportServiceImpl implements IReportService {
                         ? report.getCreatedAt().format(DateTimeFormatter.ISO_DATE_TIME)
                         : LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
 
-                String adminActionData = String.format(
-                        "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"%s\", \"severity\": \"%s\", \"createdAt\": \"%s\", \"imageUrl\": \"%s\", \"address\": \"%s\"}}",
-                        report.getId(),
-                        report.getTitle() != null ? report.getTitle().replace("\"", "\\\"") : "",
-                        report.getStatus() != null ? report.getStatus().name() : "pending",
-                        report.getSeverity() != null ? report.getSeverity().name() : "low",
-                        createdAtStr,
-                        report.getImageUrl() != null ? report.getImageUrl() : "",
-                        report.getAddress() != null ? report.getAddress().replace("\"", "\\\"")
-                                : (report.getLocationDescription() != null
-                                        ? report.getLocationDescription().replace("\"", "\\\"")
-                                        : ""));
+                Map<String, Object> adminPayload = new LinkedHashMap<>();
+                adminPayload.put("reportId", report.getId());
+                adminPayload.put("title", report.getTitle() != null ? report.getTitle() : "");
+                adminPayload.put("status", report.getStatus() != null ? report.getStatus().name() : "pending");
+                adminPayload.put("severity", report.getSeverity() != null ? report.getSeverity().name() : "low");
+                adminPayload.put("createdAt", createdAtStr);
+                adminPayload.put("imageUrl", report.getImageUrl() != null ? report.getImageUrl() : "");
+                adminPayload.put("address", report.getAddress() != null
+                        ? report.getAddress()
+                        : (report.getLocationDescription() != null ? report.getLocationDescription() : ""));
+                String adminActionData = toActionDataJson("REPORT_DETAIL", adminPayload);
 
                 Map<String, String> adminFcmData = Map.of(
                         "type", "REPORT_DETAIL",
@@ -928,11 +942,22 @@ public class ReportServiceImpl implements IReportService {
         // Khoá phân công trước khi đọc report để đồng bộ tải với luồng AUTO / autoAssignReport
         autoAssignService.lockDispatchConfig();
 
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
+
+        if (report.getStatus() != EReportStatus.pending && report.getStatus() != EReportStatus.processing) {
+            throw new BadRequestException("report.invalid.status.transition");
+        }
 
         User staff = userRepository.findById(request.getStaffId())
                 .orElseThrow(() -> new ResourceNotFoundException("staff.not_found"));
+
+        if (staff.getRole() != ERole.staff) {
+            throw new BadRequestException("staff.not_staff");
+        }
+        if (staff.getStatus() != EUserStatus.active) {
+            throw new BadRequestException("staff.inactive");
+        }
 
         EReportSeverity targetSeverity = report.getSeverity();
         if (request.getSeverity() != null && !request.getSeverity().trim().isEmpty()) {
@@ -1056,11 +1081,12 @@ public class ReportServiceImpl implements IReportService {
         // Notify Admins via WebSocket & FCM
         try {
             List<User> admins = userRepository.findByRole(ERole.admin);
-            String actionData = String.format(
-                    "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"processing\", \"severity\": \"%s\"}}",
-                    report.getId(),
-                    report.getTitle() != null ? report.getTitle().replace("\"", "\\\"") : "",
-                    report.getSeverity() != null ? report.getSeverity().name() : "low");
+            Map<String, Object> assignPayload = new LinkedHashMap<>();
+            assignPayload.put("reportId", report.getId());
+            assignPayload.put("title", report.getTitle() != null ? report.getTitle() : "");
+            assignPayload.put("status", "processing");
+            assignPayload.put("severity", report.getSeverity() != null ? report.getSeverity().name() : "low");
+            String actionData = toActionDataJson("REPORT_DETAIL", assignPayload);
 
             String scoreLabel = (decisionLog != null && decisionLog.getFinalScore() != null)
                     ? String.valueOf(decisionLog.getFinalScore())
@@ -1332,11 +1358,12 @@ public class ReportServiceImpl implements IReportService {
         // FCM push, only realtime event for dashboard refresh)
         try {
             List<User> admins = userRepository.findByRole(ERole.admin);
-            String actionData = String.format(
-                    "{\"type\": \"REPORT_DETAIL\", \"payload\": {\"reportId\": \"%s\", \"title\": \"%s\", \"status\": \"processed\", \"severity\": \"%s\"}}",
-                    report.getId(),
-                    report.getTitle() != null ? report.getTitle().replace("\"", "\\\"") : "",
-                    report.getSeverity() != null ? report.getSeverity().name() : "low");
+            Map<String, Object> processedPayload = new LinkedHashMap<>();
+            processedPayload.put("reportId", report.getId());
+            processedPayload.put("title", report.getTitle() != null ? report.getTitle() : "");
+            processedPayload.put("status", "processed");
+            processedPayload.put("severity", report.getSeverity() != null ? report.getSeverity().name() : "low");
+            String actionData = toActionDataJson("REPORT_DETAIL", processedPayload);
 
             for (User a : admins) {
                 try {
@@ -1945,10 +1972,22 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse updateReportStatus(String reportId, String newStatus, String reason, String adminId) {
-        Report report = reportRepository.findById(reportId)
+        if (newStatus == null || newStatus.isBlank()) {
+            throw new BadRequestException("report.invalid.status");
+        }
+        EReportStatus next;
+        try {
+            next = EReportStatus.valueOf(newStatus.trim().toLowerCase());
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("report.invalid.status");
+        }
+
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
         EReportStatus current = report.getStatus();
-        EReportStatus next = EReportStatus.valueOf(newStatus.toLowerCase());
+        if (current == null) {
+            throw new BadRequestException("report.invalid.status.transition");
+        }
         // Validate flow: pending -> processing -> processed, rejected ONLY from
         // pending/processing, and processed -> processing (re-open)
         boolean valid = switch (current) {
@@ -1957,17 +1996,19 @@ public class ReportServiceImpl implements IReportService {
             case processed -> next == EReportStatus.processing;
             default -> false;
         };
-        if (!valid)
+        if (!valid) {
             throw new BadRequestException("report.invalid.status.transition");
+        }
+        if (next == EReportStatus.processing && report.getAssignedStaff() == null) {
+            throw new BadRequestException("report.assign.staff_required");
+        }
 
         String trimmedReason = null;
         if (next == EReportStatus.rejected) {
-            if (reason != null) {
-                trimmedReason = reason.trim();
-                if (trimmedReason.isEmpty()) {
-                    throw new BadRequestException("report.reject.reason_required");
-                }
+            if (reason == null || reason.trim().isEmpty()) {
+                throw new BadRequestException("report.reject.reason_required");
             }
+            trimmedReason = reason.trim();
             report.setRejectedReason(trimmedReason);
             report.setRejectedAt(new Date());
         }
@@ -2341,10 +2382,10 @@ public class ReportServiceImpl implements IReportService {
     @Transactional
     public ReportDetailResponse reviewReport(String reportId,
             ReportReviewRequest request, String userId) {
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
-        if (userId != null && report.getUser() != null && !userId.equals(report.getUser().getId())) {
+        if (userId == null || report.getUser() == null || !userId.equals(report.getUser().getId())) {
             throw new UnauthorizedException("report.review.unauthorized");
         }
 
@@ -2596,12 +2637,15 @@ public class ReportServiceImpl implements IReportService {
                         new Object[] { count, Math.round(nearestDistance) },
                         userLocale);
 
-                String actionData = String.format(
-                        "{\"type\": \"NEARBY_REPORTS_ALERT\", \"payload\": {\"count\": %d, \"nearestDistance\": %.1f, \"reportId\": \"%s\", \"nearestReportId\": \"%s\", \"lat\": %s, \"lng\": %s, \"radius\": %s}}",
-                        count, nearestDistance, nearestReportId, nearestReportId,
-                        lat != null ? lat.toString() : "null",
-                        lng != null ? lng.toString() : "null",
-                        radius != null ? radius.toString() : "200.0");
+                Map<String, Object> alertPayload = new LinkedHashMap<>();
+                alertPayload.put("count", count);
+                alertPayload.put("nearestDistance", Math.round(nearestDistance * 10.0) / 10.0);
+                alertPayload.put("reportId", nearestReportId);
+                alertPayload.put("nearestReportId", nearestReportId);
+                alertPayload.put("lat", lat);
+                alertPayload.put("lng", lng);
+                alertPayload.put("radius", radius != null ? radius : 200.0);
+                String actionData = toActionDataJson("NEARBY_REPORTS_ALERT", alertPayload);
 
                 String firstImage = !items.isEmpty() ? items.get(0).getImageUrl() : null;
 
@@ -2635,10 +2679,10 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse updateReport(String reportId, ReportCreateRequest request, String userId) {
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
-        if (userId != null && report.getUser() != null && !userId.equals(report.getUser().getId())) {
+        if (userId == null || report.getUser() == null || !userId.equals(report.getUser().getId())) {
             throw new UnauthorizedException("report.unauthorized");
         }
 
@@ -2725,10 +2769,10 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse cancelReport(String reportId, String userId) {
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
-        if (userId != null && report.getUser() != null && !userId.equals(report.getUser().getId())) {
+        if (userId == null || report.getUser() == null || !userId.equals(report.getUser().getId())) {
             throw new UnauthorizedException("report.unauthorized");
         }
 

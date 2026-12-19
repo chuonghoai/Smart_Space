@@ -55,8 +55,11 @@ public class Conversation {
 
     private LocalDateTime createdAt;
 
+    public static final int MAX_LAST_MESSAGE_LENGTH = 255;
+
     private String lastMessageId;
 
+    @Column(name = "last_message_content", length = MAX_LAST_MESSAGE_LENGTH)
     private String lastMessageContent;
 
     @Enumerated(EnumType.STRING)
@@ -87,5 +90,16 @@ public class Conversation {
                 .conversation(this)
                 .user(user)
                 .build());
+    }
+
+    public static String truncateLastMessagePreview(String content) {
+        if (content == null || content.length() <= MAX_LAST_MESSAGE_LENGTH) {
+            return content;
+        }
+        int limit = MAX_LAST_MESSAGE_LENGTH - 3;
+        if (limit > 0 && Character.isHighSurrogate(content.charAt(limit - 1))) {
+            limit--;
+        }
+        return content.substring(0, limit) + "...";
     }
 }

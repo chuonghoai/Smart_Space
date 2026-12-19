@@ -166,6 +166,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Client SOS Flows (R4, R5, R7)', () {
+    // Test Case ID: SMP-539
+    // Description: Admin hoàn tất SOS qua WebSocket xóa SOS đang mở và hiện ghi chú hoàn tất; kỳ vọng: SOS đang mở bị xóa; adminCompletedSos có ghi chú.
     test('R4: Admin completion over WS clears active SOS and exposes adminCompletedSos with note', () async {
       final repo = _FakeSosRepo();
       final ws = _FakeSosWsService();
@@ -207,6 +209,8 @@ void main() {
       ws.dispose();
     });
 
+    // Test Case ID: SMP-540
+    // Description: loadActive tải lại chi tiết khi SOS đang mở đã bị Admin đóng; kỳ vọng: Gọi getById và cập nhật trạng thái hoàn tất.
     test('R4 fallback: loadActive fetches getById when previously open SOS is closed by Admin', () async {
       final repo = _FakeSosRepo();
       final ws = _FakeSosWsService();
@@ -237,6 +241,8 @@ void main() {
       ws.dispose();
     });
 
+    // Test Case ID: SMP-541
+    // Description: Client báo an toàn gửi loại lý do và ghi chú; kỳ vọng: Repo nhận đúng reasonType, reasonNote; không bật adminCompletedSos.
     test('R5: Client markSafe submits reasonType and reasonNote without triggering adminCompletedSos', () async {
       final repo = _FakeSosRepo();
       final ws = _FakeSosWsService();
@@ -258,6 +264,8 @@ void main() {
       ws.dispose();
     });
 
+    // Test Case ID: SMP-542
+    // Description: Trang lịch sử SOS đọc PageResponse 1-based và tải trang khi cuộn; kỳ vọng: Parse đúng trang; cuộn tải trang kế tiếp.
     test('R7: SosHistoryPage parses 1-based PageResponse and SosHistoryNotifier loads pages via infinite scroll', () async {
       final pageJson = {
         'content': [
@@ -325,6 +333,8 @@ void main() {
       ws.dispose();
     });
 
+    // Test Case ID: SMP-543
+    // Description: Màn hình SOS đang mở tự đóng khi Admin hoàn tất; kỳ vọng: Màn SOS đóng và hiển thị thông tin hoàn tất.
     testWidgets(
       'R4 Widget Stack: Home -> push Active -> Admin resolves -> Active pops and Admin completion dialog stays visible on Home',
       (tester) async {
@@ -417,6 +427,8 @@ void main() {
       },
     );
 
+    // Test Case ID: SMP-544
+    // Description: Xác định Admin xử lý loại trừ client và dùng người xác minh khi cần; kỳ vọng: Trả Admin xác minh thay vì client.
     test('HIGH #9: resolveSosAssignedAdmin excludes client user from resolvedBy and falls back to verifiedBy', () {
       const client = SosUserModel(id: 'u-1', fullName: 'Client A');
       const verifier = SosUserModel(id: 'a-2', fullName: 'Admin Verifier');
@@ -460,6 +472,8 @@ void main() {
       expect(resolveSosAssignedAdmin(ackTakesPriority)?.id, 'a-1');
     });
 
+    // Test Case ID: SMP-545
+    // Description: Lịch sử SOS chống tranh chấp làm mới/tải thêm và tạm dừng khi lỗi; kỳ vọng: Không trùng dữ liệu; dừng tự tải đến khi thử lại.
     test('HIGH #11: SosHistoryNotifier guards refresh/loadMore race and pauses auto-loadMore on error until retry', () async {
       final repo = _FakeSosRepo();
       repo.pagesByStatusAndPage['resolved-1'] = [
@@ -538,6 +552,8 @@ void main() {
       ws.dispose();
     });
 
+    // Test Case ID: SMP-546
+    // Description: Báo an toàn thất bại thì đồng bộ lại và chống gọi loadActive đồng thời; kỳ vọng: Trạng thái được đồng bộ lại; chỉ một request loadActive.
     test('MEDIUM #23: markSafe failure resyncs via loadActive, and loadActive guards concurrent calls', () async {
       final repo = _FakeSosRepo();
       final ws = _FakeSosWsService();
@@ -581,6 +597,8 @@ void main() {
       ws.dispose();
     });
 
+    // Test Case ID: SMP-547
+    // Description: SosRepoMock tương thích với repo thật cho vị trí, báo an toàn, lịch sử; kỳ vọng: Hành vi giống repo thật, giới hạn trang đúng.
     test('LOW: SosRepoMock parity for updateLocation, markSafe, and getHistory clamping', () async {
       final mock = SosRepoMock();
       final started = await mock.start(latitude: 10.0, longitude: 106.0, accuracy: 8);
@@ -616,6 +634,8 @@ void main() {
       expect(history.data!.items.length, 1);
     });
 
+    // Test Case ID: SMP-548
+    // Description: Thông báo lỗi kỹ thuật được thay bằng câu dễ hiểu; kỳ vọng: Hiển thị câu thông báo thân thiện.
     test('Error sanitization replaces raw technical exception text with friendly fallback', () {
       expect(
         sanitizeSosErrorMessage(
@@ -640,6 +660,8 @@ void main() {
       );
     });
 
+    // Test Case ID: SMP-549
+    // Description: Màn lịch sử SOS loại client khỏi người xử lý, làm sạch lỗi và thử lại; kỳ vọng: Hiển thị đúng người xử lý, lỗi thân thiện, nút thử lại hoạt động.
     testWidgets(
       'HIGH #9 & #11 Widget: SosHistoryScreen excludes client resolvedBy, sanitizes errors, and retries loadMore',
       (tester) async {
@@ -732,6 +754,8 @@ void main() {
       },
     );
 
+    // Test Case ID: SMP-550
+    // Description: Bảng chọn lý do đóng SOS có nội dung tiếng Việt và nhãn trợ năng; kỳ vọng: Văn bản đúng L10n và có Semantics.
     testWidgets(
       'MEDIUM #22 & Accessibility: Vietnamese L10n copy and Semantics on close reason sheet',
       (tester) async {
@@ -770,6 +794,8 @@ void main() {
       },
     );
 
+    // Test Case ID: SMP-551
+    // Description: Nút trên thẻ SOS và màn SOS đủ kích thước chạm 48dp; kỳ vọng: Vùng chạm ≥ 48dp.
     testWidgets(
       'MEDIUM #23 & Touch Target: SosHomeCard Emergency Contacts button >= 48dp and ActiveScreen cold-start uses go',
       (tester) async {
@@ -846,6 +872,8 @@ void main() {
       },
     );
 
+    // Test Case ID: SMP-552
+    // Description: Màn chi tiết SOS hiển thị lỗi thân thiện khi tải thất bại; kỳ vọng: Hiển thị thông báo lỗi thân thiện.
     testWidgets(
       'MEDIUM #23 & Error Sanitization: SosDetailScreen shows friendly error on failure',
       (tester) async {

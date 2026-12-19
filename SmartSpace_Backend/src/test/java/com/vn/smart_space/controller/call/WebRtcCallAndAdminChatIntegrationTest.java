@@ -62,6 +62,8 @@ public class WebRtcCallAndAdminChatIntegrationTest {
         return signedJWT.serialize();
     }
 
+    // Test Case ID: SMP-537
+    // Description: API ICE servers, ma trận quyền gọi và điều kiện chat Admin–Client; kỳ vọng: Trả cấu hình ICE và kết quả quyền đúng theo BR-10.
     @Test
     @DisplayName("Verify WebRTC ICE servers, Call permission matrix, and Admin-Client eligibility endpoints")
     void testCallAndEligibilityEndpoints() throws Exception {

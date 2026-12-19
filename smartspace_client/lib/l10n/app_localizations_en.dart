@@ -1726,6 +1726,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosSendNow => 'Send SOS immediately';
 
   @override
+  String get sosCancelCountdown => 'Cancel SOS';
+
+  @override
+  String get sosCountdownCancelHint =>
+      'Tap Cancel SOS if triggered by mistake. Emergency dispatch starts automatically when the timer reaches 0.';
+
+  @override
   String get sosLocationRequiredToSend =>
       'Please turn on device location to send an SOS signal.';
 
@@ -1870,4 +1877,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String sosNotifiedContactsCount(Object count) {
     return '$count emergency contacts notified';
   }
+
+  @override
+  String get mapDensityToolbarLabel => 'Density';
+
+  @override
+  String get mapDensityToolbarTooltip => 'Toggle report density layer';
+
+  @override
+  String get reportUploadInProgressTitle => 'Sending incident report';
+
+  @override
+  String reportUploadImagesSummary(int completed, int total) {
+    return '$completed/$total photos uploaded';
+  }
+
+  @override
+  String get reportUploadFailedTitle => 'Report upload failed';
+
+  @override
+  String get reportUploadPreparing => 'Preparing images...';
+
+  @override
+  String get incidentMap => 'Incident Map';
+
+  @override
+  String get sidebarSectionReports => 'Incidents & Map';
+
+  @override
+  String get sidebarSectionInfo => 'News & Support';
+
+  @override
+  String get reportAddressHint => 'e.g. Tower A - Apt 1205';
+
+  @override
+  String get reportAddressPrefilledHelper =>
+      'Auto-filled from your resident profile or saved address';
+
+  @override
+  String get reportRecentAddressesLabel => 'Saved & recent addresses';
+
+  @override
+  String get reportSaveDefaultAddress => 'Save as default apartment address';
+
+  @override
+  String get clearAddressTooltip => 'Clear address';
+
+  @override
+  String get defaultApartmentAddressLabel => 'Default apartment address';
 }

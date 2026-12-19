@@ -32,12 +32,16 @@ class SosRateLimitServiceTest {
         service = new SosRateLimitService(redisTemplate, 180, 1800);
     }
 
+    // Test Case ID: SMP-508
+    // Description: Trả số giây chờ còn lại khi khóa cooldown còn hiệu lực; kỳ vọng: Trả đúng số giây còn lại.
     @Test
     void returnsRemainingCooldownSecondsWhenKeyActive() {
         when(redisTemplate.getExpire("sos:cooldown:u1", TimeUnit.SECONDS)).thenReturn(125L);
         assertEquals(125L, service.getRemainingCooldownSeconds("u1"));
     }
 
+    // Test Case ID: SMP-509
+    // Description: Redis lỗi khi kiểm tra cooldown thì vẫn cho gửi SOS; kỳ vọng: Không chặn SOS.
     @Test
     void failsOpenWhenRedisThrowsOnCooldownCheck() {
         when(redisTemplate.getExpire("sos:cooldown:u1", TimeUnit.SECONDS))
@@ -45,6 +49,8 @@ class SosRateLimitServiceTest {
         assertEquals(0L, service.getRemainingCooldownSeconds("u1"));
     }
 
+    // Test Case ID: SMP-510
+    // Description: Báo động giả có thời gian chờ dài hơn tự báo an toàn; kỳ vọng: Báo động giả 1800 giây, tự báo an toàn 180 giây.
     @Test
     void recordsLongerCooldownForFalseAlarmThanSafeByUser() {
         when(redisTemplate.opsForValue()).thenReturn(valueOps);

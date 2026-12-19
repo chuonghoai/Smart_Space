@@ -22,26 +22,52 @@ class ReportStatCards extends ConsumerWidget {
       data: (stats) {
         final semantic = AppSemanticColors.of(context);
         final items = [
-          _CardData(l10n.totalReports, stats.total.toString(),
-              Icons.assessment_outlined, theme.colorScheme.primary),
-          _CardData(l10n.pendingReports, stats.pending.toString(),
-              Icons.hourglass_top_outlined, semantic.warning,
-              statusFilter: 'pending'),
-          _CardData(l10n.processingReportsLabel, stats.processing.toString(),
-              Icons.autorenew_rounded, semantic.info,
-              statusFilter: 'processing'),
-          _CardData(l10n.resolvedReports, stats.resolved.toString(),
-              Icons.check_circle_outline, semantic.success,
-              statusFilter: 'processed'),
-          _CardData(l10n.rejectedReports, stats.rejected.toString(),
-              Icons.cancel_outlined, theme.colorScheme.error,
-              statusFilter: 'rejected'),
+          _CardData(
+            l10n.totalReports,
+            stats.total.toString(),
+            Icons.assessment_outlined,
+            theme.colorScheme.primary,
+            tooltip: l10n.reportStatTooltipTotal,
+          ),
+          _CardData(
+            l10n.pendingReports,
+            stats.pending.toString(),
+            Icons.hourglass_top_outlined,
+            semantic.warning,
+            statusFilter: 'pending',
+            tooltip: l10n.reportStatTooltipPending,
+          ),
+          _CardData(
+            l10n.processingReportsLabel,
+            stats.processing.toString(),
+            Icons.autorenew_rounded,
+            semantic.info,
+            statusFilter: 'processing',
+            tooltip: l10n.reportStatTooltipProcessing,
+          ),
+          _CardData(
+            l10n.resolvedReports,
+            stats.resolved.toString(),
+            Icons.check_circle_outline,
+            semantic.success,
+            statusFilter: 'processed',
+            tooltip: l10n.reportStatTooltipResolved,
+          ),
+          _CardData(
+            l10n.rejectedReports,
+            stats.rejected.toString(),
+            Icons.cancel_outlined,
+            theme.colorScheme.error,
+            statusFilter: 'rejected',
+            tooltip: l10n.reportStatTooltipRejected,
+          ),
           _CardData(
             l10n.rehandlingBadge,
             stats.rehandling.toString(),
             Icons.refresh_rounded,
             semantic.warning,
             statusFilter: 'rehandling',
+            tooltip: l10n.reportStatTooltipRehandling,
           ),
           _CardData(
             l10n.deadlineOverdueBadge,
@@ -49,6 +75,7 @@ class ReportStatCards extends ConsumerWidget {
             Icons.warning_amber_rounded,
             theme.colorScheme.error,
             overdueOnly: true,
+            tooltip: l10n.reportStatTooltipOverdue,
           ),
           _CardData(
             l10n.slaAtRiskShort,
@@ -56,6 +83,7 @@ class ReportStatCards extends ConsumerWidget {
             Icons.schedule_rounded,
             semantic.warning,
             atRiskOnly: true,
+            tooltip: l10n.reportStatTooltipAtRisk,
           ),
           _CardData(
             l10n.bottleneckStatLabel,
@@ -63,6 +91,7 @@ class ReportStatCards extends ConsumerWidget {
             Icons.timelapse_rounded,
             theme.colorScheme.tertiary,
             bottleneckOnly: true,
+            tooltip: l10n.reportStatTooltipBottleneck,
           ),
         ];
 
@@ -131,8 +160,8 @@ class ReportStatCards extends ConsumerWidget {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Text(
-        'Error: $e',
+      error: (_, _) => Text(
+        l10n.reportStatsLoadError,
         style: TextStyle(color: theme.colorScheme.error),
       ),
     );
@@ -147,7 +176,9 @@ class ReportStatCards extends ConsumerWidget {
         ? data.color.withValues(alpha: isDark ? 0.12 : 0.07)
         : theme.cardColor;
 
-    return Material(
+    return Tooltip(
+      message: data.tooltip,
+      child: Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
@@ -218,6 +249,7 @@ class ReportStatCards extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -227,6 +259,7 @@ class _CardData {
   final String value;
   final IconData icon;
   final Color color;
+  final String tooltip;
   final String? statusFilter;
   final bool overdueOnly;
   final bool atRiskOnly;
@@ -236,6 +269,7 @@ class _CardData {
     this.value,
     this.icon,
     this.color, {
+    required this.tooltip,
     this.statusFilter,
     this.overdueOnly = false,
     this.atRiskOnly = false,

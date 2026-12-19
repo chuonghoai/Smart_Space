@@ -153,7 +153,7 @@ class MapReportSheet extends StatelessWidget {
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                report.severity!.toUpperCase(),
+                                _severityLabel(report.severity!, l10n),
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: cs.primary,
                                   fontWeight: FontWeight.w600,
@@ -213,6 +213,16 @@ class MapReportSheet extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _severityLabel(String severity, AppLocalizations l10n) {
+    return switch (severity.toLowerCase()) {
+      'low' => l10n.severityLow,
+      'medium' => l10n.severityMedium,
+      'high' => l10n.severityHigh,
+      'critical' => l10n.severityCritical,
+      _ => severity,
+    };
   }
 
   String _statusLabel(AppLocalizations l10n, String status) {

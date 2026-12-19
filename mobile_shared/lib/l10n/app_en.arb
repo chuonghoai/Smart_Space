@@ -80,5 +80,60 @@
     }
   },
   "selectRehandlingReportsTitle": "Select re-handling reports",
-  "noRehandlingReportsAvailable": "No re-handling reports currently in progress"
+  "noRehandlingReportsAvailable": "No re-handling reports currently in progress",
+  "connectionTimeoutError": "Connection timed out. Please try again!",
+  "noInternetError": "No internet connection.",
+  "genericError": "An error occurred",
+  "unableToInitApp": "Unable to initialize application.",
+  "latitudeLabel": "Latitude",
+  "longitudeLabel": "Longitude",
+  "minutesAgo": "{count} minutes ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count} hours ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{count} days ago",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceLoggedOut": "Device logged out",
+  "allOtherDevicesLoggedOut": "Logged out all other devices",
+  "errorWithDetails": "Error: {error}",
+  "@errorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "statusRejectedLabel": "Rejected",
+  "paginationSummary": "Page {currentPage} / {totalPages}  ({totalElements} reports)",
+  "@paginationSummary": {
+    "placeholders": {
+      "currentPage": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "totalElements": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -1,5 +1,6 @@
 server:
   port: 8989
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:native}
 
 spring:
   config:
@@ -81,6 +82,9 @@ firebase:
 # App Mail Config (template email: templates/mail/*)
 # Tất cả đều tuỳ chọn: để trống -> logo dạng chữ, ẩn nút tải app, ẩn dòng hỗ trợ.
 app:
+  seed:
+    default-accounts:
+      enabled: ${APP_SEED_DEFAULT_ACCOUNTS_ENABLED:false}
   mail:
     from-name: ${MAIL_FROM_NAME:SmartSpace}
     logo-url: ${MAIL_LOGO_URL:}
@@ -92,6 +96,21 @@ app:
     anti-spam:
       safe-cooldown-seconds: ${SOS_SAFE_COOLDOWN_SECONDS:180}
       false-alarm-cooldown-seconds: ${SOS_FALSE_ALARM_COOLDOWN_SECONDS:1800}
+  # Rate limiting cho auth, OTP và API ghi/tốn tài nguyên.
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+    login:
+      max-requests: ${APP_RATE_LIMIT_LOGIN_MAX:30}
+      window-seconds: ${APP_RATE_LIMIT_LOGIN_WINDOW_SECONDS:60}
+    otp-send:
+      max-requests: ${APP_RATE_LIMIT_OTP_SEND_MAX:10}
+      window-seconds: ${APP_RATE_LIMIT_OTP_SEND_WINDOW_SECONDS:60}
+    otp-verify:
+      max-requests: ${APP_RATE_LIMIT_OTP_VERIFY_MAX:15}
+      window-seconds: ${APP_RATE_LIMIT_OTP_VERIFY_WINDOW_SECONDS:60}
+    write-api:
+      max-requests: ${APP_RATE_LIMIT_WRITE_API_MAX:60}
+      window-seconds: ${APP_RATE_LIMIT_WRITE_API_WINDOW_SECONDS:60}
 
 # WebRTC Audio Call & STUN/TURN Config
 webrtc:

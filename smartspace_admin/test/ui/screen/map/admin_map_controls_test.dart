@@ -3,7 +3,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartspace_admin/features/map/application/map_providers.dart';
-import 'package:smartspace_admin/features/map/models/report_timeframe.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/ui/screen/map/widgets/map_controls.dart';
 import 'package:smartspace_admin/ui/screen/map/widgets/map_density_legend.dart';
@@ -95,20 +94,14 @@ void main() {
   });
 
   // Test Case ID: SMP-132
-  // Description: Kiểm tra MapSettingsBottomSheet hiển thị công tắc mật độ, chip trạng thái/thời gian và gọi đúng callback.
-  testWidgets('MapSettingsBottomSheet renders toggle, status chips, and timeframe chips', (tester) async {
+  // Description: Kiểm tra MapSettingsBottomSheet chỉ hiển thị công tắc mật độ và gọi đúng callback (không lặp bộ lọc trạng thái/thời gian).
+  testWidgets('MapSettingsBottomSheet renders density toggle without duplicate filters', (tester) async {
     bool? densityValue;
-    String? selectedStatus;
-    ReportTimeframe? selectedTimeframe;
 
     await tester.pumpWidget(_buildTestApp(
       MapSettingsBottomSheet(
         isDensityEnabled: true,
         onDensityToggle: (val) => densityValue = val,
-        currentStatus: null,
-        onStatusSelected: (status) => selectedStatus = status,
-        currentTimeframe: ReportTimeframe.all,
-        onTimeframeSelected: (tf) => selectedTimeframe = tf,
       ),
     ));
     await tester.pumpAndSettle();
@@ -121,28 +114,14 @@ void main() {
     await tester.tap(find.byType(Switch));
     expect(densityValue, isFalse);
 
-    // Status chips
-    expect(find.text('Tất cả'), findsNWidgets(2)); // One in status, one in timeframe
-    expect(find.text('Đang chờ'), findsOneWidget);
-
-    // Tap 'Đang chờ'
-    await tester.tap(find.text('Đang chờ'));
-    expect(selectedStatus, 'pending');
-
-    // Timeframe chips
-    expect(find.text('1 tháng'), findsOneWidget);
-    expect(find.text('3 tháng'), findsOneWidget);
-    expect(find.text('6 tháng'), findsOneWidget);
-    expect(find.text('9 tháng'), findsOneWidget);
-    expect(find.text('12 tháng'), findsOneWidget);
-
-    // Tap '3 tháng'
-    await tester.tap(find.text('3 tháng'));
-    expect(selectedTimeframe, ReportTimeframe.month3);
+    // Duplicate status/timeframe filters removed
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.text('Đang chờ'), findsNothing);
+    expect(find.text('3 tháng'), findsNothing);
   });
 
   // Test Case ID: SMP-133
-  // Description: Kiểm tra MapFilterBottomSheet hiển thị đầy đủ các nhóm bộ lọc và nút Xóa bộ lọc / Áp dụng.
+  // Description: Kiểm tra MapFilterBottomSheet hiển thị đầy đủ các nhóm bộ lọc (1 tiêu đề Khoảng thời gian duy nhất) và nút Xóa bộ lọc / Áp dụng.
   testWidgets('MapFilterBottomSheet renders all filter sections and clear/apply buttons', (tester) async {
     await tester.pumpWidget(_buildTestApp(const MapFilterBottomSheet()));
     await tester.pumpAndSettle();
@@ -150,7 +129,8 @@ void main() {
     expect(find.text('Lọc phản ánh'), findsOneWidget);
     expect(find.text('Trạng thái'), findsOneWidget);
     expect(find.text('Mức độ'), findsOneWidget);
-    expect(find.text('Khoảng thời gian'), findsNWidgets(2)); // section title & date range title
+    expect(find.text('Khoảng thời gian'), findsOneWidget);
+    expect(find.text('Chọn khoảng ngày tùy chỉnh'), findsOneWidget);
     expect(find.text('Người được giao'), findsOneWidget);
     expect(find.text('Xóa bộ lọc'), findsOneWidget);
     expect(find.text('Áp dụng'), findsOneWidget);

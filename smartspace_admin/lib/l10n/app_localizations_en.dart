@@ -829,6 +829,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearFilters => 'Clear Filters';
 
   @override
+  String get reportSearchHint => 'Search by code, title, reporter email...';
+
+  @override
+  String reportCountTotal(int count) {
+    return '$count reports';
+  }
+
+  @override
+  String get reportMoreFilters => 'Filters';
+
+  @override
+  String reportMoreFiltersCount(int count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String get reportFilterGroupBasic => 'Details';
+
+  @override
+  String get reportFilterGroupSla => 'SLA status';
+
+  @override
   String get reporter => 'Reporter';
 
   @override
@@ -912,6 +934,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFilterDateRange => 'Date Range';
+
+  @override
+  String get mapFilterCustomDateRange => 'Custom date range';
 
   @override
   String get mapFilterAssignee => 'Assignee';
@@ -2535,6 +2560,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'No active positions available. Please create positions first.';
 
   @override
+  String get quickAssignPositionsButton => 'Quick Assign Positions';
+
+  @override
+  String quickAssignPositionsTitle(String category) {
+    return 'Assign Positions to $category';
+  }
+
+  @override
+  String get quickAssignPositionsSuccess =>
+      'Positions assigned. Smart dispatch re-evaluated.';
+
+  @override
+  String get quickAssignPositionsFailed => 'Failed to assign positions';
+
+  @override
+  String get quickAssignPositionsCategoryNotFound =>
+      'Category information could not be loaded';
+
+  @override
   String get categorySaveSuccess => 'Category saved successfully';
 
   @override
@@ -3001,7 +3045,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String volumeSpikeZScoreBadge(String zScore) {
-    return 'Z = $zScore';
+    return 'Spike (Z=$zScore)';
   }
 
   @override
@@ -3035,6 +3079,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pulse7dTitle => 'Last 7 days pulse';
 
   @override
+  String get pulse7dSubtitle =>
+      'New reports received vs completed each day (last 7 days)';
+
+  @override
+  String get reportTrendSubtitle =>
+      'Track incoming reports over time; highlighted dots mark unusual spikes.';
+
+  @override
+  String get adminOverviewAccountsGroup => 'Accounts';
+
+  @override
+  String get adminOverviewReportsGroup => 'Reports';
+
+  @override
+  String get reportStatTooltipTotal => 'All submitted reports in the system';
+
+  @override
+  String get reportStatTooltipPending =>
+      'Reports waiting to be assigned to staff';
+
+  @override
+  String get reportStatTooltipProcessing =>
+      'Reports currently being handled by staff';
+
+  @override
+  String get reportStatTooltipResolved => 'Reports completed by staff';
+
+  @override
+  String get reportStatTooltipRejected => 'Reports rejected by management';
+
+  @override
+  String get reportStatTooltipRehandling =>
+      'Reports reopened because citizen was unsatisfied';
+
+  @override
+  String get reportStatTooltipOverdue => 'Open reports past their SLA deadline';
+
+  @override
+  String get reportStatTooltipAtRisk =>
+      'Open reports approaching their SLA deadline';
+
+  @override
+  String get reportStatTooltipBottleneck =>
+      'Open reports taking longer than 90% of past cases';
+
+  @override
+  String reportSeverityLegendItem(String label, int count, int percent) {
+    return '$label: $count ($percent%)';
+  }
+
+  @override
+  String get reportStatsLoadError => 'Could not load statistics';
+
+  @override
   String get pulseInflowLabel => 'Incoming';
 
   @override
@@ -3059,7 +3157,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bottleneckShort => 'Slow > P90';
 
   @override
-  String get bottleneckStatLabel => 'Bottleneck (>P90)';
+  String get bottleneckStatLabel => 'Slow (>90th pct)';
 
   @override
   String get filterAtRiskLabel => 'At SLA risk';
@@ -3390,6 +3488,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routeSosCenter => 'SOS alerts';
+
+  @override
+  String get sosDetailTitle => 'SOS Alert Detail';
+
+  @override
+  String get sosOffenderDetailTitle => 'False Alarm User Detail';
 
   @override
   String get sosTabOpen => 'Open';
@@ -3732,6 +3836,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sosVerifyNeededCardDesc =>
       'This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).';
+
+  @override
+  String get sosVerifyGuideTitle => 'What is SOS verification?';
+
+  @override
+  String get sosVerifyGuideBulletPurpose =>
+      'Confirm whether the closed alert was a real emergency or a false alarm.';
+
+  @override
+  String get sosVerifyGuideBulletImpact =>
+      'False alarms are counted to monitor and warn repeat offenders.';
+
+  @override
+  String get sosVerifyGuideBulletOptionalNote =>
+      'Adding a note is optional — selecting a classification is required to save.';
+
+  @override
+  String get sosVerifySelectRequiredHint =>
+      'Select one option above to enable saving.';
+
+  @override
+  String get sosHistoryUnverifiedHint =>
+      'These SOS alerts were closed without Admin classification yet. Tap \"Supplement verification\" to record whether each was real or a false alarm.';
 
   @override
   String get sosVerificationSectionTitle => 'Admin verification';

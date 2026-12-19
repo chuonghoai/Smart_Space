@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
 import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_admin/features/home/application/home_providers.dart';
 import 'package:smartspace_admin/features/home/models/recent_report_model.dart';
@@ -344,7 +345,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                 }
 
                 // Mỗi thẻ nhận cờ `centered` từ StatCardGrid (thẻ lẻ giãn 2 ô).
-                final cards = <Widget Function(bool centered)>[
+                final accountCards = <Widget Function(bool centered)>[
                   (c) => _buildStatCard(
                         l10n.users,
                         data.userCount.toString(),
@@ -353,6 +354,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         Colors.blue,
                         () => context.push(RouterPath.userManagement),
                         c,
+                        l10n.users,
                       ),
                   (c) => _buildStatCard(
                         l10n.staff,
@@ -362,6 +364,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         Colors.indigo,
                         () => context.push(RouterPath.staffManagement),
                         c,
+                        l10n.staff,
                       ),
                   (c) => _buildStatCard(
                         l10n.admins,
@@ -371,7 +374,11 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         Colors.purple,
                         null,
                         c,
+                        l10n.admins,
                       ),
+                ];
+
+                final reportCards = <Widget Function(bool centered)>[
                   (c) => _buildStatCard(
                         l10n.issues,
                         data.issueCount.toString(),
@@ -380,6 +387,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         Colors.red,
                         () => openReports(null),
                         c,
+                        l10n.reportStatTooltipTotal,
                       ),
                   (c) => _buildStatCard(
                         l10n.pendingIssues,
@@ -389,6 +397,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         Colors.orange,
                         () => openReports('pending'),
                         c,
+                        l10n.reportStatTooltipPending,
                       ),
                   (c) => _buildStatCard(
                         l10n.processingIssues,
@@ -398,6 +407,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         Colors.teal,
                         () => openReports('processing'),
                         c,
+                        l10n.reportStatTooltipProcessing,
                       ),
                   (c) => _buildStatCard(
                         l10n.rehandlingBadge,
@@ -407,15 +417,45 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
                         AppSemanticColors.of(context).warning,
                         () => openReports('rehandling'),
                         c,
+                        l10n.reportStatTooltipRehandling,
                       ),
                 ];
 
-                return StatCardGrid(
-                  crossAxisCount: crossAxisCount,
-                  itemHeight: extent,
-                  itemCount: cards.length,
-                  itemBuilder: (context, index, spanned) =>
-                      cards[index](spanned),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.adminOverviewAccountsGroup,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    StatCardGrid(
+                      crossAxisCount: crossAxisCount >= 3 ? 3 : crossAxisCount,
+                      itemHeight: extent,
+                      itemCount: accountCards.length,
+                      itemBuilder: (context, index, spanned) =>
+                          accountCards[index](spanned),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n.adminOverviewReportsGroup,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    StatCardGrid(
+                      crossAxisCount: crossAxisCount,
+                      itemHeight: extent,
+                      itemCount: reportCards.length,
+                      itemBuilder: (context, index, spanned) =>
+                          reportCards[index](spanned),
+                    ),
+                  ],
                 );
               },
             ),
@@ -424,7 +464,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stack) => Text(
-        'Error: $error',
+        (SharedLocalizations.of(context) ??
+                lookupSharedLocalizations(localeProvider.locale))
+            .errorWithDetails(error.toString()),
         style: TextStyle(color: theme.colorScheme.error),
       ),
     );
@@ -642,9 +684,10 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
     Color? customColor,
     VoidCallback? onTap,
     bool centered = false,
+    String? tooltip,
   ]) {
     final color = customColor ?? theme.primaryColor;
-    return Material(
+    final card = Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
@@ -714,6 +757,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
         ),
       ),
     );
+    return tooltip == null ? card : Tooltip(message: tooltip, child: card);
   }
 
   Widget _buildRecentReportSection(
@@ -829,7 +873,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
           error: (error, stack) => Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Error: $error',
+              (SharedLocalizations.of(context) ??
+                      lookupSharedLocalizations(localeProvider.locale))
+                  .errorWithDetails(error.toString()),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
@@ -1062,7 +1108,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen>
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stack) => Text(
-            'Error: $error',
+            (SharedLocalizations.of(context) ??
+                    lookupSharedLocalizations(localeProvider.locale))
+                .errorWithDetails(error.toString()),
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ),

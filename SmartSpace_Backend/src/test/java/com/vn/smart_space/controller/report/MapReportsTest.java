@@ -230,7 +230,7 @@ public class MapReportsTest {
                 .uri(URI.create(BASE_URL + "/admin/reports/" + reportId + "/status"))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + adminToken)
-                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\": \"rejected\"}"))
+                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\": \"rejected\", \"reason\": \"Test reject report for map\"}", StandardCharsets.UTF_8))
                 .build();
         HttpResponse<String> rejectResponse = client.send(rejectRequest, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, rejectResponse.statusCode(), "Admin từ chối report phải thành công: " + rejectResponse.body());

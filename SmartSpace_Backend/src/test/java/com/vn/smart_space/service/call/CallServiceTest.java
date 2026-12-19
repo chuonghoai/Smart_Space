@@ -79,11 +79,13 @@ class CallServiceTest {
         outsider.setId("u-outsider");
     }
 
+    // Test Case ID: SMP-528
+    // Description: Cuộc gọi bị từ chối quyền không tạo phiên và không gửi lời mời; kỳ vọng: Không lưu CallSession, không gửi lời mời WS.
     @Test
     @DisplayName("Denied call does NOT create CallSession or send WS invite")
     void initiateDeniedDoesNotCreateSessionOrPush() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-outsider")).thenReturn(Optional.of(outsider));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-outsider")).thenReturn(Optional.of(outsider));
         when(communicationPermissionService.evaluatePairEligibility(caller, outsider, null, null))
                 .thenReturn(CommunicationEligibility.denied("chat.report.not_processing"));
 
@@ -94,11 +96,13 @@ class CallServiceTest {
         verify(messagingTemplate, never()).convertAndSendToUser(anyString(), eq("/queue/call"), any());
     }
 
+    // Test Case ID: SMP-529
+    // Description: Người nhận không có WebSocket hợp lệ thì cuộc gọi thất bại ngay; kỳ vọng: Trả `call.cannot_connect`, không lưu phiên.
     @Test
     @DisplayName("Receiver offline/terminated (no valid WS): returns call.cannot_connect without saving session")
     void initiateWhenReceiverHasNoValidWebSocketFailsImmediately() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(true);
@@ -112,11 +116,13 @@ class CallServiceTest {
         verify(messagingTemplate, never()).convertAndSendToUser(anyString(), eq("/queue/call"), any());
     }
 
+    // Test Case ID: SMP-530
+    // Description: Người gọi không có WebSocket hợp lệ thì cuộc gọi thất bại ngay; kỳ vọng: Trả `call.cannot_connect`.
     @Test
     @DisplayName("Caller offline (no valid WS): returns call.cannot_connect")
     void initiateWhenCallerHasNoValidWebSocketFailsImmediately() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(false);
@@ -128,11 +134,13 @@ class CallServiceTest {
         verify(callSessionRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-531
+    // Description: Vòng đời cuộc gọi đầy đủ chuyển trạng thái đúng; kỳ vọng: CONNECTING → RINGING → ACCEPTED → ONGOING → ENDED.
     @Test
     @DisplayName("Full Call Lifecycle: CONNECTING -> RINGING (only on ACK) -> ACCEPTED -> ONGOING -> ENDED")
     void fullCallLifecycleTransitionsCorrectly() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(true);
@@ -164,7 +172,7 @@ class CallServiceTest {
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusSeconds(10))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-123")).thenReturn(Optional.of(stored));
+        when(callSessionRepository.findByIdForUpdate("call-123")).thenReturn(Optional.of(stored));
 
         // 2. Receiver confirms WS CALL_INCOMING received -> RINGING
         CallSessionResponse ringing = callService.acknowledgeRinging("u-receiver", "dev-rx", "call-123");
@@ -190,6 +198,8 @@ class CallServiceTest {
         assertNotNull(ended.getDurationSeconds());
     }
 
+    // Test Case ID: SMP-532
+    // Description: Mất WebSocket khi đang đổ chuông thì cuộc gọi thất bại và báo bên kia; kỳ vọng: Phiên chuyển FAILED; người gọi được báo.
     @Test
     @DisplayName("Receiver WS disconnects while ringing -> session transitions to FAILED and notifies caller")
     void disconnectWhileRingingFailsCallAndNotifiesPeer() {
@@ -202,6 +212,7 @@ class CallServiceTest {
                 .build();
         when(wsSessionRegistry.hasValidCallConnection("u-receiver")).thenReturn(false);
         when(callSessionRepository.findActiveCallsByUserId("u-receiver")).thenReturn(List.of(ringing));
+        when(callSessionRepository.findByIdForUpdate("call-ring-drop")).thenReturn(Optional.of(ringing));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         callService.handleUserWebSocketDisconnected("u-receiver", "sess-rx", "dev-rx");
@@ -212,6 +223,8 @@ class CallServiceTest {
                 map instanceof Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
     }
 
+    // Test Case ID: SMP-533
+    // Description: Cuộc gọi CONNECTING hết hạn chuyển FAILED; kỳ vọng: Chuyển FAILED (không phải MISSED).
     @Test
     @DisplayName("Expired CONNECTING call transitions to FAILED (never MISSED)")
     void expiredConnectingCallTransitionsToFailed() {
@@ -225,6 +238,7 @@ class CallServiceTest {
         when(wsSessionRegistry.evictStaleSessions()).thenReturn(List.of());
         when(callSessionRepository.findByStatusInAndExpiresAtBefore(anyList(), any()))
                 .thenReturn(List.of(stuckConnecting));
+        when(callSessionRepository.findByIdForUpdate("call-stuck")).thenReturn(Optional.of(stuckConnecting));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         callService.expireStaleCalls();
@@ -235,6 +249,8 @@ class CallServiceTest {
                 map instanceof Map<?, ?> m && "CALL_FAILED".equals(m.get("eventType"))));
     }
 
+    // Test Case ID: SMP-534
+    // Description: Người ngoài cuộc không chuyển tiếp được tín hiệu WebRTC; kỳ vọng: Bị từ chối.
     @Test
     @DisplayName("Non-participant cannot relay WebRTC signaling")
     void outsiderCannotRelaySignal() {
@@ -251,6 +267,8 @@ class CallServiceTest {
                 callService.relaySignal("u-outsider", new CallSignalRequest("call-123", "OFFER", "v=0...", null, null, null)));
     }
 
+    // Test Case ID: SMP-535
+    // Description: Chấp nhận cuộc gọi đã hết hạn bị từ chối và chuyển MISSED; kỳ vọng: Bị từ chối; chuyển MISSED.
     @Test
     @DisplayName("Accepting an expired call is rejected and transitions to MISSED")
     void acceptingExpiredCallRejected() {
@@ -261,7 +279,7 @@ class CallServiceTest {
                 .status(ECallStatus.RINGING)
                 .expiresAt(LocalDateTime.now().minusSeconds(5))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-exp")).thenReturn(Optional.of(expired));
+        when(callSessionRepository.findByIdForUpdate("call-exp")).thenReturn(Optional.of(expired));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThrows(BadRequestException.class, () ->
@@ -269,6 +287,8 @@ class CallServiceTest {
         assertEquals(ECallStatus.MISSED, expired.getStatus());
     }
 
+    // Test Case ID: SMP-536
+    // Description: Hủy và từ chối cuộc gọi báo bên kia; kỳ vọng: Bên kia nhận sự kiện tương ứng.
     @Test
     @DisplayName("Cancel while ringing notifies receiver; Reject notifies caller")
     void cancelAndRejectNotifyPeer() {
@@ -279,7 +299,7 @@ class CallServiceTest {
                 .status(ECallStatus.RINGING)
                 .expiresAt(LocalDateTime.now().plusSeconds(30))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-ring")).thenReturn(Optional.of(ringing));
+        when(callSessionRepository.findByIdForUpdate("call-ring")).thenReturn(Optional.of(ringing));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         CallSessionResponse cancelled = callService.cancelCall("u-caller", "call-ring");

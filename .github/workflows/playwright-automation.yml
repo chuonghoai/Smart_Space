@@ -28,6 +28,14 @@ permissions:
 
 env:
   PW_RUN_DB_PASSWORD: ${{ format('ci-{0}', github.run_id) }}
+  APP_SEED_DEFAULT_ACCOUNTS_ENABLED: 'true'
+  # CI runners share a single loopback IP (127.0.0.1) across parallel Playwright,
+  # Redis session seeding, and integration suites. Keep rate limiting enabled so the
+  # filter and Redis Lua path remain exercised, with CI-sized burst limits.
+  APP_RATE_LIMIT_LOGIN_MAX: '500'
+  APP_RATE_LIMIT_OTP_SEND_MAX: '200'
+  APP_RATE_LIMIT_OTP_VERIFY_MAX: '200'
+  APP_RATE_LIMIT_WRITE_API_MAX: '500'
 
 jobs:
   detect-changes:
@@ -48,6 +56,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Run CI script unit tests
+        run: node --test .github/scripts/detect-changes.test.mjs
 
       - name: Analyze changed paths
         id: filter
@@ -460,6 +471,10 @@ jobs:
           (cd mobile_shared && flutter pub get)
           cd smartspace_admin && flutter pub get
 
+      - name: Analyze Admin (errors & warnings)
+        timeout-minutes: 5
+        run: cd smartspace_admin && flutter analyze --no-fatal-infos
+
       - name: Run Admin Native + Playwright Tests
         env:
           DB_PASSWORD: ${{ env.PW_RUN_DB_PASSWORD }}
@@ -587,6 +602,10 @@ jobs:
           (cd mobile_shared && flutter pub get)
           cd smartspace_staff && flutter pub get
 
+      - name: Analyze Staff (errors & warnings)
+        timeout-minutes: 5
+        run: cd smartspace_staff && flutter analyze --no-fatal-infos
+
       - name: Run Staff Native + Playwright Tests
         env:
           DB_PASSWORD: ${{ env.PW_RUN_DB_PASSWORD }}
@@ -713,6 +732,12 @@ jobs:
           [ -f smartspace_client/.env ] || printf 'GOOGLE_CLIENT_ID=\nMAPBOX_ACCESS_TOKEN=\n' > smartspace_client/.env
           (cd mobile_shared && flutter pub get)
           cd smartspace_client && flutter pub get
+
+      - name: Analyze Shared & Client (errors & warnings)
+        timeout-minutes: 5
+        run: |
+          (cd mobile_shared && flutter analyze --no-fatal-infos)
+          cd smartspace_client && flutter analyze --no-fatal-infos
 
       - name: Run Shared + Client Native + Playwright Tests
         env:

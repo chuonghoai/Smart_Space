@@ -7,5 +7,5 @@ public interface IDeviceService {
     /** @param deviceId claim "deviceId" của access token — gắn FCM token với phiên đăng nhập */
     void registerFcmToken(String userId, String deviceId, RegisterFcmTokenRequest request);
 
-    void clearFcmToken(String fcmToken);
+    void clearFcmToken(String userId, String fcmToken);
 }

@@ -5,6 +5,7 @@ import 'package:smartspace_admin/features/map/application/map_providers.dart';
 import 'package:smartspace_admin/features/map/models/report_timeframe.dart';
 import 'package:smartspace_admin/features/reports/models/report_filter_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
+import 'package:smartspace_admin/ui/shared/report_status/report_status_style.dart';
 
 class MapFilterPanel extends ConsumerStatefulWidget {
   const MapFilterPanel({super.key});
@@ -115,19 +116,19 @@ class _MapFilterPanelState extends ConsumerState<MapFilterPanel> {
                           label: l10n.reportStatusPending,
                           selected: filter.status == 'pending',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(status: 'pending'),
-                          selectedColor: const Color(0xFFEF5350).withValues(alpha: 0.2),
+                          selectedColor: reportStatusColor(context, 'pending').withValues(alpha: 0.2),
                         ),
                         _buildChoiceChip(
                           label: l10n.reportStatusProcessing,
                           selected: filter.status == 'processing',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(status: 'processing'),
-                          selectedColor: const Color(0xFFFFCA28).withValues(alpha: 0.2),
+                          selectedColor: reportStatusColor(context, 'processing').withValues(alpha: 0.2),
                         ),
                         _buildChoiceChip(
                           label: l10n.reportStatusProcessed,
                           selected: filter.status == 'processed',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(status: 'processed'),
-                          selectedColor: const Color(0xFF66BB6A).withValues(alpha: 0.2),
+                          selectedColor: reportStatusColor(context, 'processed').withValues(alpha: 0.2),
                         ),
                         _buildChoiceChip(
                           label: l10n.reportStatusRejected,
@@ -150,23 +151,23 @@ class _MapFilterPanelState extends ConsumerState<MapFilterPanel> {
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(clearSeverity: true),
                         ),
                         _buildChoiceChip(
-                          label: 'Low',
+                          label: l10n.severityLow,
                           selected: filter.severity == 'low',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'low'),
                         ),
                         _buildChoiceChip(
-                          label: 'Medium',
+                          label: l10n.severityMedium,
                           selected: filter.severity == 'medium',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'medium'),
                         ),
                         _buildChoiceChip(
-                          label: 'High',
+                          label: l10n.severityHigh,
                           selected: filter.severity == 'high',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'high'),
                           selectedColor: cs.errorContainer,
                         ),
                         _buildChoiceChip(
-                          label: 'Critical',
+                          label: l10n.severityCritical,
                           selected: filter.severity == 'critical',
                           onSelected: (_) => ref.read(mapFilterProvider.notifier).state = filter.copyWith(severity: 'critical'),
                           selectedColor: cs.errorContainer,
@@ -174,53 +175,75 @@ class _MapFilterPanelState extends ConsumerState<MapFilterPanel> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    // Timeframe
+                    // Timeframe (merged preset + custom date range)
                     Text(l10n.filterTimeframe, style: theme.textTheme.labelMedium),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
                       children: ReportTimeframe.values.map((tf) {
-                        final isSelected = (filter.timeframe ?? 'all') == tf.code;
+                        final hasCustomDates = filter.from != null || filter.to != null;
+                        final isSelected = !hasCustomDates && (filter.timeframe ?? 'all') == tf.code;
                         return _buildChoiceChip(
                           label: tf.localizedLabel(context),
                           selected: isSelected,
                           onSelected: (_) {
                             ref.read(mapFilterProvider.notifier).state = filter.copyWith(
                               timeframe: tf.code,
+                              clearDates: true,
                             );
                             ref.read(adminReportDensityProvider.notifier).setTimeframe(tf);
                           },
                         );
                       }).toList(),
                     ),
-                    const SizedBox(height: 16),
-                    // Date Range
-                    Text(l10n.mapFilterDateRange, style: theme.textTheme.labelMedium),
-                    const SizedBox(height: 4),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final picked = await showDateRangePicker(
-                          context: context,
-                          initialDateRange: filter.from != null && filter.to != null
-                              ? DateTimeRange(start: filter.from!, end: filter.to!)
-                              : null,
-                          firstDate: DateTime(2020),
-                          lastDate: DateTime.now().add(const Duration(days: 1)),
-                        );
-                        if (picked != null) {
-                          ref.read(mapFilterProvider.notifier).state = filter.copyWith(
-                            from: picked.start,
-                            to: picked.end,
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.calendar_today, size: 18),
-                      label: Text(
-                        filter.from != null && filter.to != null
-                            ? '${DateFormat('dd/MM/yyyy').format(filter.from!)} - ${DateFormat('dd/MM/yyyy').format(filter.to!)}'
-                            : l10n.mapFilterAll,
-                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final picked = await showDateRangePicker(
+                                context: context,
+                                initialDateRange: filter.from != null && filter.to != null
+                                    ? DateTimeRange(start: filter.from!, end: filter.to!)
+                                    : null,
+                                firstDate: DateTime(2020),
+                                lastDate: DateTime.now().add(const Duration(days: 1)),
+                              );
+                              if (picked != null) {
+                                ref.read(mapFilterProvider.notifier).state = filter.copyWith(
+                                  from: picked.start,
+                                  to: picked.end,
+                                  timeframe: 'all',
+                                );
+                                ref
+                                    .read(adminReportDensityProvider.notifier)
+                                    .setTimeframe(ReportTimeframe.all);
+                              }
+                            },
+                            icon: const Icon(Icons.calendar_today, size: 18),
+                            label: Text(
+                              filter.from != null && filter.to != null
+                                  ? '${DateFormat('dd/MM/yyyy').format(filter.from!)} - ${DateFormat('dd/MM/yyyy').format(filter.to!)}'
+                                  : l10n.mapFilterCustomDateRange,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        if (filter.from != null || filter.to != null) ...[
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: l10n.resetFilter,
+                            onPressed: () {
+                              ref.read(mapFilterProvider.notifier).state =
+                                  filter.copyWith(clearDates: true);
+                            },
+                            icon: const Icon(Icons.close, size: 18),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 16),
                     // Assignee

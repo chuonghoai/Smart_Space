@@ -986,6 +986,30 @@ abstract class AppLocalizations {
   /// **'All'**
   String get filterAll;
 
+  /// No description provided for @filterAllAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'All assigned'**
+  String get filterAllAssigned;
+
+  /// No description provided for @homeDelegationBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegation tasks'**
+  String get homeDelegationBannerTitle;
+
+  /// No description provided for @homeDelegationReceivedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} incoming request(s)'**
+  String homeDelegationReceivedCount(int count);
+
+  /// No description provided for @homeDelegationSentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} outgoing task(s)'**
+  String homeDelegationSentCount(int count);
+
   /// No description provided for @distanceAway.
   ///
   /// In en, this message translates to:
@@ -1831,6 +1855,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send request'**
   String get delegationSendAction;
+
+  /// No description provided for @delegationChatAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get delegationChatAction;
+
+  /// No description provided for @delegationChatOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open chat'**
+  String get delegationChatOpenFailed;
+
+  /// No description provided for @delegationLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking delegation status...'**
+  String get delegationLoading;
+
+  /// No description provided for @delegationLoadStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load delegation option'**
+  String get delegationLoadStateFailed;
 
   /// No description provided for @delegationSentSuccess.
   ///

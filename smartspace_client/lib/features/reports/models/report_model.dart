@@ -25,6 +25,15 @@ class ReportModel {
   bool get isDangerous =>
       severity == EReportSeverity.high || severity == EReportSeverity.critical;
 
+  bool isOwnedBy(String? currentUserId) =>
+      currentUserId != null && userId != null && currentUserId == userId;
+
+  bool canBeEditedBy(String? currentUserId) =>
+      isOwnedBy(currentUserId) && status == ReportStatus.pending;
+
+  bool canBeCancelledBy(String? currentUserId) =>
+      isOwnedBy(currentUserId) && status == ReportStatus.pending;
+
   bool get isOverdue => ReportDeadlineHelper.isOverdue(
         status: status.name,
         deadline: deadline,
@@ -60,11 +69,33 @@ class ReportModel {
   });
 
   factory ReportModel.fromJson(Map<String, dynamic> json) {
+    String parsedImageUrl = (json['image_url'] as String? ?? '').trim();
+    if (parsedImageUrl.isEmpty && json['image_urls'] != null) {
+      final rawUrls = json['image_urls'];
+      if (rawUrls is List) {
+        for (final item in rawUrls) {
+          final url = item?.toString().trim() ?? '';
+          if (url.isNotEmpty) {
+            parsedImageUrl = url;
+            break;
+          }
+        }
+      } else if (rawUrls is String) {
+        for (final part in rawUrls.split(',')) {
+          final url = part.trim();
+          if (url.isNotEmpty) {
+            parsedImageUrl = url;
+            break;
+          }
+        }
+      }
+    }
+
     return ReportModel(
       id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      imageUrl: json['image_url'] as String? ?? '',
+      imageUrl: parsedImageUrl,
       latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
       status: mapStatus(json['status'] as String?),

@@ -6,6 +6,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.vn.smart_space.consts.ERegistrationStatus;
 import com.vn.smart_space.consts.ERole;
@@ -59,13 +61,12 @@ public class UserService implements IUserService {
             throw new BadRequestException("user.password.not_match");
         }
 
-        // Check OTP is verified
+        // Check OTP is verified (defer deletion until DB transaction commits so rollback doesn't lose verification)
         String verifiedKey = "otp_verified:register:" + request.getEmail() + ":" + request.getRole().name();
         String verified = stringRedisTemplate.opsForValue().get(verifiedKey);
         if (!"true".equals(verified)) {
             throw new BadRequestException("auth.email.unverified");
         }
-        stringRedisTemplate.delete(verifiedKey);
 
         // Create Default Avatar
         String emailPrefix = request.getEmail().split("@")[0];
@@ -99,6 +100,7 @@ public class UserService implements IUserService {
             .targetId(user.getId())
             .build();
         activityHistoryRepository.save(activity);
+        deleteRedisKeyAfterCommit(verifiedKey);
 
         // Login
         TokenPayload accessToken = jwtService.generateAccessToken(user, request.getDeviceId());
@@ -241,6 +243,19 @@ public class UserService implements IUserService {
             // Cập nhật lại cache trong Redis
             String redisKey = "user_language:" + userId;
             stringRedisTemplate.opsForValue().set(redisKey, language);
+        }
+    }
+
+    private void deleteRedisKeyAfterCommit(String key) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    stringRedisTemplate.delete(key);
+                }
+            });
+        } else {
+            stringRedisTemplate.delete(key);
         }
     }
 

@@ -16,6 +16,7 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -87,4 +88,8 @@ public class CallSession {
 
     @Column(name = "end_reason", length = 100)
     private String endReason;
+
+    @Version
+    @Column(name = "version")
+    private Long version;
 }

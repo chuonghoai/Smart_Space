@@ -689,7 +689,10 @@ public class AutoAssignServiceImpl implements IAutoAssignService {
         Map<String, String> overriddenNames = overriddenIds.isEmpty()
                 ? Collections.emptyMap()
                 : userRepository.findAllById(overriddenIds).stream()
-                        .collect(Collectors.toMap(User::getId, User::getFullName, (a, b) -> a));
+                        .collect(Collectors.toMap(
+                                User::getId,
+                                u -> u.getFullName() != null ? u.getFullName() : "",
+                                (a, b) -> a));
 
         Locale activeLocale = locale != null ? locale : LocaleContextHolder.getLocale();
         List<AssignmentDecisionLogResponse> content = logPage.getContent().stream()

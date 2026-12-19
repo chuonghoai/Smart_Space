@@ -31,6 +31,8 @@ void main() {
   });
 
   group('WsServicesRegistry resilience', () {
+    // Test Case ID: SMP-581
+    // Description: resetAll giữ các service đã đăng ký để đăng ký lại sau; kỳ vọng: Các service đăng ký lại kênh.
     test('resetAll preserves registered services so setupAll re-subscribes later', () {
       final service = _FakeWsFeatureService();
       WsServicesRegistry.register(service);
@@ -51,6 +53,8 @@ void main() {
   });
 
   group('CallController signaling resilience', () {
+    // Test Case ID: SMP-582
+    // Description: Lưu tạm OFFER và ICE_CANDIDATE đến trước khi engine sẵn sàng; kỳ vọng: Tín hiệu được xử lý sau khi engine khởi tạo xong.
     test('buffers OFFER and ICE_CANDIDATE arriving before engine initialization completes', () async {
       final fakeWs = _FakeCallWsService();
       final fakeApi = _FakeCallApiService();
@@ -116,6 +120,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-583
+    // Description: Bộ giám sát thoát màn gọi khi lỡ sự kiện kết thúc; kỳ vọng: Đồng bộ trạng thái và thoát màn gọi.
     test('watchdog sync exits call screen when terminal WS event was missed', () async {
       final fakeWs = _FakeCallWsService();
       final fakeApi = _FakeCallApiService(
@@ -152,6 +158,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-584
+    // Description: Lưu tạm CALL_RINGING đến khi đang chờ khởi tạo cuộc gọi; kỳ vọng: Trạng thái RINGING được áp dụng sau đó.
     test('buffers early CALL_RINGING received while initiateCall is in pending state', () async {
       final fakeWs = _FakeCallWsService();
       final initiateCompleter = Completer<ApiResponse<CallSessionModel>>();

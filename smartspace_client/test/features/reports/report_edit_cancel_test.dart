@@ -53,112 +53,41 @@ void main() {
   });
 
   group('Report Edit & Cancel Business Rules', () {
+    ReportModel buildReport(ReportStatus status, {String? userId = 'user-1'}) =>
+        ReportModel(
+          id: 'rep-${status.name}',
+          title: 'T1',
+          description: 'D1',
+          imageUrl: '',
+          latitude: 10.77,
+          longitude: 106.70,
+          status: status,
+          createdAt: DateTime(2026, 12, 18),
+          userId: userId,
+        );
+
     // Test Case ID: SMP-037
-    // Description: Kiểm tra quy tắc chỉ báo cáo trạng thái pending mới thỏa điều kiện chỉnh sửa.
-    test('Only pending reports are allowed to be edited', () {
-      final pendingReport = ReportModel(
-        id: '1',
-        title: 'T1',
-        description: 'D1',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.pending,
-        createdAt: DateTime.now(),
-      );
-
-      final processingReport = ReportModel(
-        id: '2',
-        title: 'T2',
-        description: 'D2',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.processing,
-        createdAt: DateTime.now(),
-      );
-
-      final processedReport = ReportModel(
-        id: '3',
-        title: 'T3',
-        description: 'D3',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.processed,
-        createdAt: DateTime.now(),
-      );
-
-      final rejectedReport = ReportModel(
-        id: '4',
-        title: 'T4',
-        description: 'D4',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.rejected,
-        createdAt: DateTime.now(),
-      );
-
-      // Business Rule: only pending report can be edited
-      expect(pendingReport.status == ReportStatus.pending, isTrue);
-      expect(processingReport.status == ReportStatus.pending, isFalse);
-      expect(processedReport.status == ReportStatus.pending, isFalse);
-      expect(rejectedReport.status == ReportStatus.pending, isFalse);
+    // Description: Kiểm tra canBeEditedBy chỉ trả về true khi báo cáo thuộc chủ sở hữu và ở trạng thái pending.
+    test('Only pending reports owned by current user are allowed to be edited', () {
+      expect(buildReport(ReportStatus.pending).canBeEditedBy('user-1'), isTrue);
+      expect(buildReport(ReportStatus.processing).canBeEditedBy('user-1'), isFalse);
+      expect(buildReport(ReportStatus.processed).canBeEditedBy('user-1'), isFalse);
+      expect(buildReport(ReportStatus.rejected).canBeEditedBy('user-1'), isFalse);
+      expect(buildReport(ReportStatus.pending).canBeEditedBy('user-2'), isFalse);
+      expect(buildReport(ReportStatus.pending).canBeEditedBy(null), isFalse);
+      expect(buildReport(ReportStatus.pending, userId: null).canBeEditedBy('user-1'), isFalse);
     });
 
     // Test Case ID: SMP-038
-    // Description: Kiểm tra quy tắc chỉ báo cáo trạng thái pending mới thỏa điều kiện hủy.
-    test('Only pending reports are allowed to be cancelled', () {
-      final pendingReport = ReportModel(
-        id: '1',
-        title: 'T1',
-        description: 'D1',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.pending,
-        createdAt: DateTime.now(),
-      );
-
-      final processingReport = ReportModel(
-        id: '2',
-        title: 'T2',
-        description: 'D2',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.processing,
-        createdAt: DateTime.now(),
-      );
-
-      final processedReport = ReportModel(
-        id: '3',
-        title: 'T3',
-        description: 'D3',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.processed,
-        createdAt: DateTime.now(),
-      );
-
-      final rejectedReport = ReportModel(
-        id: '4',
-        title: 'T4',
-        description: 'D4',
-        imageUrl: '',
-        latitude: 0,
-        longitude: 0,
-        status: ReportStatus.rejected,
-        createdAt: DateTime.now(),
-      );
-
-      // Business Rule: only pending report can be cancelled
-      expect(pendingReport.status == ReportStatus.pending, isTrue);
-      expect(processingReport.status == ReportStatus.pending, isFalse);
-      expect(processedReport.status == ReportStatus.pending, isFalse);
-      expect(rejectedReport.status == ReportStatus.pending, isFalse);
+    // Description: Kiểm tra canBeCancelledBy chỉ trả về true khi báo cáo thuộc chủ sở hữu và ở trạng thái pending.
+    test('Only pending reports owned by current user are allowed to be cancelled', () {
+      expect(buildReport(ReportStatus.pending).canBeCancelledBy('user-1'), isTrue);
+      expect(buildReport(ReportStatus.processing).canBeCancelledBy('user-1'), isFalse);
+      expect(buildReport(ReportStatus.processed).canBeCancelledBy('user-1'), isFalse);
+      expect(buildReport(ReportStatus.rejected).canBeCancelledBy('user-1'), isFalse);
+      expect(buildReport(ReportStatus.pending).canBeCancelledBy('user-2'), isFalse);
+      expect(buildReport(ReportStatus.pending).canBeCancelledBy(null), isFalse);
+      expect(buildReport(ReportStatus.pending, userId: null).canBeCancelledBy('user-1'), isFalse);
     });
 
     // Test Case ID: SMP-039

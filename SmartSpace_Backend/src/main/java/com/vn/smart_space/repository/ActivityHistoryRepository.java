@@ -17,14 +17,14 @@ public interface ActivityHistoryRepository extends JpaRepository<ActivityHistory
     @Query("SELECT a FROM ActivityHistory a ORDER BY a.createdAt DESC")
     List<ActivityHistory> findRecentActivities(Pageable pageable);
 
-    @Query(value = "SELECT a FROM ActivityHistory a " +
-            "WHERE (:role IS NULL OR a.actor.role = :role) " +
-            "AND (:actorId IS NULL OR a.actor.id = :actorId) " +
+    @Query(value = "SELECT a FROM ActivityHistory a LEFT JOIN a.actor actor " +
+            "WHERE (:role IS NULL OR actor.role = :role) " +
+            "AND (:actorId IS NULL OR actor.id = :actorId) " +
             "AND (:topicPrefix IS NULL OR a.i18nKey LIKE CONCAT(:topicPrefix, '%')) " +
             "ORDER BY a.createdAt DESC",
-            countQuery = "SELECT count(a) FROM ActivityHistory a " +
-            "WHERE (:role IS NULL OR a.actor.role = :role) " +
-            "AND (:actorId IS NULL OR a.actor.id = :actorId) " +
+            countQuery = "SELECT count(a) FROM ActivityHistory a LEFT JOIN a.actor actor " +
+            "WHERE (:role IS NULL OR actor.role = :role) " +
+            "AND (:actorId IS NULL OR actor.id = :actorId) " +
             "AND (:topicPrefix IS NULL OR a.i18nKey LIKE CONCAT(:topicPrefix, '%'))")
     Page<ActivityHistory> findActivitiesWithFilter(
             @Param("role") ERole role,

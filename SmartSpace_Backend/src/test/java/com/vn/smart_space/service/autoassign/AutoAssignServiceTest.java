@@ -150,6 +150,8 @@ class AutoAssignServiceTest {
         return u;
     }
 
+    // Test Case ID: SMP-439
+    // Description: Bộ lọc cứng trả đúng lý do fallback; kỳ vọng: Mỗi tình huống trả đúng mã lý do fallback, không có ứng viên.
     @Test
     void hardFiltersReturnExpectedFallbackReasons() {
         when(autoAssignConfigRepository.findTopByOrderByUpdatedAtDesc())
@@ -190,6 +192,8 @@ class AutoAssignServiceTest {
                 autoAssignService.getRecommendations(waterReport, 3, Locale.ENGLISH).getFallbackReason());
     }
 
+    // Test Case ID: SMP-440
+    // Description: Chấm điểm đa tiêu chí cân bằng khoảng cách và khối lượng việc trong tháng; kỳ vọng: Thứ hạng ứng viên phản ánh đúng trọng số khoảng cách và khối lượng việc.
     @Test
     void multiCriteriaScoringBalancesDistanceAndMonthlyWorkload() {
         when(autoAssignConfigRepository.findTopByOrderByUpdatedAtDesc())
@@ -235,6 +239,8 @@ class AutoAssignServiceTest {
         assertTrue(first.getFinalScore() > second.getFinalScore());
     }
 
+    // Test Case ID: SMP-441
+    // Description: Hòa điểm được xếp ổn định theo lần phân công gần nhất rồi theo id; kỳ vọng: Người chưa từng được giao đứng trước, sau đó theo id; kết quả ổn định giữa các lần chạy.
     @Test
     void tieBreakerOrdersDeterministicallyByLastAssignedAtNullFirstThenId() {
         when(autoAssignConfigRepository.findTopByOrderByUpdatedAtDesc())
@@ -268,6 +274,8 @@ class AutoAssignServiceTest {
                 recs.getCandidates().stream().map(StaffCandidateScoreResponse::getStaffId).toList());
     }
 
+    // Test Case ID: SMP-442
+    // Description: Đánh giá khi tạo phản ánh theo chế độ và ghi nhận bị ghi đè khi Admin giao lại; kỳ vọng: Mỗi chế độ cho kết quả đúng; quyết định của máy được đánh dấu OVERRIDDEN khi Admin giao lại.
     @Test
     void evaluateOnReportCreatedRespectsModesAndLogsOverriddenOnManualReassign() {
         Position p3 = buildPosition("p3", "SANITATION", "Vệ sinh MT");
@@ -329,6 +337,8 @@ class AutoAssignServiceTest {
         assertFalse(summary.getCandidatesSnapshot().isEmpty());
     }
 
+    // Test Case ID: SMP-443
+    // Description: Khóa cấu hình điều phối trả bản ghi đã khóa hoặc tạo mặc định ASSIST; kỳ vọng: Trả bản ghi khóa; nếu chưa có thì tạo cấu hình ASSIST mặc định.
     @Test
     void lockDispatchConfigReturnsLockedRowOrCreatesAssistDefault() {
         AutoAssignConfig existing = defaultConfig(EAutoAssignMode.AUTO);
@@ -344,6 +354,8 @@ class AutoAssignServiceTest {
         assertEquals(EAutoAssignMode.ASSIST, created.getMode());
     }
 
+    // Test Case ID: SMP-444
+    // Description: Đánh dấu ghi đè cũng áp dụng cho đề xuất ở chế độ ASSIST; kỳ vọng: Log đề xuất được đánh dấu OVERRIDDEN.
     @Test
     void markOverriddenAlsoAppliesToAssistRecommendation() {
         Position p3 = buildPosition("p3", "SANITATION", "Vệ sinh MT");
@@ -395,6 +407,8 @@ class AutoAssignServiceTest {
         assertEquals("u-picked", recommendation.getOverriddenToStaffId());
     }
 
+    // Test Case ID: SMP-445
+    // Description: Cập nhật cấu hình chuẩn hóa trọng số phần trăm và từ chối tổng không hợp lệ; kỳ vọng: Trọng số hợp lệ được chuẩn hóa; tổng sai bị từ chối.
     @Test
     void updateConfigNormalizesPercentageWeightsAndRejectsInvalidSum() {
         AutoAssignConfig existing = defaultConfig(EAutoAssignMode.ASSIST);
@@ -441,6 +455,8 @@ class AutoAssignServiceTest {
         assertEquals("auto_assign.weight.invalid_sum", ex.getMessage());
     }
 
+    // Test Case ID: SMP-446
+    // Description: Mô phỏng xếp hạng lại ứng viên khi đổi trọng số mà không lưu nhật ký; kỳ vọng: Thứ hạng thay đổi theo trọng số; không lưu decision log.
     @Test
     void simulateReRanksCandidatesWhenWeightsShiftWithoutSavingLogs() {
         when(autoAssignConfigRepository.findTopByOrderByUpdatedAtDesc())
@@ -501,6 +517,8 @@ class AutoAssignServiceTest {
         verify(decisionLogRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-447
+    // Description: Thống kê tính tỉ lệ chấp nhận và chỉ số công bằng Jain; kỳ vọng: Tỉ lệ chấp nhận và chỉ số Jain đúng giá trị kỳ vọng.
     @Test
     void getAnalyticsCalculatesAcceptanceRateAndJainFairnessIndex() {
         when(autoAssignConfigRepository.findTopByOrderByUpdatedAtDesc())
@@ -538,6 +556,8 @@ class AutoAssignServiceTest {
         assertEquals(2, analytics.getStaffWorkloads().size());
     }
 
+    // Test Case ID: SMP-448
+    // Description: Nhật ký quyết định trả lịch sử có lọc và phân trang; kỳ vọng: Trả đúng trang và bộ lọc yêu cầu.
     @Test
     void getDecisionLogsReturnsFilteredPaginatedHistory() {
         Position elec = buildPosition("p1", "ELECTRICIAN", "Kỹ thuật điện");

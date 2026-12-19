@@ -17,6 +17,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'firebase_options.dart';
 import 'features/app_services/app_services_initializer.dart';
+import 'features/app_services/root_scope.dart';
 import 'package:smartspace_client/features/notifications/services/notification_ws_service.dart';
 import 'package:mobile_shared/features/sos/services/sos_ws_service.dart';
 
@@ -36,6 +37,7 @@ void main() async {
   await FirebaseService.initialize(DefaultFirebaseOptions.currentPlatform);
   
   ErrorInterceptor.unauthenticatedStream.stream.listen((String reason) {
+    resetRootProviderScope();
     appRouter.go(RouterPath.login);
     final context = navigatorKey.currentContext;
     if (context != null) {
@@ -59,7 +61,17 @@ void main() async {
   WsServicesRegistry.register(callWsService);
   WsServicesRegistry.register(sosWsService);
 
-  runApp(const ProviderScope(child: SmartSpaceApp()));
+  runApp(
+    ValueListenableBuilder<Key>(
+      valueListenable: rootProviderScopeKeyNotifier,
+      builder: (context, key, _) {
+        return ProviderScope(
+          key: key,
+          child: const SmartSpaceApp(),
+        );
+      },
+    ),
+  );
 }
 
 class SmartSpaceApp extends StatefulWidget {

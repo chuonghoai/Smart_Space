@@ -8,6 +8,7 @@ import 'package:smartspace_admin/features/notifications/providers/notification_p
 import 'package:smartspace_admin/features/chat/providers/admin_conversations_provider.dart';
 import 'package:smartspace_admin/features/sos/application/sos_admin_providers.dart';
 import 'package:mobile_shared/mobile_shared.dart';
+import 'package:smartspace_admin/features/app_services/root_scope.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/routes/app_router.dart';
 import 'package:smartspace_admin/routes/router_path.dart';
@@ -348,6 +349,7 @@ class Sidebar extends ConsumerWidget {
                 onTap: () async {
                   Navigator.pop(context);
                   await authService.logout();
+                  resetRootProviderScope();
                   appRouter.go(RouterPath.login);
                 },
               ),
@@ -702,6 +704,7 @@ class WebSidebar extends ConsumerWidget {
             textColor: theme.colorScheme.error,
             onTap: () async {
               await authService.logout();
+              resetRootProviderScope();
               appRouter.go(RouterPath.login);
             },
           ),

@@ -85,7 +85,7 @@ class _AllReportsScreenState extends State<AllReportsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
                 child: Row(
                   children: [
-                    _buildFilterChip(state, 'all', l10n.filterAll),
+                    _buildFilterChip(state, 'all', l10n.filterAllAssigned),
                     const SizedBox(width: 8),
                     _buildFilterChip(state, 'processing', l10n.reportStatusProcessing),
                     const SizedBox(width: 8),

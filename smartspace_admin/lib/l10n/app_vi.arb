@@ -289,6 +289,26 @@
   "filterByAssignee": "Nhân viên phụ trách",
   "selectDateRange": "Chọn ngày",
   "clearFilters": "Xóa bộ lọc",
+  "reportSearchHint": "Tìm theo mã, tiêu đề, email người gửi...",
+  "reportCountTotal": "{count} phản ánh",
+  "@reportCountTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportMoreFilters": "Bộ lọc",
+  "reportMoreFiltersCount": "Bộ lọc ({count})",
+  "@reportMoreFiltersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportFilterGroupBasic": "Chi tiết",
+  "reportFilterGroupSla": "Tình trạng hạn xử lý",
   "reporter": "Người gửi",
   "reportIdShort": "Mã",
   "noReportsFound": "Không tìm thấy phản ánh nào",
@@ -330,6 +350,7 @@
   "mapFilterStatus": "Trạng thái",
   "mapFilterSeverity": "Mức độ",
   "mapFilterDateRange": "Khoảng thời gian",
+  "mapFilterCustomDateRange": "Chọn khoảng ngày tùy chỉnh",
   "mapFilterAssignee": "Người được giao",
   "mapFilterAll": "Tất cả",
   "mapFilterClear": "Xóa bộ lọc",
@@ -1046,6 +1067,18 @@
   "categoryPositionsHint": "Nhân viên thuộc các chức vụ này sẽ đủ điều kiện nhận phân công tự động cho danh mục",
   "categoryNoPositionsMapped": "Chưa gán chức vụ",
   "categoryNoActivePositions": "Chưa có chức vụ nào đang hoạt động. Vui lòng tạo chức vụ trước.",
+  "quickAssignPositionsButton": "Gán chức vụ nhanh",
+  "quickAssignPositionsTitle": "Gán chức vụ cho {category}",
+  "@quickAssignPositionsTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAssignPositionsSuccess": "Đã gán chức vụ và chạy lại phân công thông minh",
+  "quickAssignPositionsFailed": "Gán chức vụ thất bại",
+  "quickAssignPositionsCategoryNotFound": "Không tải được thông tin danh mục",
   "categorySaveSuccess": "Đã lưu danh mục phản ánh",
   "categoryDeleteSuccess": "Đã xóa danh mục phản ánh",
   "totalCategories": "Tổng danh mục",
@@ -1279,7 +1312,7 @@
       }
     }
   },
-  "volumeSpikeZScoreBadge": "Z = {zScore}",
+  "volumeSpikeZScoreBadge": "Tăng đột biến (Z={zScore})",
   "@volumeSpikeZScoreBadge": {
     "placeholders": {
       "zScore": {
@@ -1319,6 +1352,34 @@
     }
   },
   "pulse7dTitle": "Nhịp độ 7 ngày gần đây",
+  "pulse7dSubtitle": "So sánh phản ánh mới tiếp nhận và đã hoàn thành mỗi ngày (7 ngày qua)",
+  "reportTrendSubtitle": "Theo dõi lượng phản ánh theo thời gian; điểm nổi bật là ngày tăng bất thường.",
+  "adminOverviewAccountsGroup": "Tài khoản",
+  "adminOverviewReportsGroup": "Phản ánh",
+  "reportStatTooltipTotal": "Tổng số phản ánh đã ghi nhận",
+  "reportStatTooltipPending": "Phản ánh đang chờ phân công nhân viên",
+  "reportStatTooltipProcessing": "Phản ánh nhân viên đang xử lý",
+  "reportStatTooltipResolved": "Phản ánh đã xử lý xong",
+  "reportStatTooltipRejected": "Phản ánh bị ban quản lý từ chối",
+  "reportStatTooltipRehandling": "Phản ánh cư dân đánh giá chưa đạt, cần xử lý lại",
+  "reportStatTooltipOverdue": "Phản ánh chưa xong nhưng đã quá hạn xử lý",
+  "reportStatTooltipAtRisk": "Phản ánh sắp đến hạn xử lý",
+  "reportStatTooltipBottleneck": "Phản ánh xử lý lâu hơn 90% các trường hợp trước đây",
+  "reportSeverityLegendItem": "{label}: {count} ({percent}%)",
+  "@reportSeverityLegendItem": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reportStatsLoadError": "Không tải được thống kê",
   "pulseInflowLabel": "Tiếp nhận",
   "pulseOutflowLabel": "Hoàn tất",
   "trendBaselineLabel": "TB 14 ngày",
@@ -1333,7 +1394,7 @@
   },
   "trendInsufficientBaseline": "Chưa đủ dữ liệu nền (cần >= 7 ngày có phát sinh)",
   "bottleneckShort": "Kéo dài > P90",
-  "bottleneckStatLabel": "Xử lý kéo dài (>P90)",
+  "bottleneckStatLabel": "Xử lý chậm (>P90)",
   "filterAtRiskLabel": "Sắp chạm hạn SLA",
   "filterBottleneckLabel": "Kéo dài > P90",
   "weightedLoadLabel": "Tải quy đổi",
@@ -1506,6 +1567,8 @@
   "attachRehandlingReports": "Đính kèm phản ánh xử lý lại",
   "cannotMessageAnonymousNotice": "Người dùng ẩn danh: chỉ hỗ trợ nhắn tin và gọi miễn phí trong ứng dụng.",
   "routeSosCenter": "Tín hiệu SOS",
+  "sosDetailTitle": "Chi tiết tín hiệu SOS",
+  "sosOffenderDetailTitle": "Chi tiết người báo nhầm SOS",
   "sosTabOpen": "Đang mở",
   "sosTabResolved": "Đã kết thúc",
   "sosEmptyOpen": "Không có tín hiệu SOS nào đang mở.",
@@ -1737,6 +1800,12 @@
   "sosClientCloseSectionTitle": "Lý do người dùng tự đóng SOS",
   "sosVerifyNeededCardTitle": "Cần Admin bổ sung xác minh",
   "sosVerifyNeededCardDesc": "Tín hiệu SOS này đã đóng nhưng chưa có kết quả xác minh từ Admin. Vui lòng bổ sung phân loại SOS thật hoặc báo nhầm.",
+  "sosVerifyGuideTitle": "Bước xác minh SOS là gì?",
+  "sosVerifyGuideBulletPurpose": "Xác nhận tín hiệu SOS đã kết thúc là sự cố thật hay báo nhầm.",
+  "sosVerifyGuideBulletImpact": "Tín hiệu báo nhầm được thống kê để theo dõi và cảnh cáo tái phạm.",
+  "sosVerifyGuideBulletOptionalNote": "Ghi chú là tùy chọn — cần chọn 1 phân loại để lưu xác minh.",
+  "sosVerifySelectRequiredHint": "Chọn 1 phân loại ở trên để bật nút lưu.",
+  "sosHistoryUnverifiedHint": "Các tín hiệu SOS này đã đóng nhưng chưa được phân loại. Nhấn \"Bổ sung xác minh\" để ghi nhận SOS thật hoặc báo nhầm.",
   "sosVerificationSectionTitle": "Kết quả xác minh của Admin",
   "sosVerifiedByLine": "Xác minh bởi {name} · {time}",
   "@sosVerifiedByLine": {

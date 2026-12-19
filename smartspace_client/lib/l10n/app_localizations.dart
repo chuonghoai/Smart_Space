@@ -3254,6 +3254,18 @@ abstract class AppLocalizations {
   /// **'Send SOS immediately'**
   String get sosSendNow;
 
+  /// No description provided for @sosCancelCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel SOS'**
+  String get sosCancelCountdown;
+
+  /// No description provided for @sosCountdownCancelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Cancel SOS if triggered by mistake. Emergency dispatch starts automatically when the timer reaches 0.'**
+  String get sosCountdownCancelHint;
+
   /// No description provided for @sosLocationRequiredToSend.
   ///
   /// In en, this message translates to:
@@ -3517,6 +3529,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} emergency contacts notified'**
   String sosNotifiedContactsCount(Object count);
+
+  /// No description provided for @mapDensityToolbarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Density'**
+  String get mapDensityToolbarLabel;
+
+  /// No description provided for @mapDensityToolbarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle report density layer'**
+  String get mapDensityToolbarTooltip;
+
+  /// No description provided for @reportUploadInProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending incident report'**
+  String get reportUploadInProgressTitle;
+
+  /// No description provided for @reportUploadImagesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed}/{total} photos uploaded'**
+  String reportUploadImagesSummary(int completed, int total);
+
+  /// No description provided for @reportUploadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report upload failed'**
+  String get reportUploadFailedTitle;
+
+  /// No description provided for @reportUploadPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing images...'**
+  String get reportUploadPreparing;
+
+  /// No description provided for @incidentMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident Map'**
+  String get incidentMap;
+
+  /// No description provided for @sidebarSectionReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Incidents & Map'**
+  String get sidebarSectionReports;
+
+  /// No description provided for @sidebarSectionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'News & Support'**
+  String get sidebarSectionInfo;
+
+  /// No description provided for @reportAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Tower A - Apt 1205'**
+  String get reportAddressHint;
+
+  /// No description provided for @reportAddressPrefilledHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-filled from your resident profile or saved address'**
+  String get reportAddressPrefilledHelper;
+
+  /// No description provided for @reportRecentAddressesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved & recent addresses'**
+  String get reportRecentAddressesLabel;
+
+  /// No description provided for @reportSaveDefaultAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as default apartment address'**
+  String get reportSaveDefaultAddress;
+
+  /// No description provided for @clearAddressTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear address'**
+  String get clearAddressTooltip;
+
+  /// No description provided for @defaultApartmentAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default apartment address'**
+  String get defaultApartmentAddressLabel;
 }
 
 class _AppLocalizationsDelegate

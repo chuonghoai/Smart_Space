@@ -66,6 +66,22 @@ class _SosCenterScreenState extends ConsumerState<SosCenterScreen>
     final onWarning = semantic.onWarning;
 
     return AppLayout(
+      customAppBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(RouterPath.home),
+        ),
+        title: Text(
+          l10n.routeSosCenter,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+        elevation: 0,
+      ),
       child: Column(
         children: [
           Material(
@@ -156,7 +172,9 @@ class _SosHistoryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
 
     return Column(
       children: [
@@ -166,29 +184,73 @@ class _SosHistoryTab extends StatelessWidget {
           alignment: Alignment.center,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 880),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FilterChip(
-                  selected: !unverifiedOnly,
-                  label: Text(l10n.sosHistoryFilterAll),
-                  onSelected: (_) => onToggleUnverified(false),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChip(
+                      selected: !unverifiedOnly,
+                      label: Text(l10n.sosHistoryFilterAll),
+                      onSelected: (_) => onToggleUnverified(false),
+                    ),
+                    FilterChip(
+                      selected: unverifiedOnly,
+                      avatar: Icon(
+                        Icons.pending_actions_outlined,
+                        size: 16,
+                        color: unverifiedOnly
+                            ? cs.onSecondaryContainer
+                            : cs.onSurfaceVariant,
+                      ),
+                      label: Text(
+                        unverifiedCount > 0
+                            ? l10n.sosHistoryFilterUnverifiedCount(
+                                unverifiedCount,
+                              )
+                            : l10n.sosHistoryFilterUnverified,
+                      ),
+                      onSelected: (_) => onToggleUnverified(true),
+                    ),
+                  ],
                 ),
-                FilterChip(
-                  selected: unverifiedOnly,
-                  avatar: Icon(
-                    Icons.pending_actions_outlined,
-                    size: 16,
-                    color: unverifiedOnly ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+                if (unverifiedOnly) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: semantic.info.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: semantic.info.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: semantic.info,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.sosHistoryUnverifiedHint,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  label: Text(
-                    unverifiedCount > 0
-                        ? l10n.sosHistoryFilterUnverifiedCount(unverifiedCount)
-                        : l10n.sosHistoryFilterUnverified,
-                  ),
-                  onSelected: (_) => onToggleUnverified(true),
-                ),
+                ],
               ],
             ),
           ),
@@ -294,15 +356,22 @@ class _SosList extends ConsumerWidget {
 }
 
 /// Dòng hiển thị tín hiệu SOS đã được thiết kế lại rõ ràng, chống tràn chữ (R12/R16).
-class _SosRow extends ConsumerWidget {
+class _SosRow extends ConsumerStatefulWidget {
   final SosAlertModel sos;
 
   const _SosRow({required this.sos});
 
-  Future<void> _supplementVerification(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  @override
+  ConsumerState<_SosRow> createState() => _SosRowState();
+}
+
+class _SosRowState extends ConsumerState<_SosRow> {
+  bool _submitting = false;
+
+  SosAlertModel get sos => widget.sos;
+
+  Future<void> _supplementVerification(BuildContext context) async {
+    if (_submitting) return;
     final l10n = AppLocalizations.of(context)!;
     final result = await showSosVerificationDialog(
       context,
@@ -310,11 +379,14 @@ class _SosRow extends ConsumerWidget {
       isSupplement: true,
     );
     if (result == null || !context.mounted) return;
+    setState(() => _submitting = true);
     final error = await ref.read(sosAdminActionsProvider).verify(
           sos.id,
           falseAlarm: result.falseAlarm,
           note: result.note,
         );
+    if (!mounted) return;
+    setState(() => _submitting = false);
     if (!context.mounted) return;
     Toast.show(
       error == null ? ToastType.success : ToastType.error,
@@ -323,7 +395,7 @@ class _SosRow extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
@@ -474,7 +546,9 @@ class _SosRow extends ConsumerWidget {
                       ),
                     if (sos.needsAdminVerification)
                       FilledButton.tonalIcon(
-                        onPressed: () => _supplementVerification(context, ref),
+                        onPressed: _submitting
+                            ? null
+                            : () => _supplementVerification(context),
                         style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
@@ -482,7 +556,15 @@ class _SosRow extends ConsumerWidget {
                             vertical: 6,
                           ),
                         ),
-                        icon: const Icon(Icons.fact_check_outlined, size: 16),
+                        icon: _submitting
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.fact_check_outlined, size: 16),
                         label: Text(l10n.sosVerifySupplementButton),
                       ),
                   ],

@@ -172,6 +172,8 @@ void main() {
   });
 
   group('StaffBaseLocationService', () {
+    // Test Case ID: SMP-553
+    // Description: Cập nhật vị trí phụ trách thành công lưu lại hồ sơ người dùng; kỳ vọng: Gọi API cập nhật và lưu UserModel mới vào bộ nhớ.
     test('delegates update and persists UserModel on success', () async {
       final repo = _FakeBaseLocationRepo();
       final service = StaffBaseLocationService(repo: repo);
@@ -194,6 +196,8 @@ void main() {
       expect(stored.baseAddress, 'Quận 1, TP.HCM');
     });
 
+    // Test Case ID: SMP-554
+    // Description: Cập nhật thất bại không ghi đè hồ sơ đã lưu; kỳ vọng: Hồ sơ trong bộ nhớ giữ nguyên.
     test('does not overwrite cached user on failure', () async {
       final initial = _staffUser();
       await userStorageService.saveUser(initial);
@@ -273,6 +277,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // Test Case ID: SMP-555
+    // Description: Form điền sẵn vị trí hiện có và báo lỗi khi nhập sai; kỳ vọng: Form hiển thị giá trị cũ; báo lỗi validate.
     testWidgets('prefills existing base location and validates invalid input',
         (tester) async {
       final repo = _FakeBaseLocationRepo();
@@ -300,6 +306,8 @@ void main() {
       expect(repo.callCount, 0);
     });
 
+    // Test Case ID: SMP-556
+    // Description: Lấy GPS hiện tại chỉ điền form, chưa gọi API đến khi xác nhận; kỳ vọng: Form được điền; API chỉ gọi sau khi bấm Xác nhận.
     testWidgets('Current GPS fills form locally without calling API until Confirm',
         (tester) async {
       final repo = _FakeBaseLocationRepo();
@@ -329,6 +337,8 @@ void main() {
       expect(repo.lastCall?.clearBaseLocation, isFalse);
     });
 
+    // Test Case ID: SMP-557
+    // Description: Xóa vị trí làm trống form và gửi yêu cầu xóa; kỳ vọng: Các trường trống; gửi clearBaseLocation.
     testWidgets('Clear Location resets fields and submits clearBaseLocation',
         (tester) async {
       final repo = _FakeBaseLocationRepo();
@@ -416,6 +426,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // Test Case ID: SMP-558
+    // Description: Hiện cảnh báo khi nhân viên chưa có vị trí phụ trách và chuyển trang khi chạm; kỳ vọng: Hiện banner cảnh báo; chạm thì mở màn cập nhật.
     testWidgets(
         'shows warning banner when staff has no base location and navigates on tap',
         (tester) async {
@@ -434,6 +446,8 @@ void main() {
       expect(find.text('BaseLocationTargetScreen'), findsOneWidget);
     });
 
+    // Test Case ID: SMP-559
+    // Description: Ẩn cảnh báo khi nhân viên đã có vị trí phụ trách; kỳ vọng: Không hiện banner.
     testWidgets('hides warning banner when staff already has base location',
         (tester) async {
       await pumpHomeScreen(

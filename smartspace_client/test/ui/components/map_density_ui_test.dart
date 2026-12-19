@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_shared/core/theme/app_theme.dart';
 import 'package:smartspace_client/features/reports/models/map_report_filter.dart';
 import 'package:smartspace_client/features/reports/models/report_model.dart';
 import 'package:smartspace_client/features/reports/models/report_timeframe.dart';
@@ -10,8 +11,13 @@ import 'package:smartspace_client/ui/components/map_density_legend.dart';
 import 'package:smartspace_client/ui/components/map_settings_bottom_sheet.dart';
 import 'package:smartspace_client/ui/components/report_info_sheet.dart';
 
-Widget createLocalizedApp(Widget child) {
+Widget createLocalizedApp(
+  Widget child, {
+  Locale locale = const Locale('vi'),
+  ThemeData? theme,
+}) {
   return MaterialApp(
+    theme: theme ?? AppTheme.lightTheme,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
@@ -22,7 +28,7 @@ Widget createLocalizedApp(Widget child) {
       Locale('vi'),
       Locale('en'),
     ],
-    locale: const Locale('vi'),
+    locale: locale,
     home: Scaffold(body: child),
   );
 }
@@ -107,7 +113,7 @@ void main() {
     });
 
     // Test Case ID: SMP-054
-    // Description: Kiểm tra MapControls hiển thị nút cài đặt (icon layers_outlined) và gọi callback onSettingsPressed khi chạm.
+    // Description: Kiểm tra MapControls hiển thị nút cài đặt (icon tune_rounded) và gọi callback onSettingsPressed khi chạm.
     testWidgets('MapControls includes settings button and fires callback', (tester) async {
       bool settingsClicked = false;
 
@@ -118,7 +124,7 @@ void main() {
               MapControls(
                 showDangerous: true,
                 showNormal: true,
-                isDensityActive: true,
+                hasActiveFilters: true,
                 onSettingsPressed: () {
                   settingsClicked = true;
                 },
@@ -132,9 +138,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
 
       expect(settingsClicked, isTrue);
@@ -176,6 +182,165 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(detailClicked, isTrue);
+    });
+
+    // Test Case ID: SMP-631
+    // Description: Nút bật lớp mật độ trên thanh công cụ bản đồ hiển thị nhãn rõ ràng, đổi trạng thái trực quan và phản hồi sau 1 chạm (C2).
+    testWidgets('MapDensityToolbarButton displays label, toggles active state on 1 tap', (tester) async {
+      bool isEnabled = false;
+      int tapCount = 0;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return createLocalizedApp(
+              Center(
+                child: MapDensityToolbarButton(
+                  isEnabled: isEnabled,
+                  onPressed: () {
+                    tapCount++;
+                    setState(() => isEnabled = !isEnabled);
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(MapDensityToolbarButton.buttonKey), findsOneWidget);
+      expect(find.text('Mật độ'), findsOneWidget);
+      expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+
+      final inactiveMaterial = tester.widget<Material>(
+        find.byKey(MapDensityToolbarButton.buttonKey),
+      );
+      expect(inactiveMaterial.color, AppTheme.lightTheme.colorScheme.surface);
+
+      // 1-tap toggle ON
+      await tester.tap(find.byKey(MapDensityToolbarButton.buttonKey));
+      await tester.pumpAndSettle();
+
+      expect(tapCount, 1);
+      expect(isEnabled, isTrue);
+      expect(find.byIcon(Icons.layers_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+      final activeMaterial = tester.widget<Material>(
+        find.byKey(MapDensityToolbarButton.buttonKey),
+      );
+      expect(
+        activeMaterial.color,
+        AppTheme.lightTheme.colorScheme.primaryContainer,
+      );
+    });
+
+    // Test Case ID: SMP-632
+    // Description: MapDensityToolbarButton hiển thị chỉ báo tải khi isLoading=true và đồng bộ hiển thị chú giải MapDensityLegend khi bật/tắt (C2).
+    testWidgets('MapDensityToolbarButton shows loading indicator and syncs MapDensityLegend', (tester) async {
+      bool isEnabled = false;
+      bool isLoading = false;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return createLocalizedApp(
+              Stack(
+                children: [
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: MapDensityToolbarButton(
+                      isEnabled: isEnabled,
+                      isLoading: isLoading,
+                      onPressed: () {
+                        setState(() {
+                          isEnabled = !isEnabled;
+                          isLoading = isEnabled;
+                        });
+                      },
+                    ),
+                  ),
+                  if (isEnabled)
+                    const Positioned(
+                      bottom: 12,
+                      left: 12,
+                      child: MapDensityLegend(),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MapDensityLegend), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      // Enable density layer -> loading indicator + legend appear
+      await tester.tap(find.byKey(MapDensityToolbarButton.buttonKey));
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(MapDensityLegend), findsOneWidget);
+
+      // Disable density layer -> legend & spinner disappear
+      await tester.tap(find.byKey(MapDensityToolbarButton.buttonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(MapDensityLegend), findsNothing);
+    });
+
+    // Test Case ID: SMP-633
+    // Description: MapDensityToolbarButton và MapControls hiển thị ổn định trên cả Light Mode (VI) và Dark Mode (EN) (C2).
+    testWidgets('MapDensityToolbarButton and MapControls render cleanly in Light VI and Dark EN', (tester) async {
+      for (final mode in [
+        (theme: AppTheme.lightTheme, locale: const Locale('vi'), expectedLabel: 'Mật độ'),
+        (theme: AppTheme.darkTheme, locale: const Locale('en'), expectedLabel: 'Density'),
+      ]) {
+        await tester.pumpWidget(
+          createLocalizedApp(
+            Stack(
+              children: [
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: MapDensityToolbarButton(
+                    isEnabled: true,
+                    onPressed: () {},
+                  ),
+                ),
+                MapControls(
+                  showDangerous: true,
+                  showNormal: true,
+                  hasActiveFilters: false,
+                  onSettingsPressed: () {},
+                  onMyLocationPressed: () {},
+                  onFilterChanged: ({showDangerous, showNormal}) {},
+                  onRefreshPressed: () {},
+                ),
+              ],
+            ),
+            locale: mode.locale,
+            theme: mode.theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(mode.expectedLabel), findsOneWidget);
+        expect(find.byIcon(Icons.layers_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        final mat = tester.widget<Material>(
+          find.byKey(MapDensityToolbarButton.buttonKey),
+        );
+        expect(mat.color, mode.theme.colorScheme.primaryContainer);
+      }
     });
   });
 }

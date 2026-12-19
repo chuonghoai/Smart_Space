@@ -80,5 +80,60 @@
     }
   },
   "selectRehandlingReportsTitle": "Chọn phản ánh xử lý lại",
-  "noRehandlingReportsAvailable": "Không có phản ánh xử lý lại nào đang xử lý"
+  "noRehandlingReportsAvailable": "Không có phản ánh xử lý lại nào đang xử lý",
+  "connectionTimeoutError": "Hết thời gian kết nối. Vui lòng thử lại!",
+  "noInternetError": "Không có kết nối mạng.",
+  "genericError": "Đã có lỗi xảy ra",
+  "unableToInitApp": "Không thể khởi tạo ứng dụng.",
+  "latitudeLabel": "Vĩ độ",
+  "longitudeLabel": "Kinh độ",
+  "minutesAgo": "{count} phút trước",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count} giờ trước",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{count} ngày trước",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceLoggedOut": "Đã đăng xuất thiết bị",
+  "allOtherDevicesLoggedOut": "Đã đăng xuất tất cả thiết bị khác",
+  "errorWithDetails": "Lỗi: {error}",
+  "@errorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "statusRejectedLabel": "Từ chối",
+  "paginationSummary": "Trang {currentPage} / {totalPages}  ({totalElements} phản ánh)",
+  "@paginationSummary": {
+    "placeholders": {
+      "currentPage": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "totalElements": {
+        "type": "int"
+      }
+    }
+  }
 }

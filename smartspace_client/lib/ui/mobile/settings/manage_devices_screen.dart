@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
 import 'package:mobile_shared/features/auth/models/DeviceSessionModel.dart';
+import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 import 'package:smartspace_client/ui/mobile/settings/manage_devices_controller.dart';
 
@@ -34,13 +36,15 @@ class _MobileManageDevicesScreenState extends State<MobileManageDevicesScreen> {
 
   String _formatLastActive(BuildContext context, int epochMs) {
     final l10n = AppLocalizations.of(context)!;
+    final sharedL10n = SharedLocalizations.of(context) ??
+        lookupSharedLocalizations(localeProvider.locale);
     final diff = DateTime.now().difference(
       DateTime.fromMillisecondsSinceEpoch(epochMs),
     );
     if (diff.inMinutes < 5) return l10n.activeNow;
-    if (diff.inHours < 1) return '${diff.inMinutes} phút trước';
-    if (diff.inDays < 1) return '${diff.inHours} giờ trước';
-    return '${diff.inDays} ngày trước';
+    if (diff.inHours < 1) return sharedL10n.minutesAgo(diff.inMinutes);
+    if (diff.inDays < 1) return sharedL10n.hoursAgo(diff.inHours);
+    return sharedL10n.daysAgo(diff.inDays);
   }
 
   @override

@@ -1718,6 +1718,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sosSendNow => 'Gửi SOS ngay';
 
   @override
+  String get sosCancelCountdown => 'Hủy gửi SOS';
+
+  @override
+  String get sosCountdownCancelHint =>
+      'Nhấn Hủy gửi SOS nếu bạn trượt nhầm. Tín hiệu sẽ tự động gửi khi hết thời gian đếm ngược.';
+
+  @override
   String get sosLocationRequiredToSend =>
       'Vui lòng bật vị trí thiết bị để gửi tín hiệu SOS.';
 
@@ -1863,4 +1870,52 @@ class AppLocalizationsVi extends AppLocalizations {
   String sosNotifiedContactsCount(Object count) {
     return 'Đã thông báo $count liên hệ khẩn cấp';
   }
+
+  @override
+  String get mapDensityToolbarLabel => 'Mật độ';
+
+  @override
+  String get mapDensityToolbarTooltip => 'Bật/tắt lớp mật độ phản ánh';
+
+  @override
+  String get reportUploadInProgressTitle => 'Đang gửi phản ánh sự cố';
+
+  @override
+  String reportUploadImagesSummary(int completed, int total) {
+    return 'Đã tải $completed/$total ảnh';
+  }
+
+  @override
+  String get reportUploadFailedTitle => 'Gửi phản ánh thất bại';
+
+  @override
+  String get reportUploadPreparing => 'Đang chuẩn bị hình ảnh...';
+
+  @override
+  String get incidentMap => 'Bản đồ sự cố';
+
+  @override
+  String get sidebarSectionReports => 'Sự cố & Bản đồ';
+
+  @override
+  String get sidebarSectionInfo => 'Tin tức & Hỗ trợ';
+
+  @override
+  String get reportAddressHint => 'VD: Tòa A - Căn hộ 1205';
+
+  @override
+  String get reportAddressPrefilledHelper =>
+      'Đã điền sẵn từ hồ sơ cư dân hoặc địa chỉ đã lưu';
+
+  @override
+  String get reportRecentAddressesLabel => 'Địa chỉ đã lưu & gần đây';
+
+  @override
+  String get reportSaveDefaultAddress => 'Lưu làm địa chỉ căn hộ mặc định';
+
+  @override
+  String get clearAddressTooltip => 'Xóa địa chỉ';
+
+  @override
+  String get defaultApartmentAddressLabel => 'Địa chỉ căn hộ mặc định';
 }

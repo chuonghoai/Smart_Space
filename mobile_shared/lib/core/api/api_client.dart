@@ -2,8 +2,54 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'api_response.dart';
 import 'dio_client.dart';
+import '../localization/locale_provider.dart';
+import '../../l10n/generated/shared_localizations.dart';
 
 class ApiClient {
+  final Dio? _dio;
+
+  ApiClient({Dio? dio}) : _dio = dio;
+
+  Dio get _client => _dio ?? dioInstance;
+
+  ApiResponse<T> _parseResponse<T>(
+    Response<dynamic> response,
+    T Function(dynamic)? decoder,
+  ) {
+    final rawData = response.data;
+    if (rawData == null || (rawData is String && rawData.trim().isEmpty)) {
+      final statusCode = response.statusCode ?? 0;
+      final isSuccess = statusCode >= 200 && statusCode < 300;
+      final l10n = lookupSharedLocalizations(localeProvider.locale);
+      return ApiResponse<T>(
+        success: isSuccess,
+        message: isSuccess ? '' : l10n.genericError,
+        data: null,
+      );
+    }
+
+    if (rawData is Map<String, dynamic>) {
+      return ApiResponse.fromJson(
+        rawData,
+        decoder ?? (json) => json as T,
+      );
+    }
+
+    if (rawData is Map) {
+      return ApiResponse.fromJson(
+        Map<String, dynamic>.from(rawData),
+        decoder ?? (json) => json as T,
+      );
+    }
+
+    final l10n = lookupSharedLocalizations(localeProvider.locale);
+    return ApiResponse<T>(
+      success: false,
+      message: l10n.genericError,
+      data: null,
+    );
+  }
+
   String _handleDioError(DioException e) {
     debugPrint('╔══════════════════════════════════════');
     debugPrint('║ DIO EXCEPTION DETAILS');
@@ -21,12 +67,14 @@ class ApiClient {
     debugPrint('║ STACKTRACE: ${e.stackTrace}');
     debugPrint('╚══════════════════════════════════════');
 
+    final l10n = lookupSharedLocalizations(localeProvider.locale);
+
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.sendTimeout) {
-      return "Hết thời gian kết nối. Vui lòng thử lại!";
+      return l10n.connectionTimeoutError;
     } else if (e.type == DioExceptionType.connectionError) {
-      return "Không có kết nối mạng.";
+      return l10n.noInternetError;
     }
     
     if (e.response?.data != null && e.response?.data is Map) {
@@ -35,7 +83,7 @@ class ApiClient {
         return data['message'].toString();
       }
     }
-    return e.message ?? "Đã có lỗi xảy ra";
+    return e.message ?? l10n.genericError;
   }
 
   Future<ApiResponse<T>> get<T>(
@@ -45,15 +93,12 @@ class ApiClient {
     T Function(dynamic)? decoder,
   }) async {
     try {
-      final response = await dioInstance.get<Map<String, dynamic>>(
+      final response = await _client.get<dynamic>(
         url,
         options: options,
         queryParameters: queryParameters,
       );
-      return ApiResponse.fromJson(
-        response.data!,
-        decoder ?? (json) => json as T,
-      );
+      return _parseResponse<T>(response, decoder);
     } on DioException catch (e) {
       return ApiResponse<T>(
         success: false,
@@ -81,15 +126,12 @@ class ApiClient {
     T Function(dynamic)? decoder,
   }) async {
     try {
-      final response = await dioInstance.post<Map<String, dynamic>>(
+      final response = await _client.post<dynamic>(
         url,
         data: data,
         options: options,
       );
-      return ApiResponse.fromJson(
-        response.data!,
-        decoder ?? (json) => json as T,
-      );
+      return _parseResponse<T>(response, decoder);
     } on DioException catch (e) {
       return ApiResponse<T>(
         success: false,
@@ -117,15 +159,12 @@ class ApiClient {
     T Function(dynamic)? decoder,
   }) async {
     try {
-      final response = await dioInstance.put<Map<String, dynamic>>(
+      final response = await _client.put<dynamic>(
         url,
         data: data,
         options: options,
       );
-      return ApiResponse.fromJson(
-        response.data!,
-        decoder ?? (json) => json as T,
-      );
+      return _parseResponse<T>(response, decoder);
     } on DioException catch (e) {
       return ApiResponse<T>(
         success: false,
@@ -153,15 +192,12 @@ class ApiClient {
     T Function(dynamic)? decoder,
   }) async {
     try {
-      final response = await dioInstance.patch<Map<String, dynamic>>(
+      final response = await _client.patch<dynamic>(
         url,
         data: data,
         options: options,
       );
-      return ApiResponse.fromJson(
-        response.data!,
-        decoder ?? (json) => json as T,
-      );
+      return _parseResponse<T>(response, decoder);
     } on DioException catch (e) {
       return ApiResponse<T>(
         success: false,
@@ -189,15 +225,12 @@ class ApiClient {
     T Function(dynamic)? decoder,
   }) async {
     try {
-      final response = await dioInstance.delete<Map<String, dynamic>>(
+      final response = await _client.delete<dynamic>(
         url,
         options: options,
         queryParameters: queryParameters,
       );
-      return ApiResponse.fromJson(
-        response.data!,
-        decoder ?? (json) => json as T,
-      );
+      return _parseResponse<T>(response, decoder);
     } on DioException catch (e) {
       return ApiResponse<T>(
         success: false,

@@ -38,13 +38,14 @@ function readPlaywrightStats(regionDir, region) {
       ? nested
       : findFileRecursive(regionDir, 'results.json');
   if (!file || !fs.existsSync(file)) {
-    return { total: 0, pass: 0, fail: 0, skip: 0, found: false };
+    return { total: 0, pass: 0, flaky: 0, fail: 0, skip: 0, found: false };
   }
   const stats = JSON.parse(fs.readFileSync(file, 'utf8')).stats || {};
-  const pass = Number(stats.expected || 0) + Number(stats.flaky || 0);
+  const pass = Number(stats.expected || 0);
+  const flaky = Number(stats.flaky || 0);
   const fail = Number(stats.unexpected || 0);
   const skip = Number(stats.skipped || 0);
-  return { total: pass + fail + skip, pass, fail, skip, found: true };
+  return { total: pass + flaky + fail + skip, pass, flaky, fail, skip, found: true };
 }
 
 function readFlutterNativeStats(regionDir, fileName) {
@@ -133,6 +134,7 @@ function addStats(a, b) {
   return {
     total: a.total + b.total,
     pass: a.pass + b.pass,
+    flaky: (a.flaky || 0) + (b.flaky || 0),
     fail: a.fail + b.fail,
     skip: a.skip + b.skip,
   };
@@ -255,18 +257,18 @@ function main() {
     { label: 'Shared (mobile_shared)', ...nativeShared },
   ];
 
-  const pwSum = pwRows.reduce((acc, r) => addStats(acc, r), { total: 0, pass: 0, fail: 0, skip: 0 });
-  const nativeSum = nativeRows.reduce((acc, r) => addStats(acc, r), { total: 0, pass: 0, fail: 0, skip: 0 });
+  const pwSum = pwRows.reduce((acc, r) => addStats(acc, r), { total: 0, pass: 0, flaky: 0, fail: 0, skip: 0 });
+  const nativeSum = nativeRows.reduce((acc, r) => addStats(acc, r), { total: 0, pass: 0, flaky: 0, fail: 0, skip: 0 });
   const grandSum = addStats(pwSum, nativeSum);
 
   const lines = [
     '## SmartSpace Full Automation Summary (Playwright + Native)',
     '',
     '### 1. Playwright Automation',
-    '| Project | Kết quả Job | Tổng | PASS | FAIL | SKIPPED |',
-    '|---|---|---:|---:|---:|---:|',
-    ...pwRows.map((r) => `| ${r.label} | ${r.job} | ${r.total} | ${r.pass} | ${r.fail} | ${r.skip} |`),
-    `| **Tổng Playwright** | - | **${pwSum.total}** | **${pwSum.pass}** | **${pwSum.fail}** | **${pwSum.skip}** |`,
+    '| Project | Kết quả Job | Tổng | PASS | FLAKY | FAIL | SKIPPED |',
+    '|---|---|---:|---:|---:|---:|---:|',
+    ...pwRows.map((r) => `| ${r.label} | ${r.job} | ${r.total} | ${r.pass} | ${r.flaky} | ${r.fail} | ${r.skip} |`),
+    `| **Tổng Playwright** | - | **${pwSum.total}** | **${pwSum.pass}** | **${pwSum.flaky}** | **${pwSum.fail}** | **${pwSum.skip}** |`,
     '',
     '### 2. Native Test Suites (JUnit + Flutter Test)',
     '| Suite | Tổng | PASS | FAIL | SKIPPED |',
@@ -274,7 +276,7 @@ function main() {
     ...nativeRows.map((r) => `| ${r.label} | ${r.total} | ${r.pass} | ${r.fail} | ${r.skip} |`),
     `| **Tổng Native** | **${nativeSum.total}** | **${nativeSum.pass}** | **${nativeSum.fail}** | **${nativeSum.skip}** |`,
     '',
-    `**Tổng hợp toàn hệ thống:** Tổng=${grandSum.total}, PASS=${grandSum.pass}, FAIL=${grandSum.fail}, SKIPPED=${grandSum.skip}`,
+    `**Tổng hợp toàn hệ thống:** Tổng=${grandSum.total}, PASS=${grandSum.pass}, FLAKY=${grandSum.flaky}, FAIL=${grandSum.fail}, SKIPPED=${grandSum.skip}`,
   ];
 
   const md = `${lines.join('\n')}\n`;

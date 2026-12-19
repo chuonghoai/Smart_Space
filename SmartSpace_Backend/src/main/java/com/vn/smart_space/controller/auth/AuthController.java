@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 
+import com.vn.smart_space.configuration.ratelimit.ClientIpResolver;
 import com.vn.smart_space.dto.ApiResponse;
 import com.vn.smart_space.dto.request.auth.GoogleLoginRequest;
 import com.vn.smart_space.dto.request.auth.LoginRequest;
@@ -52,7 +53,7 @@ public class AuthController {
                 @RequestBody @Valid LoginRequest request,
                 HttpServletRequest httpRequest) {
 
-                request.setIpAddress(httpRequest.getRemoteAddr());
+                request.setIpAddress(ClientIpResolver.resolve(httpRequest));
                 LoginResponse loginResponse = authenticationService.loginBasic(request);
                 return ResponseEntity.ok(ApiResponse.builder()
                                 .success(true)
@@ -68,7 +69,7 @@ public class AuthController {
                 @RequestBody @Valid GoogleLoginRequest request,
                 HttpServletRequest httpRequest) {
 
-                request.setIpAddress(httpRequest.getRemoteAddr());
+                request.setIpAddress(ClientIpResolver.resolve(httpRequest));
                 LoginResponse loginResponse = authenticationService.loginGoogle(request);
                 return ResponseEntity.ok(ApiResponse.builder()
                                 .success(true)
@@ -149,7 +150,7 @@ public class AuthController {
                 @RequestBody @Valid RegisterRequest request,
                 HttpServletRequest httpRequest) {
 
-                request.setIpAddress(httpRequest.getRemoteAddr());
+                request.setIpAddress(ClientIpResolver.resolve(httpRequest));
                 LoginResponse loginResponse = userService.createUser(request);
                 return ResponseEntity.ok(ApiResponse.success("auth.register.success", loginResponse));
 

@@ -135,7 +135,7 @@ class ReportRepoApi implements ReportRepo {
       data: reportDto.toJson(),
       decoder: (json) {
         if (json is Map<String, dynamic>) {
-          return ReportModel.fromJson(json);
+          return ReportDetailModel.fromJson(json);
         }
         throw Exception('Invalid response format');
       },

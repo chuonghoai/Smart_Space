@@ -17,6 +17,7 @@ class SmartRecommendationPanel extends ConsumerWidget {
   final ValueChanged<StaffCandidateScoreModel> onAssignNow;
   final VoidCallback onAutoAssign;
   final VoidCallback? onAssignCategory;
+  final VoidCallback? onAssignPositions;
 
   const SmartRecommendationPanel({
     super.key,
@@ -27,6 +28,7 @@ class SmartRecommendationPanel extends ConsumerWidget {
     required this.onAssignNow,
     required this.onAutoAssign,
     this.onAssignCategory,
+    this.onAssignPositions,
   });
 
   Widget _buildAssignCategoryButton(AppLocalizations l10n) {
@@ -34,6 +36,19 @@ class SmartRecommendationPanel extends ConsumerWidget {
       onPressed: isSubmitting ? null : onAssignCategory,
       icon: const Icon(Icons.category_outlined, size: 16),
       label: Text(l10n.reportAssignCategoryButton),
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  Widget _buildAssignPositionsButton(AppLocalizations l10n) {
+    return FilledButton.icon(
+      onPressed: isSubmitting ? null : onAssignPositions,
+      icon: const Icon(Icons.badge_outlined, size: 16),
+      label: Text(l10n.quickAssignPositionsButton),
       style: FilledButton.styleFrom(
         visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -131,17 +146,26 @@ class SmartRecommendationPanel extends ConsumerWidget {
                 final isNoCategoryFallback =
                     recs.fallbackReason == 'auto_assign.fallback.no_category' ||
                     recs.fallbackReason == 'NO_CATEGORY';
+                final isNoMappedPositionsFallback =
+                    recs.fallbackReason ==
+                        'auto_assign.fallback.no_mapped_positions' ||
+                    recs.fallbackReason == 'NO_MAPPED_POSITIONS';
+                Widget? fallbackAction;
+                if (isPending &&
+                    isNoMappedPositionsFallback &&
+                    onAssignPositions != null) {
+                  fallbackAction = _buildAssignPositionsButton(l10n);
+                } else if (isPending &&
+                    (hasNoCategory || isNoCategoryFallback) &&
+                    onAssignCategory != null) {
+                  fallbackAction = _buildAssignCategoryButton(l10n);
+                }
                 return _FallbackBox(
                   message:
                       recs.fallbackMessage ??
                       l10n.autoAssignNoCandidatesDefault,
                   isError: false,
-                  action:
-                      (isPending &&
-                          (hasNoCategory || isNoCategoryFallback) &&
-                          onAssignCategory != null)
-                      ? _buildAssignCategoryButton(l10n)
-                      : null,
+                  action: fallbackAction,
                 );
               }
               return Column(
