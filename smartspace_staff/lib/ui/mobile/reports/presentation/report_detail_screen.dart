@@ -1018,11 +1018,40 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> with Wi
                                             ),
                                           ),
                                           if (report.locationDescription?.isNotEmpty == true) ...[
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              '${l10n.locationDescriptionLabel}: ${report.locationDescription!}',
-                                              style: theme.textTheme.bodySmall?.copyWith(
-                                                color: theme.colorScheme.onSurfaceVariant,
+                                            const SizedBox(height: 8),
+                                            Container(
+                                              width: double.infinity,
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: 8,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: theme.colorScheme.surfaceContainerLow,
+                                                borderRadius: BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: theme.colorScheme.outlineVariant
+                                                      .withValues(alpha: 0.6),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Icon(
+                                                    Icons.pin_drop_outlined,
+                                                    size: 18,
+                                                    color: theme.colorScheme.primary,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      '${l10n.locationDescriptionLabel}: ${report.locationDescription!}',
+                                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                                        fontWeight: FontWeight.w600,
+                                                        color: theme.colorScheme.onSurface,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ],

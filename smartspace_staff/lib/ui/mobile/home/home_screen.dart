@@ -14,6 +14,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_staff/ui/mobile/news/widgets/news_card.dart';
 import 'package:smartspace_staff/features/chat/providers/conversations_provider.dart';
+import 'package:smartspace_staff/features/delegation/models/delegation_model.dart';
+import 'package:smartspace_staff/features/delegation/providers/delegation_providers.dart';
 
 class MobileHomeScreen extends ConsumerWidget {
   const MobileHomeScreen({super.key});
@@ -24,12 +26,20 @@ class MobileHomeScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final state = ref.watch(homeControllerProvider);
     final controller = ref.read(homeControllerProvider.notifier);
+    final receivedState = ref.watch(delegationListProvider(DelegationBox.received));
+    final sentState = ref.watch(delegationListProvider(DelegationBox.sent));
+    final receivedPendingCount = receivedState.items
+        .where((d) => d.status == DelegationStatus.pending)
+        .length;
+    final sentActiveCount =
+        sentState.items.where((d) => d.status.isActive).length;
 
     return AppLayout(
       child: state.isLoading && state.user == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: () async {
+                ref.invalidate(delegationListProvider);
                 await controller.manualRefresh();
               },
               child: SingleChildScrollView(
@@ -126,6 +136,7 @@ class MobileHomeScreen extends ConsumerWidget {
                       l10n,
                       ref,
                       controller,
+                      receivedPendingCount: receivedPendingCount,
                     ),
                     const SizedBox(height: 24),
 
@@ -142,6 +153,17 @@ class MobileHomeScreen extends ConsumerWidget {
                       const Center(child: CircularProgressIndicator())
                     else
                       _buildStatisticsGrid(context, state.statistics, l10n),
+
+                    if (receivedPendingCount > 0 || sentActiveCount > 0) ...[
+                      const SizedBox(height: 12),
+                      _buildDelegationBanner(
+                        context,
+                        theme,
+                        l10n,
+                        receivedPendingCount: receivedPendingCount,
+                        sentActiveCount: sentActiveCount,
+                      ),
+                    ],
 
                     const SizedBox(height: 24),
 
@@ -185,7 +207,7 @@ class MobileHomeScreen extends ConsumerWidget {
                             controller,
                             state,
                             'all',
-                            l10n.filterAll,
+                            l10n.filterAllAssigned,
                           ),
                           const SizedBox(width: 8),
                           _buildFilterChip(
@@ -215,36 +237,55 @@ class MobileHomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (state.isReportsLoading) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: const LinearProgressIndicator(minHeight: 2),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
 
-                    if (state.isLoading && state.assignedReports.isEmpty)
+                    if (state.assignedReports.isEmpty &&
+                        (state.isLoading || state.isReportsLoading))
                       const Center(child: CircularProgressIndicator())
-                    else if (state.assignedReports.isEmpty)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32.0),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.check_circle_outline,
-                                size: 48,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                l10n.noReportsYet,
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
                     else
-                      _buildAssignedReportsList(
-                        context,
-                        state.assignedReports,
-                        state.gpsError == null ? state.currentPosition : null,
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: state.isReportsLoading ? 0.45 : 1.0,
+                        child: IgnorePointer(
+                          ignoring: state.isReportsLoading,
+                          child: state.assignedReports.isEmpty
+                              ? Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(32.0),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_outline,
+                                          size: 48,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          l10n.noReportsYet,
+                                          style: theme.textTheme.bodyLarge
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : _buildAssignedReportsList(
+                                  context,
+                                  state.assignedReports,
+                                  state.gpsError == null
+                                      ? state.currentPosition
+                                      : null,
+                                ),
+                        ),
                       ),
 
                     const SizedBox(height: 32),
@@ -379,18 +420,6 @@ class MobileHomeScreen extends ConsumerWidget {
           ),
         ),
         _StatCard(
-          title: l10n.reportStatusProcessed,
-          count: stats.resolved,
-          icon: Icons.task_alt,
-          color: Colors.green,
-          onTap: () => context.push(
-            Uri(
-              path: RouterPath.allReports,
-              queryParameters: {'filter': 'resolved'},
-            ).toString(),
-          ),
-        ),
-        _StatCard(
           title: l10n.rehandling,
           count: stats.rehandling,
           icon: Icons.replay_rounded,
@@ -402,7 +431,84 @@ class MobileHomeScreen extends ConsumerWidget {
             ).toString(),
           ),
         ),
+        _StatCard(
+          title: l10n.reportStatusProcessed,
+          count: stats.resolved,
+          icon: Icons.task_alt,
+          color: Colors.green,
+          onTap: () => context.push(
+            Uri(
+              path: RouterPath.allReports,
+              queryParameters: {'filter': 'resolved'},
+            ).toString(),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildDelegationBanner(
+    BuildContext context,
+    ThemeData theme,
+    AppLocalizations l10n, {
+    required int receivedPendingCount,
+    required int sentActiveCount,
+  }) {
+    final cs = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final parts = <String>[
+      if (receivedPendingCount > 0)
+        l10n.homeDelegationReceivedCount(receivedPendingCount),
+      if (sentActiveCount > 0) l10n.homeDelegationSentCount(sentActiveCount),
+    ];
+
+    return Material(
+      color: semantic.info.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: () => context.push(RouterPath.delegations),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: semantic.info.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.handshake_outlined, size: 22, color: semantic.info),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.homeDelegationBannerTitle,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      parts.join(' · '),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: cs.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -508,8 +614,9 @@ class MobileHomeScreen extends ConsumerWidget {
     ThemeData theme,
     AppLocalizations l10n,
     WidgetRef ref,
-    HomeController controller,
-  ) {
+    HomeController controller, {
+    int receivedPendingCount = 0,
+  }) {
     final unreadChatCount = ref.watch(conversationsProvider.select((s) => s.totalUnreadCount));
 
     return SingleChildScrollView(
@@ -568,6 +675,7 @@ class MobileHomeScreen extends ConsumerWidget {
             () {
               context.push(RouterPath.delegations);
             },
+            badgeCount: receivedPendingCount,
           ),
         ],
       ),

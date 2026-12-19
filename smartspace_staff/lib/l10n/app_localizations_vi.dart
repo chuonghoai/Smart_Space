@@ -459,6 +459,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get filterAll => 'Tất cả';
 
   @override
+  String get filterAllAssigned => 'Tất cả được giao';
+
+  @override
+  String get homeDelegationBannerTitle => 'Việc nhờ làm hộ';
+
+  @override
+  String homeDelegationReceivedCount(int count) {
+    return '$count yêu cầu được nhờ';
+  }
+
+  @override
+  String homeDelegationSentCount(int count) {
+    return '$count việc đang nhờ';
+  }
+
+  @override
   String distanceAway(String distance) {
     return 'Cách $distance';
   }
