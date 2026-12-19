@@ -289,6 +289,26 @@
   "filterByAssignee": "Nhân viên phụ trách",
   "selectDateRange": "Chọn ngày",
   "clearFilters": "Xóa bộ lọc",
+  "reportSearchHint": "Tìm theo mã, tiêu đề, email người gửi...",
+  "reportCountTotal": "{count} phản ánh",
+  "@reportCountTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportMoreFilters": "Bộ lọc",
+  "reportMoreFiltersCount": "Bộ lọc ({count})",
+  "@reportMoreFiltersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportFilterGroupBasic": "Chi tiết",
+  "reportFilterGroupSla": "Tình trạng hạn xử lý",
   "reporter": "Người gửi",
   "reportIdShort": "Mã",
   "noReportsFound": "Không tìm thấy phản ánh nào",

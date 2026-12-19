@@ -827,6 +827,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get clearFilters => 'Xóa bộ lọc';
 
   @override
+  String get reportSearchHint => 'Tìm theo mã, tiêu đề, email người gửi...';
+
+  @override
+  String reportCountTotal(int count) {
+    return '$count phản ánh';
+  }
+
+  @override
+  String get reportMoreFilters => 'Bộ lọc';
+
+  @override
+  String reportMoreFiltersCount(int count) {
+    return 'Bộ lọc ($count)';
+  }
+
+  @override
+  String get reportFilterGroupBasic => 'Chi tiết';
+
+  @override
+  String get reportFilterGroupSla => 'Tình trạng hạn xử lý';
+
+  @override
   String get reporter => 'Người phản ánh';
 
   @override

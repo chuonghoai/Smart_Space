@@ -289,6 +289,26 @@
   "filterByAssignee": "Assignee",
   "selectDateRange": "Select Date",
   "clearFilters": "Clear Filters",
+  "reportSearchHint": "Search by code, title, reporter email...",
+  "reportCountTotal": "{count} reports",
+  "@reportCountTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportMoreFilters": "Filters",
+  "reportMoreFiltersCount": "Filters ({count})",
+  "@reportMoreFiltersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportFilterGroupBasic": "Details",
+  "reportFilterGroupSla": "SLA status",
   "reporter": "Reporter",
   "reportIdShort": "ID",
   "noReportsFound": "No reports found",

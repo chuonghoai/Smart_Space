@@ -180,17 +180,13 @@ class _ReportDashboardScreenState
               ),
               const SizedBox(height: 12),
 
-              // Filter bar
-              const ReportFilterBar(),
-              const SizedBox(height: 10),
-
               // Search
               TextField(
                 controller: _searchController,
                 onChanged: (v) =>
                     ref.read(reportListProvider.notifier).setSearch(v),
                 decoration: InputDecoration(
-                  hintText: 'Tìm theo mã, tiêu đề, email người gửi...',
+                  hintText: l10n.reportSearchHint,
                   prefixIcon: const Icon(Icons.search, size: 18),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -218,6 +214,10 @@ class _ReportDashboardScreenState
                   isDense: true,
                 ),
               ),
+              const SizedBox(height: 10),
+
+              // Filter bar
+              const ReportFilterBar(),
               const SizedBox(height: 14),
 
               // Table, Kanban, or Card

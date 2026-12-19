@@ -829,6 +829,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearFilters => 'Clear Filters';
 
   @override
+  String get reportSearchHint => 'Search by code, title, reporter email...';
+
+  @override
+  String reportCountTotal(int count) {
+    return '$count reports';
+  }
+
+  @override
+  String get reportMoreFilters => 'Filters';
+
+  @override
+  String reportMoreFiltersCount(int count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String get reportFilterGroupBasic => 'Details';
+
+  @override
+  String get reportFilterGroupSla => 'SLA status';
+
+  @override
   String get reporter => 'Reporter';
 
   @override
