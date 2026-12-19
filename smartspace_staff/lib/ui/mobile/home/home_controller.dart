@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 
 class HomeState {
   final bool isLoading;
+  final bool isReportsLoading;
   final UserModel? user;
   final String? error;
   final List<ReportModel> assignedReports;
@@ -22,6 +23,7 @@ class HomeState {
 
   HomeState({
     this.isLoading = false,
+    this.isReportsLoading = false,
     this.user,
     this.error,
     this.assignedReports = const [],
@@ -33,6 +35,7 @@ class HomeState {
 
   HomeState copyWith({
     bool? isLoading,
+    bool? isReportsLoading,
     UserModel? user,
     String? error,
     List<ReportModel>? assignedReports,
@@ -44,6 +47,7 @@ class HomeState {
   }) {
     return HomeState(
       isLoading: isLoading ?? this.isLoading,
+      isReportsLoading: isReportsLoading ?? this.isReportsLoading,
       user: user ?? this.user,
       error: error,
       assignedReports: assignedReports ?? this.assignedReports,
@@ -132,7 +136,7 @@ class HomeController extends StateNotifier<HomeState> {
 
   Future<void> setFilter(String status) async {
     if (state.filterStatus == status) return;
-    state = state.copyWith(filterStatus: status, isLoading: true);
+    state = state.copyWith(filterStatus: status, isReportsLoading: true);
     await _fetchData();
   }
 
@@ -174,12 +178,14 @@ class HomeController extends StateNotifier<HomeState> {
           assignedReports: reportsResponse.success ? reportsResponse.data : [],
           statistics: statsResponse.success ? statsResponse.data : null,
           isLoading: false,
+          isReportsLoading: false,
         );
       }
     } catch (e) {
       if (mounted) {
         state = state.copyWith(
           isLoading: false,
+          isReportsLoading: false,
           error: e.toString(),
         );
       }

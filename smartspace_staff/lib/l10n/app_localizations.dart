@@ -986,6 +986,30 @@ abstract class AppLocalizations {
   /// **'All'**
   String get filterAll;
 
+  /// No description provided for @filterAllAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'All assigned'**
+  String get filterAllAssigned;
+
+  /// No description provided for @homeDelegationBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegation tasks'**
+  String get homeDelegationBannerTitle;
+
+  /// No description provided for @homeDelegationReceivedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} incoming request(s)'**
+  String homeDelegationReceivedCount(int count);
+
+  /// No description provided for @homeDelegationSentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} outgoing task(s)'**
+  String homeDelegationSentCount(int count);
+
   /// No description provided for @distanceAway.
   ///
   /// In en, this message translates to:

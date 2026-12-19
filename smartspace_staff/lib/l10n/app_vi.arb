@@ -158,6 +158,24 @@
   "myWorkDashboard": "Công việc của tôi",
   "gpsError": "Không thể định vị GPS, vui lòng kiểm tra lại thiết bị",
   "filterAll": "Tất cả",
+  "filterAllAssigned": "Tất cả được giao",
+  "homeDelegationBannerTitle": "Việc nhờ làm hộ",
+  "homeDelegationReceivedCount": "{count} yêu cầu được nhờ",
+  "@homeDelegationReceivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDelegationSentCount": "{count} việc đang nhờ",
+  "@homeDelegationSentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "distanceAway": "Cách {distance}",
   "@distanceAway": {
     "placeholders": {
