@@ -330,7 +330,7 @@ class ReportCategoryAndStaffLocationTest {
         client.setId("client-1");
 
         Report report = pendingReportWithCategory(inactive, client);
-        when(reportRepository.findById("rep-edit-1")).thenReturn(Optional.of(report));
+        when(reportRepository.findByIdForUpdate("rep-edit-1")).thenReturn(Optional.of(report));
         when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ReportCreateRequest req = ReportCreateRequest.builder()
@@ -358,7 +358,7 @@ class ReportCategoryAndStaffLocationTest {
         User client = User.builder().email("c@test.com").fullName("Client").role(ERole.client).language("vi").build();
         client.setId("client-1");
 
-        when(reportRepository.findById("rep-edit-1"))
+        when(reportRepository.findByIdForUpdate("rep-edit-1"))
                 .thenReturn(Optional.of(pendingReportWithCategory(current, client)));
         when(categoryRepository.findById("cat-legacy")).thenReturn(Optional.of(inactive));
 

@@ -42,6 +42,7 @@ import com.vn.smart_space.consts.EMapReportFilter;
 import com.vn.smart_space.consts.EReportSeverity;
 import com.vn.smart_space.consts.EReportStatus;
 import com.vn.smart_space.consts.ERole;
+import com.vn.smart_space.consts.EUserStatus;
 import com.vn.smart_space.dto.request.admin.ReportAssignRequest;
 import com.vn.smart_space.dto.request.notification.NotificationRequest;
 import com.vn.smart_space.dto.request.report.ReportCompleteRequest;
@@ -940,11 +941,22 @@ public class ReportServiceImpl implements IReportService {
         // Khoá phân công trước khi đọc report để đồng bộ tải với luồng AUTO / autoAssignReport
         autoAssignService.lockDispatchConfig();
 
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
+
+        if (report.getStatus() != EReportStatus.pending && report.getStatus() != EReportStatus.processing) {
+            throw new BadRequestException("report.invalid.status.transition");
+        }
 
         User staff = userRepository.findById(request.getStaffId())
                 .orElseThrow(() -> new ResourceNotFoundException("staff.not_found"));
+
+        if (staff.getRole() != ERole.staff) {
+            throw new BadRequestException("staff.not_staff");
+        }
+        if (staff.getStatus() != EUserStatus.active) {
+            throw new BadRequestException("staff.inactive");
+        }
 
         EReportSeverity targetSeverity = report.getSeverity();
         if (request.getSeverity() != null && !request.getSeverity().trim().isEmpty()) {
@@ -1959,10 +1971,22 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse updateReportStatus(String reportId, String newStatus, String reason, String adminId) {
-        Report report = reportRepository.findById(reportId)
+        if (newStatus == null || newStatus.isBlank()) {
+            throw new BadRequestException("report.invalid.status");
+        }
+        EReportStatus next;
+        try {
+            next = EReportStatus.valueOf(newStatus.trim().toLowerCase());
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("report.invalid.status");
+        }
+
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
         EReportStatus current = report.getStatus();
-        EReportStatus next = EReportStatus.valueOf(newStatus.toLowerCase());
+        if (current == null) {
+            throw new BadRequestException("report.invalid.status.transition");
+        }
         // Validate flow: pending -> processing -> processed, rejected ONLY from
         // pending/processing, and processed -> processing (re-open)
         boolean valid = switch (current) {
@@ -1971,8 +1995,12 @@ public class ReportServiceImpl implements IReportService {
             case processed -> next == EReportStatus.processing;
             default -> false;
         };
-        if (!valid)
+        if (!valid) {
             throw new BadRequestException("report.invalid.status.transition");
+        }
+        if (next == EReportStatus.processing && report.getAssignedStaff() == null) {
+            throw new BadRequestException("report.assign.staff_required");
+        }
 
         String trimmedReason = null;
         if (next == EReportStatus.rejected) {
@@ -2353,10 +2381,10 @@ public class ReportServiceImpl implements IReportService {
     @Transactional
     public ReportDetailResponse reviewReport(String reportId,
             ReportReviewRequest request, String userId) {
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
-        if (userId != null && report.getUser() != null && !userId.equals(report.getUser().getId())) {
+        if (userId == null || report.getUser() == null || !userId.equals(report.getUser().getId())) {
             throw new UnauthorizedException("report.review.unauthorized");
         }
 
@@ -2650,10 +2678,10 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse updateReport(String reportId, ReportCreateRequest request, String userId) {
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
-        if (userId != null && report.getUser() != null && !userId.equals(report.getUser().getId())) {
+        if (userId == null || report.getUser() == null || !userId.equals(report.getUser().getId())) {
             throw new UnauthorizedException("report.unauthorized");
         }
 
@@ -2740,10 +2768,10 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional
     public ReportDetailResponse cancelReport(String reportId, String userId) {
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.findByIdForUpdate(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("report.not_found"));
 
-        if (userId != null && report.getUser() != null && !userId.equals(report.getUser().getId())) {
+        if (userId == null || report.getUser() == null || !userId.equals(report.getUser().getId())) {
             throw new UnauthorizedException("report.unauthorized");
         }
 
