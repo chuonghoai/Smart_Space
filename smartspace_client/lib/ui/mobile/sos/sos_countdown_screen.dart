@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
@@ -6,12 +7,25 @@ import 'package:smartspace_client/routes/router_path.dart';
 import 'package:smartspace_client/ui/mobile/sos/sos_countdown_controller.dart';
 import 'package:smartspace_client/ui/mobile/sos/widgets/sos_widgets.dart';
 
-/// Đếm ngược 5 giây có nút Huỷ lớn; gửi xong thì chuyển sang màn SOS đang hoạt động.
-class MobileSosCountdownScreen extends ConsumerWidget {
+/// Đếm ngược 10 giây có nút Hủy gửi SOS lớn nổi bật; gửi xong thì chuyển sang màn SOS đang hoạt động.
+class MobileSosCountdownScreen extends ConsumerStatefulWidget {
   const MobileSosCountdownScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MobileSosCountdownScreen> createState() =>
+      _MobileSosCountdownScreenState();
+}
+
+class _MobileSosCountdownScreenState
+    extends ConsumerState<MobileSosCountdownScreen> {
+  @override
+  void initState() {
+    super.initState();
+    HapticFeedback.mediumImpact();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -68,28 +82,56 @@ class MobileSosCountdownScreen extends ConsumerWidget {
                   children: [
                     if (state.phase == SosCountdownPhase.counting) ...[
                       FilledButton.icon(
-                        onPressed: controller.sendNow,
+                        key: const Key('sos_cancel_countdown_button'),
+                        onPressed: () => context.pop(),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(56),
-                          backgroundColor: scheme.error,
-                          foregroundColor: scheme.onError,
-                          textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                          backgroundColor: scheme.surface,
+                          foregroundColor: scheme.onSurface,
+                          side: BorderSide(
+                            color: scheme.onErrorContainer.withValues(alpha: 0.25),
+                          ),
+                          textStyle: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.close_rounded),
+                        label: Text(l10n.sosCancelCountdown),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const Key('sos_send_now_button'),
+                        onPressed: controller.sendNow,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          foregroundColor: scheme.onErrorContainer,
+                          side: BorderSide(
+                            color: scheme.onErrorContainer.withValues(alpha: 0.7),
+                            width: 1.5,
+                          ),
+                          textStyle: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         icon: const Icon(Icons.sos_rounded),
                         label: Text(l10n.sosSendNow),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                    OutlinedButton(
-                      onPressed: () => context.pop(),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                        foregroundColor: failed ? scheme.onSurface : scheme.onErrorContainer,
-                        side: BorderSide(color: failed ? scheme.outline : scheme.onErrorContainer, width: 1.5),
-                        textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ] else
+                      OutlinedButton(
+                        onPressed: () => context.pop(),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                          foregroundColor: failed ? scheme.onSurface : scheme.onErrorContainer,
+                          side: BorderSide(
+                            color: failed ? scheme.outline : scheme.onErrorContainer,
+                            width: 1.5,
+                          ),
+                          textStyle: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        child: Text(l10n.cancel),
                       ),
-                      child: Text(l10n.cancel),
-                    ),
                   ],
                 ),
               ),
@@ -161,6 +203,16 @@ class _Progress extends StatelessWidget {
             ),
           ),
         ),
+        if (!busy) ...[
+          const SizedBox(height: 10),
+          Text(
+            l10n.sosCountdownCancelHint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onErrorContainer.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
       ],
     );
   }

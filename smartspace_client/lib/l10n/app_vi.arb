@@ -730,6 +730,8 @@
     }
   },
   "sosSendNow": "Gửi SOS ngay",
+  "sosCancelCountdown": "Hủy gửi SOS",
+  "sosCountdownCancelHint": "Nhấn Hủy gửi SOS nếu bạn trượt nhầm. Tín hiệu sẽ tự động gửi khi hết thời gian đếm ngược.",
   "sosLocationRequiredToSend": "Vui lòng bật vị trí thiết bị để gửi tín hiệu SOS.",
   "sosTurnOnLocation": "Bật vị trí",
   "sosStatusWaiting": "Đang chờ tiếp nhận",

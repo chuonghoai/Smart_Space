@@ -730,6 +730,8 @@
     }
   },
   "sosSendNow": "Send SOS immediately",
+  "sosCancelCountdown": "Cancel SOS",
+  "sosCountdownCancelHint": "Tap Cancel SOS if triggered by mistake. Emergency dispatch starts automatically when the timer reaches 0.",
   "sosLocationRequiredToSend": "Please turn on device location to send an SOS signal.",
   "sosTurnOnLocation": "Turn on location",
   "sosStatusWaiting": "Waiting for response",

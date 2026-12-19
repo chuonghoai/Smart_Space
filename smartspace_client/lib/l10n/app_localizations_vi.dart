@@ -1718,6 +1718,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sosSendNow => 'Gửi SOS ngay';
 
   @override
+  String get sosCancelCountdown => 'Hủy gửi SOS';
+
+  @override
+  String get sosCountdownCancelHint =>
+      'Nhấn Hủy gửi SOS nếu bạn trượt nhầm. Tín hiệu sẽ tự động gửi khi hết thời gian đếm ngược.';
+
+  @override
   String get sosLocationRequiredToSend =>
       'Vui lòng bật vị trí thiết bị để gửi tín hiệu SOS.';
 

@@ -3254,6 +3254,18 @@ abstract class AppLocalizations {
   /// **'Send SOS immediately'**
   String get sosSendNow;
 
+  /// No description provided for @sosCancelCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel SOS'**
+  String get sosCancelCountdown;
+
+  /// No description provided for @sosCountdownCancelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Cancel SOS if triggered by mistake. Emergency dispatch starts automatically when the timer reaches 0.'**
+  String get sosCountdownCancelHint;
+
   /// No description provided for @sosLocationRequiredToSend.
   ///
   /// In en, this message translates to:

@@ -24,9 +24,9 @@ class SosCountdownState {
   });
 }
 
-/// Đếm ngược 5 giây (huỷ được) rồi gửi SOS; vị trí được lấy song song trong lúc đếm.
+/// Đếm ngược 10 giây (huỷ được) rồi gửi SOS; vị trí được lấy song song trong lúc đếm.
 class SosCountdownController extends StateNotifier<SosCountdownState> {
-  static const int seconds = 5;
+  static const int seconds = 10;
   static const Duration _locationTimeout = Duration(seconds: 10);
 
   final Ref _ref;

@@ -1726,6 +1726,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosSendNow => 'Send SOS immediately';
 
   @override
+  String get sosCancelCountdown => 'Cancel SOS';
+
+  @override
+  String get sosCountdownCancelHint =>
+      'Tap Cancel SOS if triggered by mistake. Emergency dispatch starts automatically when the timer reaches 0.';
+
+  @override
   String get sosLocationRequiredToSend =>
       'Please turn on device location to send an SOS signal.';
 
