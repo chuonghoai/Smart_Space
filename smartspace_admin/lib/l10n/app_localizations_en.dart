@@ -2535,6 +2535,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'No active positions available. Please create positions first.';
 
   @override
+  String get quickAssignPositionsButton => 'Quick Assign Positions';
+
+  @override
+  String quickAssignPositionsTitle(String category) {
+    return 'Assign Positions to $category';
+  }
+
+  @override
+  String get quickAssignPositionsSuccess =>
+      'Positions assigned. Smart dispatch re-evaluated.';
+
+  @override
+  String get quickAssignPositionsFailed => 'Failed to assign positions';
+
+  @override
+  String get quickAssignPositionsCategoryNotFound =>
+      'Category information could not be loaded';
+
+  @override
   String get categorySaveSuccess => 'Category saved successfully';
 
   @override

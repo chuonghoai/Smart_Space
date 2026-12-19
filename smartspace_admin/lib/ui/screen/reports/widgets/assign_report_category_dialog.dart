@@ -6,6 +6,7 @@ import 'package:smartspace_admin/features/category/models/category_model.dart';
 import 'package:smartspace_admin/features/reports/application/report_providers.dart';
 import 'package:smartspace_admin/features/reports/models/report_detail_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
+import 'package:smartspace_admin/ui/screen/reports/widgets/quick_assign_category_positions_dialog.dart';
 import 'package:smartspace_admin/ui/shared/position/position_widgets.dart';
 
 /// Modal dialog for selecting an active category and assigning it to a PENDING report.
@@ -47,6 +48,20 @@ class _AssignReportCategoryDialogState
       );
     } else {
       Toast.show(ToastType.error, l10n.reportAssignCategoryFailed);
+    }
+  }
+
+  Future<void> _openQuickAssignPositionsDialog(CategoryModel cat) async {
+    final updated = await showDialog<CategoryModel>(
+      context: context,
+      builder: (_) => QuickAssignCategoryPositionsDialog(
+        category: cat,
+        reportId: widget.reportId,
+      ),
+    );
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() => _selectedCategoryId = updated.id);
     }
   }
 
@@ -143,6 +158,9 @@ class _AssignReportCategoryDialogState
                     isSelected: isSelected,
                     isDisabled: _isSubmitting,
                     onTap: () => setState(() => _selectedCategoryId = cat.id),
+                    onQuickAssignPositions: cat.positions.isEmpty
+                        ? () => _openQuickAssignPositionsDialog(cat)
+                        : null,
                   );
                 },
               );
@@ -191,6 +209,7 @@ class _CategoryOptionTile extends StatelessWidget {
   final bool isSelected;
   final bool isDisabled;
   final VoidCallback onTap;
+  final VoidCallback? onQuickAssignPositions;
 
   const _CategoryOptionTile({
     required this.category,
@@ -198,6 +217,7 @@ class _CategoryOptionTile extends StatelessWidget {
     required this.isSelected,
     required this.isDisabled,
     required this.onTap,
+    this.onQuickAssignPositions,
   });
 
   @override
@@ -252,24 +272,53 @@ class _CategoryOptionTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     if (category.positions.isEmpty)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            Icons.error_outline_rounded,
-                            size: 13,
-                            color: cs.error,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              l10n.categoryNoPositionsMapped,
-                              style: theme.textTheme.bodySmall?.copyWith(
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.error_outline_rounded,
+                                size: 13,
                                 color: cs.error,
-                                fontWeight: FontWeight.w500,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  l10n.categoryNoPositionsMapped,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: cs.error,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (onQuickAssignPositions != null) ...[
+                            const SizedBox(height: 4),
+                            TextButton.icon(
+                              onPressed:
+                                  isDisabled ? null : onQuickAssignPositions,
+                              icon: const Icon(
+                                Icons.add_link_rounded,
+                                size: 15,
+                              ),
+                              label: Text(l10n.quickAssignPositionsButton),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       )
                     else

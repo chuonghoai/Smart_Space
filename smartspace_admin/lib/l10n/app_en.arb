@@ -1211,6 +1211,18 @@
   "categoryPositionsHint": "Staff with these positions are eligible for auto-assignment in this category",
   "categoryNoPositionsMapped": "No position mapped",
   "categoryNoActivePositions": "No active positions available. Please create positions first.",
+  "quickAssignPositionsButton": "Quick Assign Positions",
+  "quickAssignPositionsTitle": "Assign Positions to {category}",
+  "@quickAssignPositionsTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAssignPositionsSuccess": "Positions assigned. Smart dispatch re-evaluated.",
+  "quickAssignPositionsFailed": "Failed to assign positions",
+  "quickAssignPositionsCategoryNotFound": "Category information could not be loaded",
   "categorySaveSuccess": "Category saved successfully",
   "categoryDeleteSuccess": "Category deleted successfully",
   "totalCategories": "Total Categories",

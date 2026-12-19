@@ -2530,6 +2530,25 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa có chức vụ nào đang hoạt động. Vui lòng tạo chức vụ trước.';
 
   @override
+  String get quickAssignPositionsButton => 'Gán chức vụ nhanh';
+
+  @override
+  String quickAssignPositionsTitle(String category) {
+    return 'Gán chức vụ cho $category';
+  }
+
+  @override
+  String get quickAssignPositionsSuccess =>
+      'Đã gán chức vụ và chạy lại phân công thông minh';
+
+  @override
+  String get quickAssignPositionsFailed => 'Gán chức vụ thất bại';
+
+  @override
+  String get quickAssignPositionsCategoryNotFound =>
+      'Không tải được thông tin danh mục';
+
+  @override
   String get categorySaveSuccess => 'Đã lưu danh mục phản ánh';
 
   @override
