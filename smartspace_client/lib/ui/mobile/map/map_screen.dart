@@ -9,7 +9,9 @@ import 'package:mobile_shared/features/map/cluster/cluster_map_layer.dart';
 import 'package:mobile_shared/features/map/models/map_bounds.dart';
 import 'package:mobile_shared/features/map/models/map_focus_target.dart';
 import 'package:mobile_shared/util/location_service.dart';
+import 'package:smartspace_client/features/reports/models/map_report_filter.dart';
 import 'package:smartspace_client/features/reports/models/report_model.dart';
+import 'package:smartspace_client/features/reports/models/report_timeframe.dart';
 import 'package:smartspace_client/features/reports/providers/map_reports_provider.dart';
 import 'package:smartspace_client/features/reports/providers/report_density_provider.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
@@ -282,6 +284,20 @@ class _MobileMapScreenState extends ConsumerState<MobileMapScreen> {
     );
   }
 
+  Future<void> _toggleDensityLayer() async {
+    final map = _mapboxMap;
+    MapBounds? bounds;
+    double? zoom;
+    if (map != null) {
+      bounds = await ClusterMapLayer.readViewport(map);
+      final camera = await map.getCameraState();
+      zoom = camera.zoom;
+    }
+    await ref
+        .read(reportDensityProvider.notifier)
+        .toggleEnabled(bounds: bounds, zoom: zoom);
+  }
+
   void _showMapSettings() {
     final isEnabled = ref.read(reportDensityProvider).isEnabled;
     final currentFilter = ref.read(mapReportsProvider).filter;
@@ -292,17 +308,7 @@ class _MobileMapScreenState extends ConsumerState<MobileMapScreen> {
       isDensityEnabled: isEnabled,
       currentFilter: currentFilter,
       currentTimeframe: currentTimeframe,
-      onDensityToggle: (val) async {
-        final map = _mapboxMap;
-        MapBounds? bounds;
-        double? zoom;
-        if (map != null) {
-          bounds = await ClusterMapLayer.readViewport(map);
-          final camera = await map.getCameraState();
-          zoom = camera.zoom;
-        }
-        ref.read(reportDensityProvider.notifier).toggleEnabled(bounds: bounds, zoom: zoom);
-      },
+      onDensityToggle: (_) => _toggleDensityLayer(),
       onFilterSelected: (filter) {
         ref.read(mapControllerProvider.notifier).setFilter(filter);
       },
@@ -389,24 +395,40 @@ class _MobileMapScreenState extends ConsumerState<MobileMapScreen> {
               child: const LinearProgressIndicator(minHeight: 2),
             ),
 
-          // Back Button — Top Left (chống cụt luồng điều hướng, góc trên thoáng đãng)
+          // Top Toolbar — Back Button + Direct Density Layer Toggle (C2)
           Positioned(
             top: topInset + 12,
             left: 12,
-            child: MapControlButton(
-              icon: Icons.arrow_back,
-              tooltip: l10n.mapBack,
-              onPressed: _onBackPressed,
-              colorScheme: colorScheme,
+            right: 68,
+            child: Row(
+              children: [
+                MapControlButton(
+                  icon: Icons.arrow_back,
+                  tooltip: l10n.mapBack,
+                  onPressed: _onBackPressed,
+                  colorScheme: colorScheme,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: MapDensityToolbarButton(
+                    isEnabled: densityState.isEnabled,
+                    isLoading: densityState.isEnabled && densityState.isLoading,
+                    onPressed: _toggleDensityLayer,
+                  ),
+                ),
+              ],
             ),
           ),
 
           if (reportsState.truncated || (densityState.isEnabled && densityState.truncated))
             Positioned(
-              top: topInset + 16,
-              left: 64,
-              right: 64,
-              child: Center(child: _ZoomInHint(label: l10n.mapZoomInForMore)),
+              top: topInset + 64,
+              left: 12,
+              right: 68,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _ZoomInHint(label: l10n.mapZoomInForMore),
+              ),
             ),
 
           // Density Legend — Bottom Left (chỉ hiện khi tính năng bật)
@@ -421,7 +443,8 @@ class _MobileMapScreenState extends ConsumerState<MobileMapScreen> {
           MapControls(
             showDangerous: mapState.showDangerous,
             showNormal: mapState.showNormal,
-            isDensityActive: densityState.isEnabled,
+            hasActiveFilters: reportsState.filter != MapReportFilter.all ||
+                reportsState.timeframe != ReportTimeframe.all,
             onSettingsPressed: _showMapSettings,
             onMyLocationPressed: _flyToUserLocation,
             onFilterChanged: ({bool? showDangerous, bool? showNormal}) {

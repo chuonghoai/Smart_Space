@@ -800,5 +800,7 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "mapDensityToolbarLabel": "Density",
+  "mapDensityToolbarTooltip": "Toggle report density layer"
 }

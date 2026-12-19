@@ -1877,4 +1877,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String sosNotifiedContactsCount(Object count) {
     return '$count emergency contacts notified';
   }
+
+  @override
+  String get mapDensityToolbarLabel => 'Density';
+
+  @override
+  String get mapDensityToolbarTooltip => 'Toggle report density layer';
 }

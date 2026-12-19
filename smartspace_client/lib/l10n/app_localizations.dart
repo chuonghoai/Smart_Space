@@ -3529,6 +3529,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} emergency contacts notified'**
   String sosNotifiedContactsCount(Object count);
+
+  /// No description provided for @mapDensityToolbarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Density'**
+  String get mapDensityToolbarLabel;
+
+  /// No description provided for @mapDensityToolbarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle report density layer'**
+  String get mapDensityToolbarTooltip;
 }
 
 class _AppLocalizationsDelegate
