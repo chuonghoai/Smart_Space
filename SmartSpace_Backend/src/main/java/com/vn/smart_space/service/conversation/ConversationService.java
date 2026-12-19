@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -577,6 +578,11 @@ public class ConversationService implements IConversationService {
     @Override
     @Transactional(readOnly = true)
     public List<ParticipantResponse> searchUsersForChat(String userId, String role, List<String> positionIds, String query) {
+        User caller = userRepository.findById(userId)
+                .orElseThrow(() -> new AccessDeniedException("auth.forbidden"));
+        if (caller.getRole() != ERole.admin && caller.getRole() != ERole.staff) {
+            throw new AccessDeniedException("auth.forbidden");
+        }
         if (query == null || query.trim().isEmpty()) {
             return List.of();
         }
