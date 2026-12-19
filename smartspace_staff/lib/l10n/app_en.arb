@@ -344,6 +344,10 @@
   "delegationChooseColleague": "Choose a colleague",
   "delegationNoteLabel": "Message (optional)",
   "delegationSendAction": "Send request",
+  "delegationChatAction": "Message",
+  "delegationChatOpenFailed": "Could not open chat",
+  "delegationLoading": "Checking delegation status...",
+  "delegationLoadStateFailed": "Could not load delegation option",
   "delegationSentSuccess": "Delegation request sent",
   "delegationPendingRequesterBanner": "Waiting for {name} to accept",
   "@delegationPendingRequesterBanner": {

@@ -907,6 +907,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get delegationSendAction => 'Gửi yêu cầu';
 
   @override
+  String get delegationChatAction => 'Nhắn tin';
+
+  @override
+  String get delegationChatOpenFailed => 'Không mở được hội thoại';
+
+  @override
+  String get delegationLoading => 'Đang kiểm tra trạng thái nhờ làm hộ...';
+
+  @override
+  String get delegationLoadStateFailed => 'Không tải được tùy chọn nhờ làm hộ';
+
+  @override
   String get delegationSentSuccess => 'Đã gửi yêu cầu nhờ làm hộ';
 
   @override

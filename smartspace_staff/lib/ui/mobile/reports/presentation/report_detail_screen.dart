@@ -211,6 +211,8 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> with Wi
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final reportAsyncValue = ref.watch(reportDetailProvider(widget.reportId));
+    // Tải song song trạng thái nhờ làm hộ để nút/banner xuất hiện ngay khi màn chi tiết sẵn sàng (S3)
+    ref.watch(delegationReportStateProvider(widget.reportId));
     final reportData = reportAsyncValue.asData?.value;
     final currentStaffId = ref.watch(currentStaffIdProvider).valueOrNull;
     // Chỉ người đang được giao mới xử lý được (vd. người nhờ sau khi task đã chuyển cho người làm giùm thì không)

@@ -344,6 +344,10 @@
   "delegationChooseColleague": "Chọn đồng nghiệp",
   "delegationNoteLabel": "Lời nhắn (không bắt buộc)",
   "delegationSendAction": "Gửi yêu cầu",
+  "delegationChatAction": "Nhắn tin",
+  "delegationChatOpenFailed": "Không mở được hội thoại",
+  "delegationLoading": "Đang kiểm tra trạng thái nhờ làm hộ...",
+  "delegationLoadStateFailed": "Không tải được tùy chọn nhờ làm hộ",
   "delegationSentSuccess": "Đã gửi yêu cầu nhờ làm hộ",
   "delegationPendingRequesterBanner": "Đang chờ {name} nhận làm hộ",
   "@delegationPendingRequesterBanner": {
