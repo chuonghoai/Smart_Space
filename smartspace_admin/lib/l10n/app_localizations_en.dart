@@ -3411,6 +3411,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeSosCenter => 'SOS alerts';
 
   @override
+  String get sosDetailTitle => 'SOS Alert Detail';
+
+  @override
+  String get sosOffenderDetailTitle => 'False Alarm User Detail';
+
+  @override
   String get sosTabOpen => 'Open';
 
   @override

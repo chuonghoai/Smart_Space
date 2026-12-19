@@ -6249,6 +6249,18 @@ abstract class AppLocalizations {
   /// **'SOS alerts'**
   String get routeSosCenter;
 
+  /// No description provided for @sosDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS Alert Detail'**
+  String get sosDetailTitle;
+
+  /// No description provided for @sosOffenderDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'False Alarm User Detail'**
+  String get sosOffenderDetailTitle;
+
   /// No description provided for @sosTabOpen.
   ///
   /// In en, this message translates to:

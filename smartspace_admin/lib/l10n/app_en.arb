@@ -1683,6 +1683,8 @@
   "attachRehandlingReports": "Attach re-handling reports",
   "cannotMessageAnonymousNotice": "Anonymous user: only in-app chat and free calls are supported.",
   "routeSosCenter": "SOS alerts",
+  "sosDetailTitle": "SOS Alert Detail",
+  "sosOffenderDetailTitle": "False Alarm User Detail",
   "sosTabOpen": "Open",
   "sosTabResolved": "Closed",
   "sosEmptyOpen": "No SOS is open right now.",

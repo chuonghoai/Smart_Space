@@ -3408,6 +3408,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get routeSosCenter => 'Tín hiệu SOS';
 
   @override
+  String get sosDetailTitle => 'Chi tiết tín hiệu SOS';
+
+  @override
+  String get sosOffenderDetailTitle => 'Chi tiết người báo nhầm SOS';
+
+  @override
   String get sosTabOpen => 'Đang mở';
 
   @override

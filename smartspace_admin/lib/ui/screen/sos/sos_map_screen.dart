@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
 import 'package:mobile_shared/util/location_service.dart';
 import 'package:smartspace_admin/features/sos/application/sos_admin_providers.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
+import 'package:smartspace_admin/routes/router_path.dart';
 import 'package:smartspace_admin/ui/screen/sos/sos_widgets.dart';
 import 'package:smartspace_admin/ui/screen/sos/widgets/sos_mapbox_map.dart';
 
@@ -59,6 +61,13 @@ class _SosMapScreenState extends ConsumerState<SosMapScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(RouterPath.sosDetailWithId(widget.sosId)),
+        ),
         title: Text(
           sos != null && sos.user.fullName.isNotEmpty
               ? l10n.sosMapScreenTitleWithUser(sos.user.fullName)
