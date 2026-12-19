@@ -6,7 +6,9 @@ import 'package:smartspace_client/l10n/app_localizations.dart';
 import 'package:smartspace_client/ui/shared/image/app_network_image.dart';
 
 class MobileEditProfileScreen extends StatefulWidget {
-  const MobileEditProfileScreen({super.key});
+  final EditProfileController? controller;
+
+  const MobileEditProfileScreen({super.key, this.controller});
 
   @override
   State<MobileEditProfileScreen> createState() =>
@@ -15,27 +17,33 @@ class MobileEditProfileScreen extends StatefulWidget {
 
 class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
   late final EditProfileController _controller;
+  late final bool _ownsController;
   
   final TextEditingController _fullnameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _dateOfBirthController = TextEditingController();
+  final TextEditingController _defaultAddressController = TextEditingController();
   
   final FocusNode _fullnameFocusNode = FocusNode();
   final FocusNode _phoneFocusNode = FocusNode();
+  final FocusNode _addressFocusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _controller = EditProfileController();
+    _ownsController = widget.controller == null;
+    _controller = widget.controller ?? EditProfileController();
     _initData();
   }
   
   Future<void> _initData() async {
     await _controller.loadUser();
+    if (!mounted) return;
     if (_controller.user != null) {
       _fullnameController.text = _controller.user!.fullname;
       _phoneController.text = _controller.user!.phone ?? '';
       _dateOfBirthController.text = _controller.user!.dateOfBirth ?? '';
+      _defaultAddressController.text = _controller.defaultApartmentAddress;
     }
   }
 
@@ -44,9 +52,13 @@ class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
     _fullnameController.dispose();
     _phoneController.dispose();
     _dateOfBirthController.dispose();
+    _defaultAddressController.dispose();
     _fullnameFocusNode.dispose();
     _phoneFocusNode.dispose();
-    _controller.dispose();
+    _addressFocusNode.dispose();
+    if (_ownsController) {
+      _controller.dispose();
+    }
     super.dispose();
   }
 
@@ -240,11 +252,26 @@ class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
                         controller: _phoneController,
                         focusNode: _phoneFocusNode,
                         keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _save(context),
+                        textInputAction: TextInputAction.next,
+                        onSubmitted: (_) => _addressFocusNode.requestFocus(),
                         decoration: InputDecoration(
                           hintText: l10n.phone,
                           prefixIcon: const Icon(Icons.phone_outlined),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Default apartment address (local prefill for Create Report — C6)
+                      _buildLabel(textTheme, l10n.defaultApartmentAddressLabel),
+                      TextField(
+                        key: const ValueKey('edit_profile_default_address_field'),
+                        controller: _defaultAddressController,
+                        focusNode: _addressFocusNode,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _save(context),
+                        decoration: InputDecoration(
+                          hintText: l10n.reportAddressHint,
+                          prefixIcon: const Icon(Icons.home_work_outlined),
                         ),
                       ),
                     ],
@@ -326,6 +353,7 @@ class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
       fullName: _fullnameController.text,
       phone: _phoneController.text,
       dateOfBirth: _dateOfBirthController.text.isNotEmpty ? _dateOfBirthController.text : null,
+      defaultApartmentAddress: _defaultAddressController.text,
     );
   }
 }

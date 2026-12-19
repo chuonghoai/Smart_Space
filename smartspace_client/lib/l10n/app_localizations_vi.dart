@@ -1899,4 +1899,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sidebarSectionInfo => 'Tin tức & Hỗ trợ';
+
+  @override
+  String get reportAddressHint => 'VD: Tòa A - Căn hộ 1205';
+
+  @override
+  String get reportAddressPrefilledHelper =>
+      'Đã điền sẵn từ hồ sơ cư dân hoặc địa chỉ đã lưu';
+
+  @override
+  String get reportRecentAddressesLabel => 'Địa chỉ đã lưu & gần đây';
+
+  @override
+  String get reportSaveDefaultAddress => 'Lưu làm địa chỉ căn hộ mặc định';
+
+  @override
+  String get clearAddressTooltip => 'Xóa địa chỉ';
+
+  @override
+  String get defaultApartmentAddressLabel => 'Địa chỉ căn hộ mặc định';
 }

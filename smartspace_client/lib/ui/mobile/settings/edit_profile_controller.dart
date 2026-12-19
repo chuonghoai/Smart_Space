@@ -5,19 +5,31 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_shared/core/auth/user_storage_service.dart';
 import 'package:mobile_shared/features/auth/services/auth_service.dart';
 import 'package:mobile_shared/core/auth/models/user_model.dart';
+import 'package:smartspace_client/features/reports/services/resident_address_storage.dart';
 import 'package:smartspace_client/l10n/app_localizations.dart';
 import 'package:mobile_shared/util/media_upload.dart';
 
 class EditProfileController extends ChangeNotifier {
   final AuthService _authService;
   final MediaUploadUtil _mediaUploadUtil;
+  final ResidentAddressStorage _addressStorage;
+  final Future<UserModel?> Function() _getUserFn;
 
-  EditProfileController({AuthService? service, MediaUploadUtil? mediaUpload})
-    : _authService = service ?? authService,
-      _mediaUploadUtil = mediaUpload ?? mediaUploadUtil;
+  EditProfileController({
+    AuthService? service,
+    MediaUploadUtil? mediaUpload,
+    ResidentAddressStorage? addressStorage,
+    Future<UserModel?> Function()? getUserFn,
+  })  : _authService = service ?? authService,
+        _mediaUploadUtil = mediaUpload ?? mediaUploadUtil,
+        _addressStorage = addressStorage ?? residentAddressStorage,
+        _getUserFn = getUserFn ?? userStorageService.getUser;
 
   UserModel? _user;
   UserModel? get user => _user;
+
+  String _defaultApartmentAddress = '';
+  String get defaultApartmentAddress => _defaultApartmentAddress;
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
@@ -36,8 +48,16 @@ class EditProfileController extends ChangeNotifier {
   String? get selectedGender => _selectedGender;
 
   Future<void> loadUser() async {
-    _user = await userStorageService.getUser();
+    _user = await _getUserFn();
     _selectedGender = _user?.gender;
+    if (_user != null) {
+      _defaultApartmentAddress =
+          await _addressStorage.resolvePreferredAddress(
+                userId: _user!.id,
+                profileBaseAddress: _user!.baseAddress,
+              ) ??
+              '';
+    }
     notifyListeners();
   }
 
@@ -67,6 +87,7 @@ class EditProfileController extends ChangeNotifier {
     required String fullName,
     required String phone,
     String? dateOfBirth,
+    String? defaultApartmentAddress,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) return;
@@ -101,6 +122,13 @@ class EditProfileController extends ChangeNotifier {
 
       if (response.success && response.data != null) {
         await userStorageService.saveUser(response.data!);
+        if (defaultApartmentAddress != null) {
+          await _addressStorage.saveDefaultAddress(
+            response.data!.id,
+            defaultApartmentAddress,
+          );
+          _defaultApartmentAddress = defaultApartmentAddress.trim();
+        }
         if (context.mounted) {
           ScaffoldMessenger.of(
             context,

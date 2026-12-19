@@ -320,18 +320,20 @@ class _CreateReportForm extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // Section 2: Địa điểm & Bản đồ (Location & Map)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+          Material(
+            color: theme.colorScheme.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
+              side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Row(
                   children: [
                     Icon(
@@ -351,16 +353,95 @@ class _CreateReportForm extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // Address
+                // Address (prefilled from resident profile / saved apartment address — C6)
                 TextField(
+                  key: const ValueKey('create_report_address_field'),
                   controller: controller.addressController,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: l10n.reportAddressLabel,
+                    hintText: l10n.reportAddressHint,
+                    helperText: controller.isAddressPrefilled
+                        ? l10n.reportAddressPrefilledHelper
+                        : null,
+                    helperMaxLines: 2,
                     prefixIcon: const Icon(Icons.location_on_outlined),
+                    suffixIcon: controller.addressController.text.isNotEmpty
+                        ? IconButton(
+                            key: const ValueKey('clear_report_address_button'),
+                            tooltip: l10n.clearAddressTooltip,
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: controller.clearAddress,
+                          )
+                        : null,
                   ),
                 ),
-                const SizedBox(height: 14),
+                if (!controller.isEditing &&
+                    controller.suggestedAddresses.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.reportRecentAddressesLabel,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: controller.suggestedAddresses.map((addr) {
+                      final isSelected =
+                          controller.addressController.text.trim().toLowerCase() ==
+                              addr.toLowerCase();
+                      return ChoiceChip(
+                        label: Text(
+                          addr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        selected: isSelected,
+                        selectedColor: theme.colorScheme.primaryContainer,
+                        backgroundColor: theme.colorScheme.surfaceContainerLow,
+                        side: BorderSide(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outlineVariant,
+                        ),
+                        labelStyle: theme.textTheme.labelMedium?.copyWith(
+                          color: isSelected
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onSurface,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                        onSelected: (_) =>
+                            controller.selectSuggestedAddress(addr),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                if (!controller.isEditing) ...[
+                  const SizedBox(height: 4),
+                  CheckboxListTile(
+                    key: const ValueKey('save_default_address_checkbox'),
+                    value: controller.saveAsDefaultAddress,
+                    onChanged: (val) =>
+                        controller.setSaveAsDefaultAddress(val ?? false),
+                    title: Text(
+                      l10n.reportSaveDefaultAddress,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    visualDensity: VisualDensity.compact,
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ],
+                const SizedBox(height: 10),
 
                 // Location Description
                 TextField(
@@ -491,6 +572,7 @@ class _CreateReportForm extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
             ),
           ),
           const SizedBox(height: 16),
@@ -680,11 +762,12 @@ class _CreateReportForm extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // Section 4: Tùy chọn ẩn danh (Anonymous Option)
-          Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+          Material(
+            color: theme.colorScheme.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
+              side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
               ),
             ),

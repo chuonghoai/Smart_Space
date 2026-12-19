@@ -3583,6 +3583,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'News & Support'**
   String get sidebarSectionInfo;
+
+  /// No description provided for @reportAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Tower A - Apt 1205'**
+  String get reportAddressHint;
+
+  /// No description provided for @reportAddressPrefilledHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-filled from your resident profile or saved address'**
+  String get reportAddressPrefilledHelper;
+
+  /// No description provided for @reportRecentAddressesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved & recent addresses'**
+  String get reportRecentAddressesLabel;
+
+  /// No description provided for @reportSaveDefaultAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as default apartment address'**
+  String get reportSaveDefaultAddress;
+
+  /// No description provided for @clearAddressTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear address'**
+  String get clearAddressTooltip;
+
+  /// No description provided for @defaultApartmentAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default apartment address'**
+  String get defaultApartmentAddressLabel;
 }
 
 class _AppLocalizationsDelegate

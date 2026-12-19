@@ -819,5 +819,11 @@
   "reportUploadPreparing": "Preparing images...",
   "incidentMap": "Incident Map",
   "sidebarSectionReports": "Incidents & Map",
-  "sidebarSectionInfo": "News & Support"
+  "sidebarSectionInfo": "News & Support",
+  "reportAddressHint": "e.g. Tower A - Apt 1205",
+  "reportAddressPrefilledHelper": "Auto-filled from your resident profile or saved address",
+  "reportRecentAddressesLabel": "Saved & recent addresses",
+  "reportSaveDefaultAddress": "Save as default apartment address",
+  "clearAddressTooltip": "Clear address",
+  "defaultApartmentAddressLabel": "Default apartment address"
 }
