@@ -90,8 +90,8 @@ class CallServiceEdgeCasesTest {
     @Test
     @DisplayName("initiateCall khi người gọi đang bận -> ném call.caller.busy")
     void initiateCall_callerBusy_throwsWithoutSaving() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(true);
@@ -111,8 +111,8 @@ class CallServiceEdgeCasesTest {
     @Test
     @DisplayName("initiateCall khi người nhận đang bận -> ném call.receiver.busy")
     void initiateCall_receiverBusy_throwsWithoutSaving() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(true);
@@ -139,7 +139,7 @@ class CallServiceEdgeCasesTest {
                 .receiver(receiver)
                 .status(ECallStatus.RINGING)
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-1")).thenReturn(Optional.of(session));
+        when(callSessionRepository.findByIdForUpdate("call-1")).thenReturn(Optional.of(session));
 
         BadRequestException ex = assertThrows(BadRequestException.class,
                 () -> callService.rejectCall("u-caller", "call-1", "BUSY"));
@@ -159,7 +159,7 @@ class CallServiceEdgeCasesTest {
                 .receiver(receiver)
                 .status(ECallStatus.RINGING)
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-1")).thenReturn(Optional.of(session));
+        when(callSessionRepository.findByIdForUpdate("call-1")).thenReturn(Optional.of(session));
 
         BadRequestException ex = assertThrows(BadRequestException.class,
                 () -> callService.cancelCall("u-receiver", "call-1"));
@@ -225,7 +225,7 @@ class CallServiceEdgeCasesTest {
                 .status(ECallStatus.ONGOING)
                 .connectedAt(LocalDateTime.now().minusSeconds(12))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-1")).thenReturn(Optional.of(session));
+        when(callSessionRepository.findByIdForUpdate("call-1")).thenReturn(Optional.of(session));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         CallSessionResponse res = callService.markFailed("u-caller", "call-1", null);

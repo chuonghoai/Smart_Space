@@ -84,8 +84,8 @@ class CallServiceTest {
     @Test
     @DisplayName("Denied call does NOT create CallSession or send WS invite")
     void initiateDeniedDoesNotCreateSessionOrPush() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-outsider")).thenReturn(Optional.of(outsider));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-outsider")).thenReturn(Optional.of(outsider));
         when(communicationPermissionService.evaluatePairEligibility(caller, outsider, null, null))
                 .thenReturn(CommunicationEligibility.denied("chat.report.not_processing"));
 
@@ -101,8 +101,8 @@ class CallServiceTest {
     @Test
     @DisplayName("Receiver offline/terminated (no valid WS): returns call.cannot_connect without saving session")
     void initiateWhenReceiverHasNoValidWebSocketFailsImmediately() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(true);
@@ -121,8 +121,8 @@ class CallServiceTest {
     @Test
     @DisplayName("Caller offline (no valid WS): returns call.cannot_connect")
     void initiateWhenCallerHasNoValidWebSocketFailsImmediately() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(false);
@@ -139,8 +139,8 @@ class CallServiceTest {
     @Test
     @DisplayName("Full Call Lifecycle: CONNECTING -> RINGING (only on ACK) -> ACCEPTED -> ONGOING -> ENDED")
     void fullCallLifecycleTransitionsCorrectly() {
-        when(userRepository.findById("u-caller")).thenReturn(Optional.of(caller));
-        when(userRepository.findById("u-receiver")).thenReturn(Optional.of(receiver));
+        when(userRepository.findByIdForUpdate("u-caller")).thenReturn(Optional.of(caller));
+        when(userRepository.findByIdForUpdate("u-receiver")).thenReturn(Optional.of(receiver));
         when(communicationPermissionService.evaluatePairEligibility(eq(caller), eq(receiver), isNull(), any()))
                 .thenReturn(CommunicationEligibility.allowed(false, 0));
         when(wsSessionRegistry.hasValidCallConnection("u-caller")).thenReturn(true);
@@ -172,7 +172,7 @@ class CallServiceTest {
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusSeconds(10))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-123")).thenReturn(Optional.of(stored));
+        when(callSessionRepository.findByIdForUpdate("call-123")).thenReturn(Optional.of(stored));
 
         // 2. Receiver confirms WS CALL_INCOMING received -> RINGING
         CallSessionResponse ringing = callService.acknowledgeRinging("u-receiver", "dev-rx", "call-123");
@@ -212,6 +212,7 @@ class CallServiceTest {
                 .build();
         when(wsSessionRegistry.hasValidCallConnection("u-receiver")).thenReturn(false);
         when(callSessionRepository.findActiveCallsByUserId("u-receiver")).thenReturn(List.of(ringing));
+        when(callSessionRepository.findByIdForUpdate("call-ring-drop")).thenReturn(Optional.of(ringing));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         callService.handleUserWebSocketDisconnected("u-receiver", "sess-rx", "dev-rx");
@@ -237,6 +238,7 @@ class CallServiceTest {
         when(wsSessionRegistry.evictStaleSessions()).thenReturn(List.of());
         when(callSessionRepository.findByStatusInAndExpiresAtBefore(anyList(), any()))
                 .thenReturn(List.of(stuckConnecting));
+        when(callSessionRepository.findByIdForUpdate("call-stuck")).thenReturn(Optional.of(stuckConnecting));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         callService.expireStaleCalls();
@@ -277,7 +279,7 @@ class CallServiceTest {
                 .status(ECallStatus.RINGING)
                 .expiresAt(LocalDateTime.now().minusSeconds(5))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-exp")).thenReturn(Optional.of(expired));
+        when(callSessionRepository.findByIdForUpdate("call-exp")).thenReturn(Optional.of(expired));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThrows(BadRequestException.class, () ->
@@ -297,7 +299,7 @@ class CallServiceTest {
                 .status(ECallStatus.RINGING)
                 .expiresAt(LocalDateTime.now().plusSeconds(30))
                 .build();
-        when(callSessionRepository.findByIdWithUsers("call-ring")).thenReturn(Optional.of(ringing));
+        when(callSessionRepository.findByIdForUpdate("call-ring")).thenReturn(Optional.of(ringing));
         when(callSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         CallSessionResponse cancelled = callService.cancelCall("u-caller", "call-ring");
