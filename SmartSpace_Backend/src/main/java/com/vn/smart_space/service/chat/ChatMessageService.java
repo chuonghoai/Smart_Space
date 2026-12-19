@@ -1,5 +1,6 @@
 package com.vn.smart_space.service.chat;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,16 +9,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vn.smart_space.consts.EMessageType;
 import com.vn.smart_space.consts.ERole;
 import com.vn.smart_space.dto.PageResponse;
@@ -62,23 +64,15 @@ public class ChatMessageService implements IChatMessageService {
     private final MessageSource messageSource;
     private final IConversationService conversationService;
     private final ICommunicationPermissionService communicationPermissionService;
+    private final StringRedisTemplate redisTemplate;
+    private final ObjectMapper objectMapper;
 
-    private static final Map<String, IdempotentRecord> IDEMPOTENT_CACHE = new ConcurrentHashMap<>();
-
-    private record IdempotentRecord(ChatMessageResponse response, LocalDateTime expiresAt) {}
+    private static final String IDEMPOTENCY_PREFIX = "chat:idemp:";
+    private static final Duration IDEMPOTENCY_TTL = Duration.ofMinutes(5);
 
     @Transactional(rollbackFor = Exception.class)
     @Override
     public ChatMessageResponse sendMessage(String senderId, ChatMessageRequest request) {
-        // 0. Idempotency Check (prevent duplicate message when network is lagging / retry)
-        if (request.tempId() != null && !request.tempId().isBlank()) {
-            IdempotentRecord cached = IDEMPOTENT_CACHE.get(request.tempId());
-            if (cached != null && cached.expiresAt().isAfter(LocalDateTime.now())) {
-                log.info("Idempotent hit for tempId: {}. Returning cached response without duplicate creation.", request.tempId());
-                return cached.response();
-            }
-        }
-
         // 1. Validate Exists User
         User sender = userRepository.findById(senderId)
                 .orElseThrow(() -> new BadRequestException("user.not_found"));
@@ -89,6 +83,17 @@ public class ChatMessageService implements IChatMessageService {
 
         // 3. Unified Permission check (Client<->Staff, Admin<->Client rehandling+processing, etc.)
         communicationPermissionService.assertCanSendMessage(sender, conversation);
+
+        // 4. Scoped Idempotency Check (after verifying user, membership, and permission)
+        String idempotencyKey = null;
+        if (request.tempId() != null && !request.tempId().isBlank()) {
+            idempotencyKey = buildIdempotencyKey(sender.getId(), conversation.getId(), request.tempId().trim());
+            ChatMessageResponse cached = getCachedIdempotentResponse(idempotencyKey);
+            if (cached != null) {
+                log.info("Idempotent hit for key {}. Returning cached response without duplicate creation.", idempotencyKey);
+                return cached;
+            }
+        }
 
         // 4. Validate & resolve attached report(s) strictly
         List<String> requestedReportIds = new ArrayList<>();
@@ -255,16 +260,38 @@ public class ChatMessageService implements IChatMessageService {
             }
         }
 
-        // Cache response for idempotency check (TTL: 5 minutes)
-        if (request.tempId() != null && !request.tempId().isBlank()) {
-            if (IDEMPOTENT_CACHE.size() > 500) {
-                LocalDateTime now = LocalDateTime.now();
-                IDEMPOTENT_CACHE.entrySet().removeIf(entry -> entry.getValue().expiresAt().isBefore(now));
-            }
-            IDEMPOTENT_CACHE.put(request.tempId(), new IdempotentRecord(response, LocalDateTime.now().plusMinutes(5)));
+        // Cache response for idempotency check scoped by (senderId, conversationId, tempId) in Redis (TTL: 5 minutes)
+        if (idempotencyKey != null) {
+            cacheIdempotentResponse(idempotencyKey, response);
         }
 
         return response;
+    }
+
+    static String buildIdempotencyKey(String senderId, String conversationId, String tempId) {
+        return IDEMPOTENCY_PREFIX + senderId + ":" + conversationId + ":" + tempId;
+    }
+
+    private ChatMessageResponse getCachedIdempotentResponse(String key) {
+        try {
+            String cachedJson = redisTemplate.opsForValue().get(key);
+            if (cachedJson == null || cachedJson.isBlank()) {
+                return null;
+            }
+            return objectMapper.readValue(cachedJson, ChatMessageResponse.class);
+        } catch (Exception e) {
+            log.warn("Failed to read chat idempotency cache for key {}: {}", key, e.getMessage());
+            return null;
+        }
+    }
+
+    private void cacheIdempotentResponse(String key, ChatMessageResponse response) {
+        try {
+            String json = objectMapper.writeValueAsString(response);
+            redisTemplate.opsForValue().set(key, json, IDEMPOTENCY_TTL);
+        } catch (Exception e) {
+            log.warn("Failed to write chat idempotency cache for key {}: {}", key, e.getMessage());
+        }
     }
 
     @Override
