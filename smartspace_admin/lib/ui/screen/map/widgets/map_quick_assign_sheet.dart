@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:smartspace_admin/features/category/application/category_providers.dart';
+import 'package:smartspace_admin/features/category/models/category_model.dart';
 import 'package:smartspace_admin/features/map/application/map_providers.dart';
 import 'package:smartspace_admin/features/map/models/map_report_model.dart';
 import 'package:smartspace_admin/features/reports/application/report_providers.dart';
@@ -8,6 +10,7 @@ import 'package:smartspace_admin/features/reports/models/staff_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/ui/shared/image/app_network_image.dart';
 import 'package:smartspace_admin/ui/shared/position/position_widgets.dart';
+import 'package:smartspace_admin/ui/screen/reports/widgets/quick_assign_category_positions_dialog.dart';
 import 'package:smartspace_admin/ui/screen/staff/widgets/staff_workload_badge.dart';
 import 'package:mobile_shared/mobile_shared.dart';
 
@@ -408,6 +411,12 @@ class _MapQuickAssignSheetState extends ConsumerState<MapQuickAssignSheet> {
       error: (_, _) => const SizedBox.shrink(),
       data: (recs) {
         if (recs.candidates.isEmpty) {
+          final isNoMappedPositionsFallback =
+              (recs.fallbackReason ==
+                      'auto_assign.fallback.no_mapped_positions' ||
+                  recs.fallbackReason == 'NO_MAPPED_POSITIONS') &&
+              recs.categoryId != null &&
+              recs.categoryId!.trim().isNotEmpty;
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Container(
@@ -420,20 +429,52 @@ class _MapQuickAssignSheetState extends ConsumerState<MapQuickAssignSheet> {
                   color: semantic.warning.withValues(alpha: 0.35),
                 ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 16, color: semantic.warning),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      recs.fallbackMessage ??
-                          l10n.autoAssignNoCandidatesDefault,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurface,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: semantic.warning,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          recs.fallbackMessage ??
+                              l10n.autoAssignNoCandidatesDefault,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: cs.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (isNoMappedPositionsFallback) ...[
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: isSubmitting
+                          ? null
+                          : () => _openQuickAssignPositionsDialog(
+                                context,
+                                recs.categoryId!,
+                                l10n,
+                              ),
+                      icon: const Icon(Icons.badge_outlined, size: 15),
+                      label: Text(l10n.quickAssignPositionsButton),
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -686,6 +727,57 @@ class _MapQuickAssignSheetState extends ConsumerState<MapQuickAssignSheet> {
         ToastType.error,
         (err != null && err.isNotEmpty) ? err : l10n.assignFailedMessage,
       );
+    }
+  }
+
+  Future<void> _openQuickAssignPositionsDialog(
+    BuildContext context,
+    String categoryId,
+    AppLocalizations l10n,
+  ) async {
+    CategoryModel? matched;
+    try {
+      final allCategories = await ref.read(categoryListProvider.future);
+      for (final c in allCategories) {
+        if (c.id == categoryId) {
+          matched = c;
+          break;
+        }
+      }
+    } catch (_) {
+      matched = null;
+    }
+
+    if (matched == null) {
+      try {
+        final activeCategories = await ref.read(activeCategoriesProvider.future);
+        for (final c in activeCategories) {
+          if (c.id == categoryId) {
+            matched = c;
+            break;
+          }
+        }
+      } catch (_) {
+        matched = null;
+      }
+    }
+
+    if (!context.mounted) return;
+    if (matched == null) {
+      Toast.show(ToastType.error, l10n.quickAssignPositionsCategoryNotFound);
+      return;
+    }
+
+    final updated = await showDialog<CategoryModel>(
+      context: context,
+      builder: (_) => QuickAssignCategoryPositionsDialog(
+        category: matched!,
+        reportId: widget.report.id,
+      ),
+    );
+    if (!mounted) return;
+    if (updated != null) {
+      ref.invalidate(reportRecommendationsProvider(widget.report.id));
     }
   }
 

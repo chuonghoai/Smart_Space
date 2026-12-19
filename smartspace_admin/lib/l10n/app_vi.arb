@@ -1046,6 +1046,18 @@
   "categoryPositionsHint": "Nhân viên thuộc các chức vụ này sẽ đủ điều kiện nhận phân công tự động cho danh mục",
   "categoryNoPositionsMapped": "Chưa gán chức vụ",
   "categoryNoActivePositions": "Chưa có chức vụ nào đang hoạt động. Vui lòng tạo chức vụ trước.",
+  "quickAssignPositionsButton": "Gán chức vụ nhanh",
+  "quickAssignPositionsTitle": "Gán chức vụ cho {category}",
+  "@quickAssignPositionsTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAssignPositionsSuccess": "Đã gán chức vụ và chạy lại phân công thông minh",
+  "quickAssignPositionsFailed": "Gán chức vụ thất bại",
+  "quickAssignPositionsCategoryNotFound": "Không tải được thông tin danh mục",
   "categorySaveSuccess": "Đã lưu danh mục phản ánh",
   "categoryDeleteSuccess": "Đã xóa danh mục phản ánh",
   "totalCategories": "Tổng danh mục",

@@ -4777,6 +4777,36 @@ abstract class AppLocalizations {
   /// **'No active positions available. Please create positions first.'**
   String get categoryNoActivePositions;
 
+  /// No description provided for @quickAssignPositionsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Assign Positions'**
+  String get quickAssignPositionsButton;
+
+  /// No description provided for @quickAssignPositionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Positions to {category}'**
+  String quickAssignPositionsTitle(String category);
+
+  /// No description provided for @quickAssignPositionsSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions assigned. Smart dispatch re-evaluated.'**
+  String get quickAssignPositionsSuccess;
+
+  /// No description provided for @quickAssignPositionsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to assign positions'**
+  String get quickAssignPositionsFailed;
+
+  /// No description provided for @quickAssignPositionsCategoryNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Category information could not be loaded'**
+  String get quickAssignPositionsCategoryNotFound;
+
   /// No description provided for @categorySaveSuccess.
   ///
   /// In en, this message translates to:
