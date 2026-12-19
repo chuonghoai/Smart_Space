@@ -132,8 +132,9 @@ public class ReportServiceImpl implements IReportService {
     @Override
     @Transactional(readOnly = true)
     public List<ReportResponse> getDangerousReports() {
-        List<Report> reports = reportRepository.findTopBySeverityInOrderByCreatedAtDesc(
+        List<Report> reports = reportRepository.findTopBySeverityInAndStatusOrderByCreatedAtDesc(
                 Arrays.asList(EReportSeverity.high, EReportSeverity.critical),
+                EReportStatus.processing,
                 Limit.of(5));
         return reports.stream().map(this::mapToResponse).collect(Collectors.toList());
     }

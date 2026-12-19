@@ -106,8 +106,11 @@ class ReportsNotifier extends StateNotifier<ReportsState> {
     try {
       final response = await _service.getDangerousReports();
       if (response.success && response.data != null) {
+        final processingOnly = response.data!
+            .where((r) => r.status == ReportStatus.processing)
+            .toList();
         state = state.copyWith(
-          dangerousReports: response.data!,
+          dangerousReports: processingOnly,
           isLoading: false,
           lastFetchedDangerous: DateTime.now(),
         );
