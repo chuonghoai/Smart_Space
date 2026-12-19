@@ -734,12 +734,64 @@ class _CreateReportForm extends ConsumerWidget {
                         context: context,
                         barrierDismissible: false,
                         builder: (ctx) => AlertDialog(
-                          content: Row(
-                            children: [
-                              const CircularProgressIndicator(),
-                              const SizedBox(width: 16),
-                              Expanded(child: Text(l10n.uploadingReport)),
-                            ],
+                          content: ListenableBuilder(
+                            listenable: controller,
+                            builder: (dialogCtx, _) {
+                              final dialogTheme = Theme.of(dialogCtx);
+                              final progress =
+                                  controller.editUploadProgress.clamp(0.0, 1.0);
+                              final percent = (progress * 100).round();
+                              final statusText = controller.editTotalNewImages > 0 &&
+                                      progress < 0.92
+                                  ? l10n.reportUploadImagesSummary(
+                                      controller.editUploadedImagesCount,
+                                      controller.editTotalNewImages,
+                                    )
+                                  : l10n.uploadingReport;
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          statusText,
+                                          style: dialogTheme
+                                              .textTheme.bodyMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '$percent%',
+                                        style: dialogTheme.textTheme.labelLarge
+                                            ?.copyWith(
+                                          color:
+                                              dialogTheme.colorScheme.primary,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: LinearProgressIndicator(
+                                      value: progress,
+                                      minHeight: 6,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       );
@@ -777,41 +829,14 @@ class _CreateReportForm extends ConsumerWidget {
           else
             FilledButton.icon(
               onPressed: () {
-                if (!controller.validate(
+                final reportsNotifier = ref.read(reportsProvider.notifier);
+                controller.submit(
                   context,
                   requireCategory: requireCategory,
-                )) {
-                  return;
-                }
-                // Show dialog
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (ctx) => AlertDialog(
-                    content: Row(
-                      children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(width: 16),
-                        Expanded(child: Text(l10n.uploadingReport)),
-                      ],
-                    ),
-                  ),
+                  onSuccess: (report) {
+                    reportsNotifier.addNewReport(report);
+                  },
                 );
-
-                final reportsNotifier = ref.read(reportsProvider.notifier);
-
-                // Allow UI to render the dialog before submitting and popping to home
-                Future.delayed(const Duration(milliseconds: 500), () {
-                  if (!context.mounted) return;
-                  Navigator.of(context).pop();
-                  controller.submit(
-                    context,
-                    requireCategory: requireCategory,
-                    onSuccess: (report) {
-                      reportsNotifier.addNewReport(report);
-                    },
-                  );
-                });
               },
               icon: const Icon(Icons.send_rounded, size: 18),
               label: Text(

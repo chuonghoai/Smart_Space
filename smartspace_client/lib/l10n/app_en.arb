@@ -802,5 +802,19 @@
     }
   },
   "mapDensityToolbarLabel": "Density",
-  "mapDensityToolbarTooltip": "Toggle report density layer"
+  "mapDensityToolbarTooltip": "Toggle report density layer",
+  "reportUploadInProgressTitle": "Sending incident report",
+  "reportUploadImagesSummary": "{completed}/{total} photos uploaded",
+  "@reportUploadImagesSummary": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "reportUploadFailedTitle": "Report upload failed",
+  "reportUploadPreparing": "Preparing images..."
 }

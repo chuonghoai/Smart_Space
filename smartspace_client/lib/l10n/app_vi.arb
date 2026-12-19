@@ -802,5 +802,19 @@
     }
   },
   "mapDensityToolbarLabel": "Mật độ",
-  "mapDensityToolbarTooltip": "Bật/tắt lớp mật độ phản ánh"
+  "mapDensityToolbarTooltip": "Bật/tắt lớp mật độ phản ánh",
+  "reportUploadInProgressTitle": "Đang gửi phản ánh sự cố",
+  "reportUploadImagesSummary": "Đã tải {completed}/{total} ảnh",
+  "@reportUploadImagesSummary": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "reportUploadFailedTitle": "Gửi phản ánh thất bại",
+  "reportUploadPreparing": "Đang chuẩn bị hình ảnh..."
 }

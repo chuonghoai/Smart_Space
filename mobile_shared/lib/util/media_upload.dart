@@ -13,6 +13,13 @@ class MediaUploadUtil {
 
   Map<String, dynamic>? _cachedSignature;
   Future<Map<String, dynamic>>? _fetchSignatureFuture;
+  final Dio _cloudinaryDio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 30),
+      sendTimeout: const Duration(seconds: 60),
+      receiveTimeout: const Duration(seconds: 30),
+    ),
+  );
 
   Future<Map<String, dynamic>> _getSignature({bool forceRefresh = false}) {
     if (forceRefresh || _cachedSignature == null) {
@@ -41,6 +48,7 @@ class MediaUploadUtil {
     Uint8List bytes,
     String fileName, {
     String resourceType = 'auto',
+    void Function(int sent, int total)? onSendProgress,
   }) async {
     String resolvedType = resourceType;
     if (resolvedType == 'auto') {
@@ -53,7 +61,13 @@ class MediaUploadUtil {
         resolvedType = 'image';
       }
     }
-    return _uploadMediaInternal(bytes, fileName, resourceType: resolvedType, isRetry: false);
+    return _uploadMediaInternal(
+      bytes,
+      fileName,
+      resourceType: resolvedType,
+      isRetry: false,
+      onSendProgress: onSendProgress,
+    );
   }
 
   Future<String> _uploadMediaInternal(
@@ -61,6 +75,7 @@ class MediaUploadUtil {
     String fileName, {
     required String resourceType,
     required bool isRetry,
+    void Function(int sent, int total)? onSendProgress,
   }) async {
     final sigData = await _getSignature(forceRefresh: isRetry);
     final String cloudName = sigData['cloud_name'];
@@ -70,14 +85,7 @@ class MediaUploadUtil {
     final String folder = sigData['folder'];
     final String tags = sigData['tags'];
 
-    // Upload trực tiếp lên Cloudinary
-    final cloudinaryDio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 30),
-        sendTimeout: const Duration(seconds: 60),
-        receiveTimeout: const Duration(seconds: 30),
-      ),
-    );
+    // Upload trực tiếp lên Cloudinary (dùng chung Dio instance để tái sử dụng keep-alive TCP/TLS)
     final cloudinaryUrl =
         'https://api.cloudinary.com/v1_1/$cloudName/$resourceType/upload';
     final formData = FormData.fromMap({
@@ -91,9 +99,10 @@ class MediaUploadUtil {
 
     Map<String, dynamic> uploadData;
     try {
-      final uploadResponse = await cloudinaryDio.post(
+      final uploadResponse = await _cloudinaryDio.post(
         cloudinaryUrl,
         data: formData,
+        onSendProgress: onSendProgress,
       );
       if (uploadResponse.statusCode != 200) {
         throw Exception(
@@ -115,7 +124,13 @@ class MediaUploadUtil {
 
       if (!isRetry && isSignatureError && hasSignatureKeyword) {
         debugPrint('▶ [MediaUpload] Signature lỗi/hết hạn. Retry fetch mới...');
-        return _uploadMediaInternal(bytes, fileName, resourceType: resourceType, isRetry: true);
+        return _uploadMediaInternal(
+          bytes,
+          fileName,
+          resourceType: resourceType,
+          isRetry: true,
+          onSendProgress: onSendProgress,
+        );
       }
       rethrow; // Throw for other errors (network, other cloudinary errors, etc.)
     }

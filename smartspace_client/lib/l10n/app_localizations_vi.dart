@@ -1876,4 +1876,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mapDensityToolbarTooltip => 'Bật/tắt lớp mật độ phản ánh';
+
+  @override
+  String get reportUploadInProgressTitle => 'Đang gửi phản ánh sự cố';
+
+  @override
+  String reportUploadImagesSummary(int completed, int total) {
+    return 'Đã tải $completed/$total ảnh';
+  }
+
+  @override
+  String get reportUploadFailedTitle => 'Gửi phản ánh thất bại';
+
+  @override
+  String get reportUploadPreparing => 'Đang chuẩn bị hình ảnh...';
 }
