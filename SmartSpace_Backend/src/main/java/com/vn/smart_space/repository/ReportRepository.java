@@ -33,6 +33,12 @@ public interface ReportRepository extends JpaRepository<Report, String> {
        List<Report> findTopBySeverityInOrderByCreatedAtDesc(@Param("severities") List<EReportSeverity> severities,
                      Limit limit);
 
+       @Query("SELECT r FROM Report r WHERE r.severity IN :severities AND r.status = :status ORDER BY r.createdAt DESC")
+       List<Report> findTopBySeverityInAndStatusOrderByCreatedAtDesc(
+                     @Param("severities") List<EReportSeverity> severities,
+                     @Param("status") EReportStatus status,
+                     Limit limit);
+
        @Query("SELECT r FROM Report r ORDER BY r.createdAt DESC")
        List<Report> findTopByOrderByCreatedAtDesc(Limit limit);
 
