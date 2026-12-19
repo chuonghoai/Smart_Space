@@ -33,29 +33,23 @@ class MobileHomeScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16.0,
-                  vertical: 12.0,
+                  vertical: 8.0,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Refined Greeting Area
+                    // Compact Greeting Area
                     _GreetingHeader(
                       welcomeText: l10n.welcomeBack,
                       displayName: state.user?.fullname ?? l10n.user,
                     ),
                     const ReportUploadProgressBanner(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
 
                     const SosHomeCard(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
 
-                    // Dangerous Reports Slider
-                    if (state.dangerousReports.isNotEmpty) ...[
-                      DangerousReportsSlider(reports: state.dangerousReports),
-                      const SizedBox(height: 20),
-                    ],
-
-                    // Primary CTA: Create Report
+                    // Primary CTA: Create Report (compact so featured & recent reports stay above the fold)
                     _PrimaryActionCard(
                       title: l10n.createReport,
                       subtitle: l10n.subTitleCreateReport,
@@ -64,9 +58,9 @@ class MobileHomeScreen extends ConsumerWidget {
                         context.push(RouterPath.createReport);
                       },
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
 
-                    // Quick Actions Grid
+                    // Compact single-row Quick Actions strip (C4)
                     Row(
                       children: [
                         Expanded(
@@ -78,7 +72,7 @@ class MobileHomeScreen extends ConsumerWidget {
                             },
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: _QuickActionCard(
                             title: l10n.map,
@@ -88,11 +82,7 @@ class MobileHomeScreen extends ConsumerWidget {
                             },
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
+                        const SizedBox(width: 8),
                         Expanded(
                           child: _QuickActionCard(
                             title: l10n.news,
@@ -102,7 +92,7 @@ class MobileHomeScreen extends ConsumerWidget {
                             },
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: _QuickActionCard(
                             title: l10n.instructions,
@@ -114,18 +104,28 @@ class MobileHomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 14),
 
-                    // Recent Reports Section
+                    // Featured Dangerous Reports Slider — visible above the fold (C4)
+                    if (state.dangerousReports.isNotEmpty) ...[
+                      DangerousReportsSlider(reports: state.dangerousReports),
+                      const SizedBox(height: 14),
+                    ],
+
+                    // Recent Reports Section — immediately visible above the fold (C4)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          l10n.recentReports,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
+                        Expanded(
+                          child: Text(
+                            l10n.recentReports,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
                         ),
                         TextButton(
@@ -157,7 +157,7 @@ class MobileHomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
 
                     if (state.recentReports.isEmpty)
                       Container(
@@ -220,11 +220,15 @@ class MobileHomeScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          l10n.latestNews,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
+                        Expanded(
+                          child: Text(
+                            l10n.latestNews,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
                         ),
                         TextButton(
@@ -328,11 +332,11 @@ class _GreetingHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 44,
-          height: 44,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
             color: theme.colorScheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: theme.colorScheme.primary.withValues(alpha: 0.25),
             ),
@@ -341,28 +345,27 @@ class _GreetingHeader extends StatelessWidget {
           child: Text(
             initial,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.primary,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 welcomeText,
-                style: theme.textTheme.labelMedium?.copyWith(
+                style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 2),
               Text(
                 displayName,
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
                 ),
@@ -433,42 +436,42 @@ class _PrimaryActionCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 18),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     icon,
-                    size: 28,
+                    size: 22,
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         title,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: theme.textTheme.titleSmall?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.white.withValues(alpha: 0.85),
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -476,7 +479,7 @@ class _PrimaryActionCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
@@ -484,7 +487,7 @@ class _PrimaryActionCard extends StatelessWidget {
                   child: const Icon(
                     Icons.arrow_forward_rounded,
                     color: Colors.white,
-                    size: 16,
+                    size: 15,
                   ),
                 ),
               ],
@@ -518,30 +521,31 @@ class _QuickActionCard extends StatelessWidget {
       color: theme.colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 10.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(10),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    Icon(icon, color: theme.colorScheme.primary, size: 22),
+                    Icon(icon, color: theme.colorScheme.primary, size: 20),
                     if (badgeCount > 0)
                       Positioned(
                         top: -3,
@@ -568,15 +572,21 @@ class _QuickActionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 28,
+                child: Center(
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      height: 1.15,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -622,18 +632,27 @@ class _ReportCard extends StatelessWidget {
                   width: 64,
                   height: 64,
                   color: theme.colorScheme.surfaceContainerHighest,
-                  child: Image.network(
-                    report.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Center(
-                      child: Icon(
-                        Icons.broken_image_outlined,
-                        size: 26,
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ),
+                  child: report.imageUrl.isNotEmpty
+                      ? Image.network(
+                          report.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Center(
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              size: 26,
+                              color: theme.colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.5),
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Icon(
+                            Icons.image_outlined,
+                            size: 26,
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withValues(alpha: 0.5),
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
