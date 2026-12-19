@@ -79,6 +79,8 @@ class NotificationServiceImplTest {
         return n;
     }
 
+    // Test Case ID: SMP-670
+    // Description: markAsRead cập nhật trạng thái chưa đọc sẵn có của thông báo broadcast (I-SMP-004).
     @Test
     void markAsReadUpdatesExistingUnreadBroadcastState() {
         Notification broadcast = makeBroadcast("notif-b1");
@@ -99,6 +101,8 @@ class NotificationServiceImplTest {
         verify(notificationRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-671
+    // Description: markAsRead tạo trạng thái đã đọc khi broadcast chưa có dòng trạng thái (I-SMP-004).
     @Test
     void markAsReadCreatesReadStateWhenBroadcastHasNoExistingStateRow() {
         Notification broadcast = makeBroadcast("notif-b2");
@@ -115,6 +119,8 @@ class NotificationServiceImplTest {
         assertTrue(captor.getValue().getIsRead());
     }
 
+    // Test Case ID: SMP-672
+    // Description: markAsRead không làm gì khi broadcast đã được đọc (I-SMP-004).
     @Test
     void markAsReadDoesNothingWhenBroadcastStateAlreadyRead() {
         Notification broadcast = makeBroadcast("notif-b3");
@@ -133,6 +139,8 @@ class NotificationServiceImplTest {
         verify(userNotificationStateRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-673
+    // Description: markAsRead ném lỗi với thông báo cá nhân của người khác (I-SMP-004).
     @Test
     void markAsReadThrowsForOtherUsersPersonalNotification() {
         Notification otherPersonal = makePersonal("notif-p1", makeUser("u-other"), false);
@@ -143,6 +151,8 @@ class NotificationServiceImplTest {
         verifyNoInteractions(userNotificationStateRepository);
     }
 
+    // Test Case ID: SMP-674
+    // Description: markAsRead đánh dấu đã đọc thông báo cá nhân chưa đọc của chính mình (I-SMP-004).
     @Test
     void markAsReadMarksOwnUnreadPersonalNotificationAsRead() {
         Notification personal = makePersonal("notif-p2", makeUser("u-1"), false);
@@ -154,6 +164,8 @@ class NotificationServiceImplTest {
         verify(notificationRepository).save(personal);
     }
 
+    // Test Case ID: SMP-675
+    // Description: markAllAsRead cập nhật cả thông báo cá nhân và trạng thái broadcast chưa đọc (I-SMP-004).
     @Test
     void markAllAsReadUpdatesBothPersonalAndBroadcastUnreadStates() {
         Notification personalUnread = makePersonal("notif-p1", makeUser("u-1"), false);
@@ -174,6 +186,8 @@ class NotificationServiceImplTest {
         verify(userNotificationStateRepository).saveAll(List.of(broadcastUnread));
     }
 
+    // Test Case ID: SMP-676
+    // Description: Danh sách thông báo lấy trạng thái đọc của broadcast từ UserNotificationState (I-SMP-004).
     @Test
     void getMyNotificationsMapsBroadcastReadStateFromUserNotificationState() {
         Notification personalUnread = makePersonal("notif-p1", makeUser("u-1"), false);

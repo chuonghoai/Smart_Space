@@ -29,6 +29,8 @@ class ChatPresenceServiceTest {
         service = new ChatPresenceService(redisTemplate);
     }
 
+    // Test Case ID: SMP-667
+    // Description: Vào, heartbeat và rời hội thoại dùng đúng khóa presence và TTL 60 giây (I-SMP-003).
     @Test
     void enterHeartbeatAndLeaveUseExpectedPresenceKeyAndTtl() {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
@@ -43,6 +45,8 @@ class ChatPresenceServiceTest {
         verify(redisTemplate).delete("chat:presence:u-1:c-1");
     }
 
+    // Test Case ID: SMP-668
+    // Description: Kiểm tra đang xem hội thoại xử lý đúng true, false và lỗi Redis (I-SMP-003).
     @Test
     void isUserViewingConversationHandlesTrueFalseAndRedisException() {
         when(redisTemplate.hasKey("chat:presence:u-1:c-1")).thenReturn(Boolean.TRUE);
@@ -55,6 +59,8 @@ class ChatPresenceServiceTest {
         assertFalse(service.isUserViewingConversation("u-1", "c-3"));
     }
 
+    // Test Case ID: SMP-669
+    // Description: Xóa presence của người dùng xóa mọi khóa và bỏ qua lỗi Redis (I-SMP-003).
     @Test
     void clearUserPresenceDeletesAllUserKeysAndSwallowsRedisErrors() {
         Set<String> keys = Set.of("chat:presence:u-1:c-1", "chat:presence:u-1:list");

@@ -64,6 +64,8 @@ ReportDetailModel _buildProcessedDetail({
 
 void main() {
   group('I-SMP-017 Staff resolution images on DONE reports', () {
+    // Test Case ID: SMP-735
+    // Description: ReportDetailModel.fromJson đọc resolved_image_urls dạng snake_case, camelCase và chuỗi CSV (I-SMP-017).
     test('ReportDetailModel.fromJson parses snake_case, camelCase, and trimmed CSV resolved_image_urls', () {
       final fromList = ReportDetailModel.fromJson({
         'id': 'r1',
@@ -101,6 +103,8 @@ void main() {
       expect(fromCamelCsv.isReviewResolved, isTrue);
     });
 
+    // Test Case ID: SMP-736
+    // Description: reportDetailProvider tự hủy để mở lại sau khi nhân viên hoàn tất lấy được ảnh kết quả mới (I-SMP-017).
     test('reportDetailProvider auto-disposes so reopening after Staff completes fetches fresh resolvedImageUrls', () async {
       final initialProcessing = _buildProcessedDetail(
         isReviewResolved: null,
@@ -161,6 +165,8 @@ void main() {
       );
     }
 
+    // Test Case ID: SMP-737
+    // Description: Hiển thị ReportResolutionCard và mở FullscreenImageViewer ở từng trạng thái hoàn tất (I-SMP-017).
     for (final stateCase in <(String, bool?)>[
       ('DONE unreviewed (isReviewResolved == null)', null),
       ('DONE satisfied (isReviewResolved == true)', true),

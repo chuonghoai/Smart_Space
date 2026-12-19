@@ -57,6 +57,8 @@ class CustomJwtDecoderTest {
         return jwt.serialize();
     }
 
+    // Test Case ID: SMP-658
+    // Description: CustomJwtDecoder ném lỗi khi introspect trả về token không hợp lệ (I-SMP-003).
     @Test
     void decodeThrowsWhenIntrospectInvalid() {
         when(authenticationService.introspect(any()))
@@ -66,6 +68,8 @@ class CustomJwtDecoderTest {
         assertEquals("auth.token.invalid", ex.getMessage());
     }
 
+    // Test Case ID: SMP-659
+    // Description: CustomJwtDecoder từ chối refresh token dùng thay access token (I-SMP-003).
     @Test
     void decodeRejectsRefreshTokenUsedAsAccessToken() throws Exception {
         String refreshToken = signToken("refresh");
@@ -76,6 +80,8 @@ class CustomJwtDecoderTest {
         assertEquals("auth.token.invalid", ex.getMessage());
     }
 
+    // Test Case ID: SMP-660
+    // Description: CustomJwtDecoder từ chối chuỗi không phải JWT dù introspect hợp lệ (I-SMP-003).
     @Test
     void decodeRejectsMalformedTokenWhenIntrospectPasses() {
         when(authenticationService.introspect(any()))
@@ -85,6 +91,8 @@ class CustomJwtDecoderTest {
         assertEquals("auth.token.invalid", ex.getMessage());
     }
 
+    // Test Case ID: SMP-661
+    // Description: CustomJwtDecoder giải mã thành công access token hợp lệ (I-SMP-003).
     @Test
     void decodeSucceedsForValidAccessToken() throws Exception {
         String accessToken = signToken("access");

@@ -196,8 +196,9 @@ Widget _buildTestApp(GoRouter router) {
 
 void main() {
   group('I-SMP-019 HomeScreen Recent Reports View All navigation', () {
-    testWidgets(
-      'tapping View All in Recent Reports pushes /community-feed (ReportFeedScreen) and Back returns to HomeScreen',
+    // Test Case ID: SMP-742
+    // Description: Nút Tất cả ở Phản ánh gần đây mở /community-feed và Quay lại về trang chủ (I-SMP-019).
+    testWidgets('tapping View All in Recent Reports pushes /community-feed (ReportFeedScreen) and Back returns to HomeScreen',
       (tester) async {
         final router = _buildTestRouter();
         addTearDown(router.dispose);
@@ -246,8 +247,9 @@ void main() {
       },
     );
 
-    testWidgets(
-      'tapping My Reports Quick Action still pushes /my-reports (MyReportsScreen) and Back returns to HomeScreen',
+    // Test Case ID: SMP-743
+    // Description: Lối tắt Phản ánh của tôi vẫn mở /my-reports và Quay lại về trang chủ (I-SMP-019).
+    testWidgets('tapping My Reports Quick Action still pushes /my-reports (MyReportsScreen) and Back returns to HomeScreen',
       (tester) async {
         final router = _buildTestRouter();
         addTearDown(router.dispose);
@@ -284,8 +286,9 @@ void main() {
       },
     );
 
-    testWidgets(
-      'tapping View All in Latest News still pushes /news',
+    // Test Case ID: SMP-744
+    // Description: Nút Tất cả ở Tin tức mới nhất vẫn mở /news (I-SMP-019).
+    testWidgets('tapping View All in Latest News still pushes /news',
       (tester) async {
         final router = _buildTestRouter();
         addTearDown(router.dispose);
