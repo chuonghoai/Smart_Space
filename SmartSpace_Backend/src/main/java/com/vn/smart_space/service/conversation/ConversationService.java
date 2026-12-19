@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,6 +17,7 @@ import java.util.stream.Stream;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -111,10 +113,14 @@ public class ConversationService implements IConversationService {
             throw new BadRequestException("conversation.participantIds.required");
         }
 
-        List<String> participantIds = new ArrayList<>(request.participantIds());
-        if (!participantIds.contains(creatorId)) {
-            participantIds.add(creatorId);
+        Set<String> uniqueParticipantIds = new LinkedHashSet<>();
+        for (String pid : request.participantIds()) {
+            if (pid != null && !pid.isBlank()) {
+                uniqueParticipantIds.add(pid.trim());
+            }
         }
+        uniqueParticipantIds.add(creatorId);
+        List<String> participantIds = new ArrayList<>(uniqueParticipantIds);
 
         List<User> participantInfos = userRepository.findAllById(participantIds);
         if (participantInfos.size() != participantIds.size()) {
@@ -202,7 +208,16 @@ public class ConversationService implements IConversationService {
                 .build();
 
         participantInfos.forEach(conversation::addParticipants);
-        conversationRepository.save(conversation);
+        try {
+            conversation = conversationRepository.saveAndFlush(conversation);
+        } catch (DataIntegrityViolationException ex) {
+            if (participantHash != null) {
+                conversation = conversationRepository.findByParticipantHash(participantHash)
+                        .orElseThrow(() -> ex);
+            } else {
+                throw ex;
+            }
+        }
 
         CreateConversationResponse response = ConversationMapper.toConversationResponse(creatorId, conversation);
         CommunicationEligibility eligibility = communicationPermissionService.evaluateConversationEligibility(creatorId, conversation);
@@ -286,8 +301,8 @@ public class ConversationService implements IConversationService {
         // Update unread count for target participant(s)
         for (ConversationParticipant cp : conversation.getParticipants()) {
             if (targetUser == null || cp.getUser().getId().equals(targetUser.getId())) {
+                conversationParticipantRepository.incrementUnreadCount(cp.getId());
                 cp.setUnreadCount((cp.getUnreadCount() != null ? cp.getUnreadCount() : 0) + 1);
-                conversationParticipantRepository.save(cp);
             }
         }
 
