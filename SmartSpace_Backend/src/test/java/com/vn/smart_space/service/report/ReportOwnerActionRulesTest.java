@@ -76,7 +76,7 @@ class ReportOwnerActionRulesTest {
     @DisplayName("Hủy phản ánh đang chờ xử lý: phản ánh chuyển sang từ chối")
     void cancelPendingReportMovesToRejected() {
         Report r = report(EReportStatus.pending);
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(r));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(r));
         when(reportRepository.save(any(Report.class))).thenAnswer(inv -> inv.getArgument(0));
 
         reportService.cancelReport("rep-1", "client-1");
@@ -93,7 +93,7 @@ class ReportOwnerActionRulesTest {
         ReportCreateRequest edit = ReportCreateRequest.builder().title("Tiêu đề mới").build();
         for (EReportStatus status : List.of(EReportStatus.processing, EReportStatus.processed, EReportStatus.rejected)) {
             Report r = report(status);
-            when(reportRepository.findById("rep-1")).thenReturn(Optional.of(r));
+            when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(r));
 
             assertEquals("report.edit.only_pending", assertThrows(BadRequestException.class,
                     () -> reportService.updateReport("rep-1", edit, "client-1")).getMessage());
@@ -110,7 +110,7 @@ class ReportOwnerActionRulesTest {
     @Test
     @DisplayName("Người không phải chủ phản ánh: từ chối sửa và hủy")
     void nonOwnerCannotEditOrCancel() {
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(report(EReportStatus.pending)));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(report(EReportStatus.pending)));
 
         assertThrows(UnauthorizedException.class, () -> reportService.updateReport("rep-1",
                 ReportCreateRequest.builder().title("Chen ngang").build(), "client-2"));
@@ -128,14 +128,14 @@ class ReportOwnerActionRulesTest {
         review.setRating(5);
 
         Report processing = report(EReportStatus.processing);
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(processing));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(processing));
         assertEquals("report.review.not_processed", assertThrows(BadRequestException.class,
                 () -> reportService.reviewReport("rep-1", review, "client-1")).getMessage());
 
         Report reviewed = report(EReportStatus.processed);
         reviewed.setIsReviewResolved(true);
         reviewed.setReviewedAt(new Date());
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(reviewed));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(reviewed));
         assertEquals("report.review.already_reviewed", assertThrows(BadRequestException.class,
                 () -> reportService.reviewReport("rep-1", review, "client-1")).getMessage());
 
@@ -148,7 +148,7 @@ class ReportOwnerActionRulesTest {
     @DisplayName("Từ chối phản ánh: lý do rỗng bị chặn, có lý do thì lưu lý do")
     void rejectRequiresNonBlankReason() {
         Report r = report(EReportStatus.pending);
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(r));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(r));
 
         for (String blank : List.of("", "   ")) {
             assertEquals("report.reject.reason_required", assertThrows(BadRequestException.class,
@@ -170,7 +170,7 @@ class ReportOwnerActionRulesTest {
     @DisplayName("Từ chối phản ánh không kèm lý do (null) bị chặn")
     void rejectWithoutReasonFieldIsBlocked() {
         Report r = report(EReportStatus.pending);
-        when(reportRepository.findById("rep-1")).thenReturn(Optional.of(r));
+        when(reportRepository.findByIdForUpdate("rep-1")).thenReturn(Optional.of(r));
         lenient().when(reportRepository.save(any(Report.class)))
                 .thenThrow(new IllegalStateException("Phản ánh bị lưu ở trạng thái rejected dù không có lý do"));
 
