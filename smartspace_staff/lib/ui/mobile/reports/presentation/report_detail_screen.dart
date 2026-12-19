@@ -212,41 +212,70 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> with Wi
     final theme = Theme.of(context);
     final reportAsyncValue = ref.watch(reportDetailProvider(widget.reportId));
     final reportData = reportAsyncValue.asData?.value;
-    final isHandling = handleReportBackgroundService.isHandling(widget.reportId);
     final currentStaffId = ref.watch(currentStaffIdProvider).valueOrNull;
     // Chỉ người đang được giao mới xử lý được (vd. người nhờ sau khi task đã chuyển cho người làm giùm thì không)
     final isAssignee = reportData?.assignedStaffId == null ||
         currentStaffId == null ||
         reportData!.assignedStaffId == currentStaffId;
-    final canHandle = reportData != null &&
-        reportData.status != ReportStatus.processed &&
-        reportData.status != ReportStatus.rejected &&
-        isAssignee &&
-        !isHandling;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.reportDetails),
-        actions: [
-          if (canHandle)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: FilledButton.tonalIcon(
-                onPressed: () async {
-                  final result = await context.push('/reports/${widget.reportId}/handle');
-                  if (context.mounted && result == true) {
-                    HandlingProgressDialog.show(context, widget.reportId);
-                  }
-                },
-                icon: const Icon(Icons.build_circle_outlined, size: 18),
-                label: Text(l10n.processReportAction),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  visualDensity: VisualDensity.compact,
+      ),
+      bottomNavigationBar: ListenableBuilder(
+        listenable: handleReportBackgroundService,
+        builder: (context, _) {
+          final isHandling =
+              handleReportBackgroundService.isHandling(widget.reportId);
+          final canHandle = reportData != null &&
+              reportData.status != ReportStatus.processed &&
+              reportData.status != ReportStatus.rejected &&
+              isAssignee &&
+              !isHandling;
+          if (!canHandle) {
+            return const SizedBox.shrink();
+          }
+          return Container(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border(
+                top: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final result = await context
+                          .push('/reports/${widget.reportId}/handle');
+                      if (context.mounted && result == true) {
+                        HandlingProgressDialog.show(context, widget.reportId);
+                      }
+                    },
+                    icon: const Icon(Icons.build_circle_outlined, size: 22),
+                    label: Text(
+                      l10n.processReportAction,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onPrimary,
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-        ],
+          );
+        },
       ),
       body: Column(
         children: [
@@ -1391,6 +1420,7 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> with Wi
                             ),
                           ),
                         ],
+                        const SizedBox(height: 24),
                       ],
                     ),
                   ),
