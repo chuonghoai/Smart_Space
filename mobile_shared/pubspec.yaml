@@ -48,6 +48,7 @@ flutter:
   assets:
     - assets/local.json
     - assets/audio/call_ringtone.wav
+    - assets/audio/call_ringback.wav
   #   - images/a_dot_ham.jpeg
   #
   # For details regarding assets in packages, see

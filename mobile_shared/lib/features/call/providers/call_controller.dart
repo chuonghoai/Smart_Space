@@ -87,11 +87,13 @@ class CallController extends StateNotifier<CallState> {
     CallWsService? wsService,
     CallApiService? apiService,
     CallWebRtcEngine Function()? engineFactory,
+    CallRingtoneService? ringtoneService,
     bool Function()? isWsConnected,
     Duration setupSyncInterval = const Duration(seconds: 3),
   })  : _wsService = wsService ?? callWsService,
         _apiService = apiService ?? callApiService,
         _engineFactory = engineFactory ?? (() => CallWebRtcEngine()),
+        _ringtoneService = ringtoneService ?? callRingtoneService,
         _isWsConnected = isWsConnected ?? (() => webSocketService.isConnected),
         _setupSyncInterval = setupSyncInterval,
         super(const CallState()) {
@@ -105,6 +107,7 @@ class CallController extends StateNotifier<CallState> {
   final CallWsService _wsService;
   final CallApiService _apiService;
   final CallWebRtcEngine Function() _engineFactory;
+  final CallRingtoneService _ringtoneService;
   final bool Function() _isWsConnected;
   final Duration _setupSyncInterval;
 
@@ -176,7 +179,14 @@ class CallController extends StateNotifier<CallState> {
             remote.status == CallStatus.ringing)) {
       await FirebaseService.dismissActiveWsCallNotice(callId);
       onCallScreenRequested?.call(callId);
-      await callRingtoneService.startRinging(callId);
+      await _ringtoneService.startRinging(callId);
+    } else if (state.isOutgoing && remote.status == CallStatus.ringing) {
+      if (state.status == CallStatus.connecting) {
+        state = state.copyWith(status: CallStatus.ringing);
+      }
+      if (state.status == CallStatus.ringing) {
+        await _startOutgoingRingback(callId);
+      }
     }
   }
 
@@ -187,7 +197,7 @@ class CallController extends StateNotifier<CallState> {
     FirebaseService.dismissActiveWsCallNotice(callId);
     onCallScreenRequested?.call(callId);
     if (!state.isOutgoing && state.status == CallStatus.incoming) {
-      callRingtoneService.startRinging(callId);
+      _ringtoneService.startRinging(callId);
     }
   }
 
@@ -346,7 +356,7 @@ class CallController extends StateNotifier<CallState> {
     }
     _ringingAckSent = true;
 
-    await callRingtoneService.startRinging(callId);
+    await _ringtoneService.startRinging(callId);
 
     final sentWs = _wsService.sendRinging(callId);
     if (!sentWs) {
@@ -359,7 +369,7 @@ class CallController extends StateNotifier<CallState> {
     if (callId == null || state.isOutgoing) return;
 
     _acceptedLocally = true;
-    await callRingtoneService.stopRinging(callId);
+    await _ringtoneService.stopRinging(callId);
     await FirebaseService.dismissActiveWsCallNotice(callId);
 
     final hasMic = await _ensureMicrophonePermission();
@@ -387,7 +397,7 @@ class CallController extends StateNotifier<CallState> {
     final callId = state.callId;
     if (callId == null) return;
     _acceptedLocally = false;
-    await callRingtoneService.stopRinging(callId);
+    await _ringtoneService.stopRinging(callId);
     await FirebaseService.dismissActiveWsCallNotice(callId);
 
     final sentWs = _wsService.sendReject(callId, reason: reason);
@@ -400,6 +410,7 @@ class CallController extends StateNotifier<CallState> {
   Future<void> cancelOutgoingCall() async {
     final callId = state.callId;
     if (callId == null) return;
+    await _ringtoneService.stopRinging(callId);
     if (!callId.startsWith('pending_')) {
       final sentWs = _wsService.sendCancel(callId);
       if (!sentWs) {
@@ -412,7 +423,7 @@ class CallController extends StateNotifier<CallState> {
   Future<void> endActiveCall({String? reason}) async {
     final callId = state.callId;
     if (callId == null) return;
-    await callRingtoneService.stopRinging(callId);
+    await _ringtoneService.stopRinging(callId);
     await FirebaseService.dismissActiveWsCallNotice(callId);
 
     if (!state.isOutgoing && state.status == CallStatus.incoming) {
@@ -443,9 +454,36 @@ class CallController extends StateNotifier<CallState> {
   }
 
   Future<void> selectAudioOutput(AudioOutputRoute route) async {
-    if (_engine == null) return;
+    if (_engine == null) {
+      if (state.isOutgoing &&
+          (state.status == CallStatus.connecting ||
+              state.status == CallStatus.ringing) &&
+          state.availableAudioRoutes.contains(route)) {
+        state = state.copyWith(activeAudioRoute: route);
+        if (_ringtoneService.isRingback &&
+            _ringtoneService.activeCallId == state.callId) {
+          await _ringtoneService.setRingbackSpeaker(
+            route == AudioOutputRoute.speaker,
+          );
+        }
+      }
+      return;
+    }
     final applied = await _engine!.setAudioOutput(route);
     state = state.copyWith(activeAudioRoute: applied);
+  }
+
+  Future<void> _startOutgoingRingback(String callId) async {
+    if (_isDisposed ||
+        state.callId != callId ||
+        !state.isOutgoing ||
+        state.status != CallStatus.ringing) {
+      return;
+    }
+    await _ringtoneService.startRingback(
+      callId,
+      useSpeaker: state.activeAudioRoute == AudioOutputRoute.speaker,
+    );
   }
 
   Future<void> _initEngine(String callId) async {
@@ -512,6 +550,7 @@ class CallController extends StateNotifier<CallState> {
     };
 
     try {
+      final preferredAudioRoute = state.activeAudioRoute;
       await engine.initialize(iceServers: _iceServers);
       if (_isDisposed || state.callId != callId || _engine != engine) {
         await engine.dispose();
@@ -519,6 +558,16 @@ class CallController extends StateNotifier<CallState> {
       }
       _isEngineReady = true;
       state = state.copyWith(isMuted: engine.isMuted);
+      if (!kIsWeb && preferredAudioRoute == AudioOutputRoute.speaker) {
+        try {
+          final applied = await engine.setAudioOutput(preferredAudioRoute);
+          if (!_isDisposed && state.callId == callId) {
+            state = state.copyWith(activeAudioRoute: applied);
+          }
+        } catch (e) {
+          debugPrint('[CallController] Failed applying pre-selected speaker route: $e');
+        }
+      }
       await _flushPendingSignals(callId);
     } catch (e) {
       debugPrint('[CallController] Engine init failed: $e');
@@ -532,6 +581,7 @@ class CallController extends StateNotifier<CallState> {
   void _enterOngoingState() {
     _setupSyncTimer?.cancel();
     _setupSyncTimer = null;
+    _ringtoneService.stopRinging(state.callId);
     if (state.status == CallStatus.ongoing) return;
     state = state.copyWith(status: CallStatus.ongoing, elapsedSeconds: 0);
     _durationTimer?.cancel();
@@ -585,6 +635,7 @@ class CallController extends StateNotifier<CallState> {
           remote.status == CallStatus.ringing &&
           state.status == CallStatus.connecting) {
         state = state.copyWith(status: CallStatus.ringing);
+        await _startOutgoingRingback(callId);
       } else if (state.isOutgoing &&
           remote.status == CallStatus.accepted &&
           !_offerStarted) {
@@ -612,6 +663,10 @@ class CallController extends StateNotifier<CallState> {
     }
     _offerStarted = true;
     state = state.copyWith(status: CallStatus.accepted);
+    await _ringtoneService.stopRinging(callId);
+    if (_isDisposed || state.callId != callId || state.status.isTerminal) {
+      return;
+    }
     await _initEngine(callId);
     if (_isDisposed ||
         state.callId != callId ||
@@ -721,6 +776,7 @@ class CallController extends StateNotifier<CallState> {
       case 'CALL_RINGING':
         if (state.isOutgoing && state.status == CallStatus.connecting) {
           state = state.copyWith(status: CallStatus.ringing);
+          await _startOutgoingRingback(callId);
         }
         break;
 
@@ -858,7 +914,7 @@ class CallController extends StateNotifier<CallState> {
   }) {
     final callId = state.callId;
     if (callId != null) {
-      callRingtoneService.stopRinging(callId);
+      _ringtoneService.stopRinging(callId);
       FirebaseService.dismissActiveWsCallNotice(callId);
     }
     _acceptedLocally = false;
@@ -895,7 +951,7 @@ class CallController extends StateNotifier<CallState> {
       await endActiveCall(reason: 'LOGOUT');
     }
     _cleanupTimersAndEngine();
-    await callRingtoneService.stopRinging();
+    await _ringtoneService.stopRinging();
     connectionManager.setKeepAliveForActiveCall(false);
     state = const CallState();
   }
@@ -925,7 +981,7 @@ class CallController extends StateNotifier<CallState> {
     webSocketService.removeListener(_onWebSocketStateChanged);
     _wsSub?.cancel();
     _cleanupTimersAndEngine();
-    callRingtoneService.stopRinging();
+    _ringtoneService.stopRinging();
     connectionManager.setKeepAliveForActiveCall(false);
     super.dispose();
   }
