@@ -1870,4 +1870,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String sosNotifiedContactsCount(Object count) {
     return 'Đã thông báo $count liên hệ khẩn cấp';
   }
+
+  @override
+  String get mapDensityToolbarLabel => 'Mật độ';
+
+  @override
+  String get mapDensityToolbarTooltip => 'Bật/tắt lớp mật độ phản ánh';
 }

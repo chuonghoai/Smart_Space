@@ -6,6 +6,7 @@ class MapControls extends StatelessWidget {
   final bool showDangerous;
   final bool showNormal;
   final bool isDensityActive;
+  final bool hasActiveFilters;
   final VoidCallback? onSettingsPressed;
   final VoidCallback onMyLocationPressed;
   final VoidCallback onRefreshPressed;
@@ -16,6 +17,7 @@ class MapControls extends StatelessWidget {
     required this.showDangerous,
     required this.showNormal,
     this.isDensityActive = false,
+    this.hasActiveFilters = false,
     this.onSettingsPressed,
     required this.onMyLocationPressed,
     required this.onFilterChanged,
@@ -33,13 +35,13 @@ class MapControls extends StatelessWidget {
       right: 12,
       child: Column(
         children: [
-          // Map Settings / Density Toggle Sheet
+          // Map Settings & Filters Sheet
           if (onSettingsPressed != null) ...[
             MapControlButton(
-              icon: Icons.layers_outlined,
+              icon: Icons.tune_rounded,
               tooltip: l10n.mapSettings,
               onPressed: onSettingsPressed!,
-              isActive: isDensityActive,
+              isActive: hasActiveFilters || isDensityActive,
               activeColor: colorScheme.primary,
               colorScheme: colorScheme,
             ),
@@ -130,6 +132,108 @@ class MapControlButton extends StatelessWidget {
               color: isActive
                   ? (activeColor ?? colorScheme.primary)
                   : colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dedicated labeled toolbar pill for toggling the incident density layer in one tap.
+class MapDensityToolbarButton extends StatelessWidget {
+  static const Key buttonKey = ValueKey('map_density_toolbar_toggle');
+
+  final bool isEnabled;
+  final bool isLoading;
+  final VoidCallback onPressed;
+
+  const MapDensityToolbarButton({
+    super.key,
+    required this.isEnabled,
+    this.isLoading = false,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    final backgroundColor =
+        isEnabled ? colorScheme.primaryContainer : colorScheme.surface;
+    final foregroundColor =
+        isEnabled ? colorScheme.onPrimaryContainer : colorScheme.onSurface;
+    final borderColor =
+        isEnabled ? colorScheme.primary : colorScheme.outlineVariant;
+
+    return Semantics(
+      button: true,
+      toggled: isEnabled,
+      label: l10n.mapDensityToolbarTooltip,
+      child: Tooltip(
+        message: l10n.mapDensityToolbarTooltip,
+        child: Material(
+          key: buttonKey,
+          color: backgroundColor,
+          elevation: 4,
+          shadowColor: colorScheme.shadow.withValues(alpha: 0.3),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: borderColor,
+              width: isEnabled ? 1.5 : 1.0,
+            ),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const StadiumBorder(),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLoading)
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: foregroundColor,
+                        ),
+                      )
+                    else
+                      Icon(
+                        isEnabled ? Icons.layers_rounded : Icons.layers_outlined,
+                        size: 20,
+                        color: foregroundColor,
+                      ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        l10n.mapDensityToolbarLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: foregroundColor,
+                          fontWeight:
+                              isEnabled ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (isEnabled && !isLoading) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: colorScheme.primary,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
