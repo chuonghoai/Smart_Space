@@ -125,6 +125,20 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    // Lỗi 429: Vượt giới hạn tần suất / brute-force
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse> handleTooManyRequests(TooManyRequestsException e) {
+        String translated = (e.getArgs() != null && e.getArgs().length > 0)
+                ? messageService.get(e.getMessage(), e.getArgs())
+                : messageService.get(e.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.getRetryAfterSeconds()))
+                .body(ApiResponse.builder()
+                        .success(false)
+                        .message(translated)
+                        .build());
+    }
+
     // Lỗi 403: Không có quyền truy cập
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse> handleAccessDenied(AccessDeniedException e) {

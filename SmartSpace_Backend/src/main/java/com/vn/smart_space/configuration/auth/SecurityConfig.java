@@ -12,7 +12,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+
+import com.vn.smart_space.configuration.ratelimit.ApiRateLimitFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -38,13 +41,16 @@ public class SecurityConfig {
     private final CustomJwtDecoder customJwtDecoder;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
+    private final ApiRateLimitFilter apiRateLimitFilter;
 
     public SecurityConfig(CustomJwtDecoder customJwtDecoder,
                           JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-                          JwtAccessDeniedHandler jwtAccessDeniedHandler) {
+                          JwtAccessDeniedHandler jwtAccessDeniedHandler,
+                          ApiRateLimitFilter apiRateLimitFilter) {
         this.customJwtDecoder = customJwtDecoder;
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         this.jwtAccessDeniedHandler = jwtAccessDeniedHandler;
+        this.apiRateLimitFilter = apiRateLimitFilter;
     }
 
     @Bean
@@ -74,6 +80,9 @@ public class SecurityConfig {
 
         // 4. Cho phép CORS
         httpSecurity.cors(Customizer.withDefaults());
+
+        // 5. Rate limit filter cho auth/OTP/write endpoints
+        httpSecurity.addFilterBefore(apiRateLimitFilter, BearerTokenAuthenticationFilter.class);
 
         return httpSecurity.build();
     }

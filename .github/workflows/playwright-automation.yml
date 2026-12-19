@@ -29,6 +29,13 @@ permissions:
 env:
   PW_RUN_DB_PASSWORD: ${{ format('ci-{0}', github.run_id) }}
   APP_SEED_DEFAULT_ACCOUNTS_ENABLED: 'true'
+  # CI runners share a single loopback IP (127.0.0.1) across parallel Playwright,
+  # Redis session seeding, and integration suites. Keep rate limiting enabled so the
+  # filter and Redis Lua path remain exercised, with CI-sized burst limits.
+  APP_RATE_LIMIT_LOGIN_MAX: '500'
+  APP_RATE_LIMIT_OTP_SEND_MAX: '200'
+  APP_RATE_LIMIT_OTP_VERIFY_MAX: '200'
+  APP_RATE_LIMIT_WRITE_API_MAX: '500'
 
 jobs:
   detect-changes:

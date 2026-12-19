@@ -2,16 +2,16 @@ package com.vn.smart_space.service.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
-import java.util.Map;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +23,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.vn.smart_space.consts.ERole;
@@ -100,18 +101,17 @@ class AuthenticationServiceOtpTest {
     // Test Case ID: SMP-376
     // Description: Xác minh verifyOtpRegister với OTP hợp lệ xóa otpKey và lưu cờ otp_verified trong Redis (TTL 10 phút).
     @Test
-    @DisplayName("verifyOtpRegister với OTP đúng -> xóa otpKey và lưu otp_verified TTL 10 phút")
+    @DisplayName("verifyOtpRegister với OTP đúng -> chạy Lua script atomic và lưu otp_verified TTL 10 phút")
     void verifyOtpRegister_validOtp_deletesOtpAndSetsVerifiedFlag() {
         String otpKey = "otp:register:" + EMAIL + ":client";
         String verifiedKey = "otp_verified:register:" + EMAIL + ":client";
-        when(stringRedisTemplate.hasKey(otpKey)).thenReturn(true);
-        when(stringRedisTemplate.<Object, Object>opsForHash()).thenReturn(hashOperations);
-        when(hashOperations.entries(otpKey)).thenReturn(Map.of("otp", "123456", "attempts", "0"));
+        when(stringRedisTemplate.execute(any(RedisScript.class), eq(List.of(otpKey)), eq("123456"), eq("5")))
+                .thenReturn("OK");
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
 
         authenticationService.verifyOtpRegister(EMAIL, "123456", ERole.client);
 
-        verify(stringRedisTemplate).delete(otpKey);
+        verify(stringRedisTemplate).execute(any(RedisScript.class), eq(List.of(otpKey)), eq("123456"), eq("5"));
         verify(valueOperations).set(verifiedKey, "true", Duration.ofMinutes(10));
     }
 
@@ -121,7 +121,8 @@ class AuthenticationServiceOtpTest {
     @DisplayName("verifyOtpRegister khi OTP không tồn tại -> ném auth.otp.invalid")
     void verifyOtpRegister_missingOtp_throwsInvalid() {
         String otpKey = "otp:register:" + EMAIL + ":client";
-        when(stringRedisTemplate.hasKey(otpKey)).thenReturn(false);
+        when(stringRedisTemplate.execute(any(RedisScript.class), eq(List.of(otpKey)), eq("123456"), eq("5")))
+                .thenReturn("NOT_FOUND");
 
         BadRequestException ex = assertThrows(BadRequestException.class,
                 () -> authenticationService.verifyOtpRegister(EMAIL, "123456", ERole.client));
@@ -132,38 +133,33 @@ class AuthenticationServiceOtpTest {
     // Test Case ID: SMP-378
     // Description: Xác minh verifyOtpRegister nhập sai OTP dưới 5 lần tăng bộ đếm attempts và giữ nguyên otpKey.
     @Test
-    @DisplayName("verifyOtpRegister sai OTP dưới 5 lần -> tăng attempts và ném auth.otp.incorrect")
+    @DisplayName("verifyOtpRegister sai OTP dưới 5 lần -> tăng attempts atomic và ném auth.otp.incorrect")
     void verifyOtpRegister_wrongOtpUnderLimit_incrementsAttempts() {
         String otpKey = "otp:register:" + EMAIL + ":client";
-        when(stringRedisTemplate.hasKey(otpKey)).thenReturn(true);
-        when(stringRedisTemplate.<Object, Object>opsForHash()).thenReturn(hashOperations);
-        when(hashOperations.entries(otpKey)).thenReturn(Map.of("otp", "123456", "attempts", "1"));
-        when(hashOperations.increment(otpKey, "attempts", 1L)).thenReturn(2L);
+        when(stringRedisTemplate.execute(any(RedisScript.class), eq(List.of(otpKey)), eq("999999"), eq("5")))
+                .thenReturn("INCORRECT");
 
         BadRequestException ex = assertThrows(BadRequestException.class,
                 () -> authenticationService.verifyOtpRegister(EMAIL, "999999", ERole.client));
 
         assertEquals("auth.otp.incorrect", ex.getMessage());
-        verify(hashOperations).increment(otpKey, "attempts", 1L);
-        verify(stringRedisTemplate, never()).delete(otpKey);
+        verify(stringRedisTemplate).execute(any(RedisScript.class), eq(List.of(otpKey)), eq("999999"), eq("5"));
     }
 
     // Test Case ID: SMP-379
     // Description: Xác minh verifyOtpRegister nhập sai OTP chạm ngưỡng 5 lần xóa otpKey khỏi Redis và chặn tiếp tục thử.
     @Test
-    @DisplayName("verifyOtpRegister sai OTP lần thứ 5 -> xóa otpKey và ném auth.otp.limit_exceeded")
+    @DisplayName("verifyOtpRegister sai OTP lần thứ 5 -> xóa otpKey atomic và ném auth.otp.limit_exceeded")
     void verifyOtpRegister_wrongOtpReachesLimit_deletesOtpKey() {
         String otpKey = "otp:register:" + EMAIL + ":client";
-        when(stringRedisTemplate.hasKey(otpKey)).thenReturn(true);
-        when(stringRedisTemplate.<Object, Object>opsForHash()).thenReturn(hashOperations);
-        when(hashOperations.entries(otpKey)).thenReturn(Map.of("otp", "123456", "attempts", "4"));
-        when(hashOperations.increment(otpKey, "attempts", 1L)).thenReturn(5L);
+        when(stringRedisTemplate.execute(any(RedisScript.class), eq(List.of(otpKey)), eq("999999"), eq("5")))
+                .thenReturn("LIMIT_EXCEEDED");
 
         BadRequestException ex = assertThrows(BadRequestException.class,
                 () -> authenticationService.verifyOtpRegister(EMAIL, "999999", ERole.client));
 
         assertEquals("auth.otp.limit_exceeded", ex.getMessage());
-        verify(stringRedisTemplate).delete(otpKey);
+        verify(stringRedisTemplate).execute(any(RedisScript.class), eq(List.of(otpKey)), eq("999999"), eq("5"));
     }
 
     // Test Case ID: SMP-380
@@ -222,15 +218,14 @@ class AuthenticationServiceOtpTest {
     // Test Case ID: SMP-382
     // Description: Xác minh verifyOtpForgotPassword với OTP khớp xóa khóa otp:forgot_password khỏi Redis.
     @Test
-    @DisplayName("verifyOtpForgotPassword với OTP đúng -> xóa otpKey khỏi Redis")
+    @DisplayName("verifyOtpForgotPassword với OTP đúng -> xóa otpKey atomic khỏi Redis")
     void verifyOtpForgotPassword_validOtp_deletesOtpKey() {
         String otpKey = "otp:forgot_password:" + EMAIL;
-        when(stringRedisTemplate.hasKey(otpKey)).thenReturn(true);
-        when(stringRedisTemplate.<Object, Object>opsForHash()).thenReturn(hashOperations);
-        when(hashOperations.entries(otpKey)).thenReturn(Map.of("otp", "654321", "attempts", "0"));
+        when(stringRedisTemplate.execute(any(RedisScript.class), eq(List.of(otpKey)), eq("654321"), eq("5")))
+                .thenReturn("OK");
 
         authenticationService.verifyOtpForgotPassword(otpKey, "654321");
 
-        verify(stringRedisTemplate).delete(otpKey);
+        verify(stringRedisTemplate).execute(any(RedisScript.class), eq(List.of(otpKey)), eq("654321"), eq("5"));
     }
 }

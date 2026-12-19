@@ -37,7 +37,7 @@ services:
       SPRING_JPA_SHOWSQL: "false"
       APP_SEED_DEFAULT_ACCOUNTS_ENABLED: "false"
       FIREBASE_SERVICEACCOUNTPATH: "file:/app/secrets/firebase-adminsdk.json"
-      SERVER_FORWARDHEADERSSTRATEGY: "framework"
+      SERVER_FORWARD_HEADERS_STRATEGY: "native"
       TZ: "Asia/Ho_Chi_Minh"
       JAVA_OPTS: "${JAVA_OPTS:--Xms256m -Xmx1g} -Duser.timezone=Asia/Ho_Chi_Minh"
     volumes:
