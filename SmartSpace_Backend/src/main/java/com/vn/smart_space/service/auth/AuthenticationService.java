@@ -12,6 +12,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,6 +34,7 @@ import com.vn.smart_space.dto.response.IntrospectResponse;
 import com.vn.smart_space.dto.response.auth.LoginResponse;
 import com.vn.smart_space.dto.response.auth.SessionResponse;
 import com.vn.smart_space.exception.BadRequestException;
+import com.vn.smart_space.exception.TooManyRequestsException;
 import com.vn.smart_space.exception.UnauthorizedException;
 import com.vn.smart_space.mapper.UserMapper;
 import com.vn.smart_space.model.InvalidatedToken;
@@ -114,18 +116,80 @@ public class AuthenticationService implements IAuthenticationService {
 
     }
 
+    private static final int MAX_OTP_ATTEMPTS = 5;
+    private static final int MAX_LOGIN_FAIL_PER_ACCOUNT = 10;
+    private static final int MAX_LOGIN_FAIL_PER_IP = 20;
+    private static final long LOGIN_FAIL_WINDOW_SECONDS = 900L;
+    private static final String LOGIN_FAIL_ACCOUNT_PREFIX = "rate_limit:login_fail:acct:";
+    private static final String LOGIN_FAIL_IP_PREFIX = "rate_limit:login_fail:ip:";
+
+    private static final DefaultRedisScript<String> VERIFY_OTP_SCRIPT;
+    @SuppressWarnings("rawtypes")
+    private static final DefaultRedisScript<List> INCREMENT_FAIL_WINDOW_SCRIPT;
+
+    static {
+        VERIFY_OTP_SCRIPT = new DefaultRedisScript<>();
+        VERIFY_OTP_SCRIPT.setScriptText(
+                "if redis.call('EXISTS', KEYS[1]) == 0 then return 'NOT_FOUND' end " +
+                "local savedOtp = redis.call('HGET', KEYS[1], 'otp') " +
+                "local savedAttempts = redis.call('HGET', KEYS[1], 'attempts') " +
+                "if not savedOtp or not savedAttempts then " +
+                "  redis.call('DEL', KEYS[1]) " +
+                "  return 'INVALID_DATA' " +
+                "end " +
+                "local attempts = tonumber(savedAttempts) " +
+                "local maxAttempts = tonumber(ARGV[2]) " +
+                "if not attempts or attempts >= maxAttempts then " +
+                "  redis.call('DEL', KEYS[1]) " +
+                "  return 'LIMIT_EXCEEDED' " +
+                "end " +
+                "if savedOtp == ARGV[1] then " +
+                "  redis.call('DEL', KEYS[1]) " +
+                "  return 'OK' " +
+                "end " +
+                "local newAttempts = redis.call('HINCRBY', KEYS[1], 'attempts', 1) " +
+                "if newAttempts >= maxAttempts then " +
+                "  redis.call('DEL', KEYS[1]) " +
+                "  return 'LIMIT_EXCEEDED' " +
+                "end " +
+                "return 'INCORRECT'");
+        VERIFY_OTP_SCRIPT.setResultType(String.class);
+
+        INCREMENT_FAIL_WINDOW_SCRIPT = new DefaultRedisScript<>();
+        INCREMENT_FAIL_WINDOW_SCRIPT.setScriptText(
+                "local current = redis.call('INCR', KEYS[1]) " +
+                "if current == 1 then " +
+                "  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) " +
+                "end " +
+                "local ttl = redis.call('TTL', KEYS[1]) " +
+                "if ttl < 0 then ttl = tonumber(ARGV[1]) end " +
+                "return {current, ttl}");
+        INCREMENT_FAIL_WINDOW_SCRIPT.setResultType(List.class);
+    }
+
     // Login Basic
     @Override
     public LoginResponse loginBasic(LoginRequest request) {
-        User user = userRepository.findByEmailAndRole(request.getEmail(), request.getRole())
-                .orElseThrow(() -> new BadRequestException("auth.invalid_credentials"));
+        String acctFailKey = buildAccountLoginFailKey(request.getEmail(), request.getRole());
+        String ipFailKey = buildIpLoginFailKey(request.getIpAddress());
+        assertNotLoginRateLimited(acctFailKey, MAX_LOGIN_FAIL_PER_ACCOUNT);
+        if (ipFailKey != null) {
+            assertNotLoginRateLimited(ipFailKey, MAX_LOGIN_FAIL_PER_IP);
+        }
 
-        boolean isPasswordMatch = passwordEncoder.matches(request.getPassword(), user.getPassword());
-        if (!isPasswordMatch) {
+        User user = userRepository.findByEmailAndRole(request.getEmail(), request.getRole())
+                .orElse(null);
+
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            recordFailedLoginAttempt(acctFailKey, MAX_LOGIN_FAIL_PER_ACCOUNT);
+            if (ipFailKey != null) {
+                recordFailedLoginAttempt(ipFailKey, MAX_LOGIN_FAIL_PER_IP);
+            }
             throw new BadRequestException("auth.invalid_credentials");
         }
 
         assertNotBlocked(user);
+        clearLoginFailKey(acctFailKey);
 
         if (request.getLanguage() != null && !request.getLanguage().isBlank()) {
             user.setLanguage(request.getLanguage());
@@ -491,57 +555,84 @@ public class AuthenticationService implements IAuthenticationService {
     }
 
     private void verifyOtp(String otpKey, String otp) {
-        // Check OTP is exists
-        Boolean exists = stringRedisTemplate.hasKey(otpKey);
+        String outcome = stringRedisTemplate.execute(
+                VERIFY_OTP_SCRIPT,
+                Collections.singletonList(otpKey),
+                otp != null ? otp : "",
+                String.valueOf(MAX_OTP_ATTEMPTS));
 
-        if (!Boolean.TRUE.equals(exists)) {
+        if ("OK".equals(outcome)) {
+            return;
+        }
+        if ("NOT_FOUND".equals(outcome) || outcome == null) {
             throw new BadRequestException("auth.otp.invalid");
         }
-
-        // Get Data OTP Redis
-        Map<Object, Object> otpData = stringRedisTemplate.opsForHash().entries(otpKey);
-
-        String savedOtp = (String) otpData.get("otp");
-        String savedAttempts = (String) otpData.get("attempts");
-
-        if (savedOtp == null || savedAttempts == null) {
-            stringRedisTemplate.delete(otpKey);
-
+        if ("INVALID_DATA".equals(outcome)) {
             throw new BadRequestException("auth.otp.invalid_data");
         }
-
-        int attempts = Integer.parseInt(savedAttempts);
-        if (attempts >= 5) {
-            stringRedisTemplate.delete(otpKey);
-
+        if ("LIMIT_EXCEEDED".equals(outcome)) {
             throw new BadRequestException("auth.otp.limit_exceeded");
         }
+        throw new BadRequestException("auth.otp.incorrect");
+    }
 
-        // OTP Not Match
-        if (!savedOtp.equals(otp)) {
+    private String buildAccountLoginFailKey(String email, ERole role) {
+        String normalizedEmail = email != null ? email.trim().toLowerCase() : "unknown";
+        String roleName = role != null ? role.name() : "unknown";
+        return LOGIN_FAIL_ACCOUNT_PREFIX + normalizedEmail + ":" + roleName;
+    }
 
-            Long newAttempts = stringRedisTemplate
-                    .opsForHash()
-                    .increment(
-                            otpKey,
-                            "attempts",
-                            1);
-
-            int attemptsAfter = newAttempts != null
-                    ? newAttempts.intValue()
-                    : attempts + 1;
-
-            if (attemptsAfter >= 5) {
-                stringRedisTemplate.delete(otpKey);
-
-                throw new BadRequestException("auth.otp.limit_exceeded");
-            }
-
-            throw new BadRequestException("auth.otp.incorrect");
+    private String buildIpLoginFailKey(String ipAddress) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return null;
         }
+        return LOGIN_FAIL_IP_PREFIX + ipAddress.trim();
+    }
 
-        // OTP Match
-        stringRedisTemplate.delete(otpKey);
+    private void assertNotLoginRateLimited(String key, int maxAttempts) {
+        try {
+            var ops = stringRedisTemplate.opsForValue();
+            if (ops == null) {
+                return;
+            }
+            String rawCount = ops.get(key);
+            if (rawCount != null && Long.parseLong(rawCount) >= maxAttempts) {
+                Long ttl = stringRedisTemplate.getExpire(key);
+                long retryAfter = (ttl != null && ttl > 0) ? ttl : LOGIN_FAIL_WINDOW_SECONDS;
+                throw new TooManyRequestsException("auth.login.too_many_attempts", retryAfter);
+            }
+        } catch (TooManyRequestsException e) {
+            throw e;
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void recordFailedLoginAttempt(String key, int maxAttempts) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object> res = stringRedisTemplate.execute(
+                    INCREMENT_FAIL_WINDOW_SCRIPT,
+                    Collections.singletonList(key),
+                    String.valueOf(LOGIN_FAIL_WINDOW_SECONDS));
+            if (res != null && res.size() >= 2 && res.get(0) instanceof Number count) {
+                if (count.longValue() >= maxAttempts) {
+                    long ttl = res.get(1) instanceof Number n && n.longValue() > 0
+                            ? n.longValue()
+                            : LOGIN_FAIL_WINDOW_SECONDS;
+                    throw new TooManyRequestsException("auth.login.too_many_attempts", ttl);
+                }
+            }
+        } catch (TooManyRequestsException e) {
+            throw e;
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void clearLoginFailKey(String key) {
+        try {
+            stringRedisTemplate.delete(key);
+        } catch (Exception ignored) {
+        }
     }
 
 }
