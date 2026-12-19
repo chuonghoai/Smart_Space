@@ -914,6 +914,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapFilterDateRange => 'Date Range';
 
   @override
+  String get mapFilterCustomDateRange => 'Custom date range';
+
+  @override
   String get mapFilterAssignee => 'Assignee';
 
   @override

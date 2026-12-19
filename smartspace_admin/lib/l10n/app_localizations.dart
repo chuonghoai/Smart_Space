@@ -1850,6 +1850,12 @@ abstract class AppLocalizations {
   /// **'Date Range'**
   String get mapFilterDateRange;
 
+  /// No description provided for @mapFilterCustomDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom date range'**
+  String get mapFilterCustomDateRange;
+
   /// No description provided for @mapFilterAssignee.
   ///
   /// In en, this message translates to:

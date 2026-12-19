@@ -212,24 +212,13 @@ class _AdminMapScreenState extends ConsumerState<AdminMapScreen> {
     }
 
     final densityState = ref.read(adminReportDensityProvider);
-    final currentFilter = ref.read(mapFilterProvider);
-    final currentTimeframe = ref.read(mapReportsProvider).timeframe;
 
     _sheetOpen = true;
     await MapSettingsBottomSheet.show(
       context,
       isDensityEnabled: densityState.isEnabled,
-      currentStatus: currentFilter.status,
-      currentTimeframe: currentTimeframe,
       onDensityToggle: (val) {
         ref.read(adminReportDensityProvider.notifier).toggleEnabled();
-      },
-      onStatusSelected: (status) {
-        ref.read(mapFilterProvider.notifier).state =
-            currentFilter.copyWith(status: status, clearStatus: status == null);
-      },
-      onTimeframeSelected: (tf) {
-        ref.read(adminMapControllerProvider.notifier).setTimeframe(tf);
       },
     );
     _sheetOpen = false;

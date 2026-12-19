@@ -912,6 +912,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapFilterDateRange => 'Khoảng thời gian';
 
   @override
+  String get mapFilterCustomDateRange => 'Chọn khoảng ngày tùy chỉnh';
+
+  @override
   String get mapFilterAssignee => 'Người được giao';
 
   @override

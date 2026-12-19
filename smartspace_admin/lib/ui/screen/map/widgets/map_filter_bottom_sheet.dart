@@ -6,6 +6,7 @@ import 'package:smartspace_admin/features/map/application/map_providers.dart';
 import 'package:smartspace_admin/features/map/models/report_timeframe.dart';
 import 'package:smartspace_admin/features/reports/models/report_filter_model.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
+import 'package:smartspace_admin/ui/shared/report_status/report_status_style.dart';
 
 /// Modal bottom sheet lọc phản ánh trên bản đồ Admin.
 /// Hiển thị dạng slide-up từ dưới lên.
@@ -155,7 +156,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)
                                 .state = filter.copyWith(status: 'pending'),
-                            selectedColor: const Color(0xFFEF5350)
+                            selectedColor: reportStatusColor(context, 'pending')
                                 .withValues(alpha: 0.2),
                           ),
                           _buildChoiceChip(
@@ -165,7 +166,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)
                                 .state = filter.copyWith(status: 'processing'),
-                            selectedColor: const Color(0xFFFFCA28)
+                            selectedColor: reportStatusColor(context, 'processing')
                                 .withValues(alpha: 0.2),
                           ),
                           _buildChoiceChip(
@@ -175,7 +176,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                             onSelected: (_) => ref
                                 .read(mapFilterProvider.notifier)
                                 .state = filter.copyWith(status: 'processed'),
-                            selectedColor: const Color(0xFF66BB6A)
+                            selectedColor: reportStatusColor(context, 'processed')
                                 .withValues(alpha: 0.2),
                           ),
                           _buildChoiceChip(
@@ -250,7 +251,7 @@ class MapFilterBottomSheet extends ConsumerWidget {
                       ),
                       const SizedBox(height: 20),
 
-                      // Timeframe
+                      // Timeframe (merged preset + custom date range)
                       Text(
                         l10n.filterTimeframe,
                         style: theme.textTheme.titleSmall?.copyWith(
@@ -263,7 +264,9 @@ class MapFilterBottomSheet extends ConsumerWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: ReportTimeframe.values.map((tf) {
-                          final isSelected =
+                          final hasCustomDates =
+                              filter.from != null || filter.to != null;
+                          final isSelected = !hasCustomDates &&
                               (filter.timeframe ?? 'all') == tf.code;
                           return _buildChoiceChip(
                             context: context,
@@ -271,7 +274,10 @@ class MapFilterBottomSheet extends ConsumerWidget {
                             selected: isSelected,
                             onSelected: (_) {
                               ref.read(mapFilterProvider.notifier).state =
-                                  filter.copyWith(timeframe: tf.code);
+                                  filter.copyWith(
+                                timeframe: tf.code,
+                                clearDates: true,
+                              );
                               ref
                                   .read(adminReportDensityProvider.notifier)
                                   .setTimeframe(tf);
@@ -279,49 +285,68 @@ class MapFilterBottomSheet extends ConsumerWidget {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 20),
-
-                      // Date Range
-                      Text(
-                        l10n.mapFilterDateRange,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        onPressed: () async {
-                          final picked = await showDateRangePicker(
-                            context: context,
-                            initialDateRange:
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: () async {
+                                final picked = await showDateRangePicker(
+                                  context: context,
+                                  initialDateRange:
+                                      filter.from != null && filter.to != null
+                                          ? DateTimeRange(
+                                              start: filter.from!,
+                                              end: filter.to!,
+                                            )
+                                          : null,
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime.now()
+                                      .add(const Duration(days: 1)),
+                                );
+                                if (picked != null) {
+                                  ref.read(mapFilterProvider.notifier).state =
+                                      filter.copyWith(
+                                    from: picked.start,
+                                    to: picked.end,
+                                    timeframe: 'all',
+                                  );
+                                  ref
+                                      .read(adminReportDensityProvider.notifier)
+                                      .setTimeframe(ReportTimeframe.all);
+                                }
+                              },
+                              icon: const Icon(
+                                Icons.calendar_today_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
                                 filter.from != null && filter.to != null
-                                    ? DateTimeRange(
-                                        start: filter.from!, end: filter.to!)
-                                    : null,
-                            firstDate: DateTime(2020),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 1)),
-                          );
-                          if (picked != null) {
-                            ref.read(mapFilterProvider.notifier).state =
-                                filter.copyWith(
-                              from: picked.start,
-                              to: picked.end,
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.calendar_today_rounded, size: 18),
-                        label: Text(
-                          filter.from != null && filter.to != null
-                              ? '${DateFormat('dd/MM/yyyy').format(filter.from!)} - ${DateFormat('dd/MM/yyyy').format(filter.to!)}'
-                              : l10n.mapFilterAll,
-                        ),
+                                    ? '${DateFormat('dd/MM/yyyy').format(filter.from!)} - ${DateFormat('dd/MM/yyyy').format(filter.to!)}'
+                                    : l10n.mapFilterCustomDateRange,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          if (filter.from != null || filter.to != null) ...[
+                            const SizedBox(width: 6),
+                            IconButton(
+                              tooltip: l10n.resetFilter,
+                              onPressed: () {
+                                ref.read(mapFilterProvider.notifier).state =
+                                    filter.copyWith(clearDates: true);
+                              },
+                              icon: const Icon(Icons.close, size: 18),
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 20),
 
