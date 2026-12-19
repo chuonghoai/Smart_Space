@@ -110,6 +110,23 @@ class _SosOffenderDetailScreenState
     final async = ref.watch(sosOffenderDetailProvider(widget.userId));
 
     return AppLayout(
+      customAppBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(RouterPath.sosCenterWith(tab: 'statistics')),
+        ),
+        title: Text(
+          l10n.sosOffenderDetailTitle,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+        elevation: 0,
+      ),
       child: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(

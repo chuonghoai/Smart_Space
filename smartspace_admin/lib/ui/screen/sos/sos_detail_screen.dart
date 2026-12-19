@@ -94,6 +94,23 @@ class _SosDetailScreenState extends ConsumerState<SosDetailScreen> {
     final currentAdminAsync = ref.watch(currentAdminIdProvider);
 
     return AppLayout(
+      customAppBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(RouterPath.sosCenter),
+        ),
+        title: Text(
+          l10n.sosDetailTitle,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+        elevation: 0,
+      ),
       child: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
@@ -669,36 +686,70 @@ class _LocationSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        SosMapboxCard(sos: sos, height: 300),
+        SosMapboxCard(
+          sos: sos,
+          height: 300,
+          onTap: () => _openMap(context, sos),
+          tapTooltip: l10n.sosOpenMap,
+        ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
             // R0 + R13: context.push sang màn hình bản đồ Mapbox độc lập (không mở Dialog)
-            FilledButton.tonalIcon(
-              onPressed: () => context.push(
-                RouterPath.sosMapWithId(sos.id),
-                extra: sos,
+            final openMapBtn = FilledButton.tonalIcon(
+              onPressed: () => _openMap(context, sos),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
               ),
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               icon: const Icon(Icons.map_outlined, size: 18),
-              label: Text(l10n.sosOpenMap),
-            ),
-            OutlinedButton.icon(
+              label: Text(
+                l10n.sosOpenMap,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+            final directionsBtn = OutlinedButton.icon(
               onPressed: () => openSosGoogleMapsDirections(
                 context,
                 destLat: sos.latitude,
                 destLng: sos.longitude,
               ),
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
               icon: const Icon(Icons.directions_rounded, size: 18),
-              label: Text(l10n.sosMapNavigateGoogleMaps),
-            ),
-          ],
+              label: Text(
+                l10n.sosMapNavigateGoogleMaps,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+
+            if (constraints.maxWidth >= 460) {
+              return Row(
+                children: [
+                  Expanded(child: openMapBtn),
+                  const SizedBox(width: 10),
+                  Expanded(child: directionsBtn),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                openMapBtn,
+                const SizedBox(height: 10),
+                directionsBtn,
+              ],
+            );
+          },
         ),
       ],
     );
+  }
+
+  void _openMap(BuildContext context, SosAlertModel sos) {
+    context.push(RouterPath.sosMapWithId(sos.id), extra: sos);
   }
 }
 

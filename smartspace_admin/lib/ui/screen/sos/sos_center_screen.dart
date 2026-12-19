@@ -66,6 +66,22 @@ class _SosCenterScreenState extends ConsumerState<SosCenterScreen>
     final onWarning = semantic.onWarning;
 
     return AppLayout(
+      customAppBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(RouterPath.home),
+        ),
+        title: Text(
+          l10n.routeSosCenter,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+        elevation: 0,
+      ),
       child: Column(
         children: [
           Material(

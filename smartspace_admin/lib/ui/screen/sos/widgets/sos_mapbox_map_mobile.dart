@@ -13,11 +13,13 @@ Widget buildSosMapboxMap({
   required SosAlertModel sos,
   double? adminLatitude,
   double? adminLongitude,
+  bool showRecenterButton = true,
 }) {
   return _MobileSosMapboxMap(
     sos: sos,
     adminLatitude: adminLatitude,
     adminLongitude: adminLongitude,
+    showRecenterButton: showRecenterButton,
   );
 }
 
@@ -25,11 +27,13 @@ class _MobileSosMapboxMap extends StatefulWidget {
   final SosAlertModel sos;
   final double? adminLatitude;
   final double? adminLongitude;
+  final bool showRecenterButton;
 
   const _MobileSosMapboxMap({
     required this.sos,
     this.adminLatitude,
     this.adminLongitude,
+    this.showRecenterButton = true,
   });
 
   @override
@@ -329,27 +333,28 @@ class _MobileSosMapboxMapState extends State<_MobileSosMapboxMap> {
             ),
           },
         ),
-        Positioned(
-          top: 10,
-          right: 10,
-          child: Material(
-            color: cs.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: cs.outlineVariant),
-            ),
-            child: IconButton(
-              tooltip: l10n.sosMapRecenterTooltip,
-              onPressed: () => _fitCamera(animated: true),
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: Icon(
-                Icons.my_location_rounded,
-                size: 20,
-                color: cs.onSurface,
+        if (widget.showRecenterButton)
+          Positioned(
+            top: 10,
+            right: 10,
+            child: Material(
+              color: cs.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: cs.outlineVariant),
+              ),
+              child: IconButton(
+                tooltip: l10n.sosMapRecenterTooltip,
+                onPressed: () => _fitCamera(animated: true),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                icon: Icon(
+                  Icons.my_location_rounded,
+                  size: 20,
+                  color: cs.onSurface,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import 'sos_mapbox_map_mobile.dart'
     if (dart.library.html) 'sos_mapbox_map_web.dart'
@@ -14,6 +15,8 @@ class SosMapboxCard extends StatelessWidget {
   final double? adminLongitude;
   final BorderRadius? borderRadius;
   final bool showBorder;
+  final VoidCallback? onTap;
+  final String? tapTooltip;
 
   const SosMapboxCard({
     super.key,
@@ -23,6 +26,8 @@ class SosMapboxCard extends StatelessWidget {
     this.adminLongitude,
     this.borderRadius,
     this.showBorder = true,
+    this.onTap,
+    this.tapTooltip,
   });
 
   @override
@@ -34,7 +39,52 @@ class SosMapboxCard extends StatelessWidget {
       sos: sos,
       adminLatitude: adminLatitude,
       adminLongitude: adminLongitude,
+      showRecenterButton: onTap == null,
     );
+
+    final content = onTap == null
+        ? mapChild
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              mapChild,
+              Positioned.fill(
+                child: PointerInterceptor(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onTap,
+                      child: Semantics(
+                        button: true,
+                        label: tapTooltip,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: cs.surface.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: cs.outlineVariant),
+                    ),
+                    child: Icon(
+                      Icons.open_in_full_rounded,
+                      size: 18,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
 
     final decorated = Container(
       height: height,
@@ -44,7 +94,7 @@ class SosMapboxCard extends StatelessWidget {
               borderRadius: radius,
             )
           : null,
-      child: mapChild,
+      child: content,
     );
 
     if (radius == BorderRadius.zero) return decorated;

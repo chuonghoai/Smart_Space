@@ -14,6 +14,7 @@ Widget buildSosMapboxMap({
   required SosAlertModel sos,
   double? adminLatitude,
   double? adminLongitude,
+  bool showRecenterButton = true,
 }) {
   return _WebSosMapboxMap(
     sos: sos,

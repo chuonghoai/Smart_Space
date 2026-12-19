@@ -1518,6 +1518,8 @@
   "attachRehandlingReports": "Đính kèm phản ánh xử lý lại",
   "cannotMessageAnonymousNotice": "Người dùng ẩn danh: chỉ hỗ trợ nhắn tin và gọi miễn phí trong ứng dụng.",
   "routeSosCenter": "Tín hiệu SOS",
+  "sosDetailTitle": "Chi tiết tín hiệu SOS",
+  "sosOffenderDetailTitle": "Chi tiết người báo nhầm SOS",
   "sosTabOpen": "Đang mở",
   "sosTabResolved": "Đã kết thúc",
   "sosEmptyOpen": "Không có tín hiệu SOS nào đang mở.",
