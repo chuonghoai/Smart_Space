@@ -3045,7 +3045,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String volumeSpikeZScoreBadge(String zScore) {
-    return 'Z = $zScore';
+    return 'Spike (Z=$zScore)';
   }
 
   @override
@@ -3079,6 +3079,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pulse7dTitle => 'Last 7 days pulse';
 
   @override
+  String get pulse7dSubtitle =>
+      'New reports received vs completed each day (last 7 days)';
+
+  @override
+  String get reportTrendSubtitle =>
+      'Track incoming reports over time; highlighted dots mark unusual spikes.';
+
+  @override
+  String get adminOverviewAccountsGroup => 'Accounts';
+
+  @override
+  String get adminOverviewReportsGroup => 'Reports';
+
+  @override
+  String get reportStatTooltipTotal => 'All submitted reports in the system';
+
+  @override
+  String get reportStatTooltipPending =>
+      'Reports waiting to be assigned to staff';
+
+  @override
+  String get reportStatTooltipProcessing =>
+      'Reports currently being handled by staff';
+
+  @override
+  String get reportStatTooltipResolved => 'Reports completed by staff';
+
+  @override
+  String get reportStatTooltipRejected => 'Reports rejected by management';
+
+  @override
+  String get reportStatTooltipRehandling =>
+      'Reports reopened because citizen was unsatisfied';
+
+  @override
+  String get reportStatTooltipOverdue => 'Open reports past their SLA deadline';
+
+  @override
+  String get reportStatTooltipAtRisk =>
+      'Open reports approaching their SLA deadline';
+
+  @override
+  String get reportStatTooltipBottleneck =>
+      'Open reports taking longer than 90% of past cases';
+
+  @override
+  String reportSeverityLegendItem(String label, int count, int percent) {
+    return '$label: $count ($percent%)';
+  }
+
+  @override
+  String get reportStatsLoadError => 'Could not load statistics';
+
+  @override
   String get pulseInflowLabel => 'Incoming';
 
   @override
@@ -3103,7 +3157,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bottleneckShort => 'Slow > P90';
 
   @override
-  String get bottleneckStatLabel => 'Bottleneck (>P90)';
+  String get bottleneckStatLabel => 'Slow (>90th pct)';
 
   @override
   String get filterAtRiskLabel => 'At SLA risk';

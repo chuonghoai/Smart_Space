@@ -1477,7 +1477,7 @@
       }
     }
   },
-  "volumeSpikeZScoreBadge": "Z = {zScore}",
+  "volumeSpikeZScoreBadge": "Spike (Z={zScore})",
   "@volumeSpikeZScoreBadge": {
     "placeholders": {
       "zScore": {
@@ -1517,6 +1517,34 @@
     }
   },
   "pulse7dTitle": "Last 7 days pulse",
+  "pulse7dSubtitle": "New reports received vs completed each day (last 7 days)",
+  "reportTrendSubtitle": "Track incoming reports over time; highlighted dots mark unusual spikes.",
+  "adminOverviewAccountsGroup": "Accounts",
+  "adminOverviewReportsGroup": "Reports",
+  "reportStatTooltipTotal": "All submitted reports in the system",
+  "reportStatTooltipPending": "Reports waiting to be assigned to staff",
+  "reportStatTooltipProcessing": "Reports currently being handled by staff",
+  "reportStatTooltipResolved": "Reports completed by staff",
+  "reportStatTooltipRejected": "Reports rejected by management",
+  "reportStatTooltipRehandling": "Reports reopened because citizen was unsatisfied",
+  "reportStatTooltipOverdue": "Open reports past their SLA deadline",
+  "reportStatTooltipAtRisk": "Open reports approaching their SLA deadline",
+  "reportStatTooltipBottleneck": "Open reports taking longer than 90% of past cases",
+  "reportSeverityLegendItem": "{label}: {count} ({percent}%)",
+  "@reportSeverityLegendItem": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reportStatsLoadError": "Could not load statistics",
   "pulseInflowLabel": "Incoming",
   "pulseOutflowLabel": "Resolved",
   "trendBaselineLabel": "14d avg",
@@ -1531,7 +1559,7 @@
   },
   "trendInsufficientBaseline": "Insufficient baseline (needs >= 7 active days)",
   "bottleneckShort": "Slow > P90",
-  "bottleneckStatLabel": "Bottleneck (>P90)",
+  "bottleneckStatLabel": "Slow (>90th pct)",
   "filterAtRiskLabel": "At SLA risk",
   "filterBottleneckLabel": "Slow > P90",
   "weightedLoadLabel": "Weighted load",

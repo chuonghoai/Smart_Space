@@ -3039,7 +3039,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String volumeSpikeZScoreBadge(String zScore) {
-    return 'Z = $zScore';
+    return 'Tăng đột biến (Z=$zScore)';
   }
 
   @override
@@ -3073,6 +3073,59 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pulse7dTitle => 'Nhịp độ 7 ngày gần đây';
 
   @override
+  String get pulse7dSubtitle =>
+      'So sánh phản ánh mới tiếp nhận và đã hoàn thành mỗi ngày (7 ngày qua)';
+
+  @override
+  String get reportTrendSubtitle =>
+      'Theo dõi lượng phản ánh theo thời gian; điểm nổi bật là ngày tăng bất thường.';
+
+  @override
+  String get adminOverviewAccountsGroup => 'Tài khoản';
+
+  @override
+  String get adminOverviewReportsGroup => 'Phản ánh';
+
+  @override
+  String get reportStatTooltipTotal => 'Tổng số phản ánh đã ghi nhận';
+
+  @override
+  String get reportStatTooltipPending =>
+      'Phản ánh đang chờ phân công nhân viên';
+
+  @override
+  String get reportStatTooltipProcessing => 'Phản ánh nhân viên đang xử lý';
+
+  @override
+  String get reportStatTooltipResolved => 'Phản ánh đã xử lý xong';
+
+  @override
+  String get reportStatTooltipRejected => 'Phản ánh bị ban quản lý từ chối';
+
+  @override
+  String get reportStatTooltipRehandling =>
+      'Phản ánh cư dân đánh giá chưa đạt, cần xử lý lại';
+
+  @override
+  String get reportStatTooltipOverdue =>
+      'Phản ánh chưa xong nhưng đã quá hạn xử lý';
+
+  @override
+  String get reportStatTooltipAtRisk => 'Phản ánh sắp đến hạn xử lý';
+
+  @override
+  String get reportStatTooltipBottleneck =>
+      'Phản ánh xử lý lâu hơn 90% các trường hợp trước đây';
+
+  @override
+  String reportSeverityLegendItem(String label, int count, int percent) {
+    return '$label: $count ($percent%)';
+  }
+
+  @override
+  String get reportStatsLoadError => 'Không tải được thống kê';
+
+  @override
   String get pulseInflowLabel => 'Tiếp nhận';
 
   @override
@@ -3097,7 +3150,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get bottleneckShort => 'Kéo dài > P90';
 
   @override
-  String get bottleneckStatLabel => 'Xử lý kéo dài (>P90)';
+  String get bottleneckStatLabel => 'Xử lý chậm (>P90)';
 
   @override
   String get filterAtRiskLabel => 'Sắp chạm hạn SLA';

@@ -134,7 +134,16 @@ class _ReportTrendChartState extends ConsumerState<ReportTrendChart> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
+            Text(
+              l10n.reportTrendSubtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 14),
 
             // Chart
             SizedBox(
