@@ -91,6 +91,8 @@ class CallServiceTransactionAndLockingTest {
         }
     }
 
+    // Test Case ID: SMP-714
+    // Description: acceptCall và acknowledgeRinging không rollback khi gặp BadRequestException (I-SMP-014).
     @Test
     void acceptAndAcknowledgeRinging_doNotRollbackBadRequestException() throws Exception {
         Method ack = CallService.class.getMethod("acknowledgeRinging", String.class, String.class, String.class);
@@ -105,6 +107,8 @@ class CallServiceTransactionAndLockingTest {
         assertTrue(Arrays.asList(acceptTx.noRollbackFor()).contains(BadRequestException.class));
     }
 
+    // Test Case ID: SMP-715
+    // Description: CallSession có version lạc quan và repository có khóa bi quan (I-SMP-014).
     @Test
     void callSessionHasOptimisticVersionAndRepositoryHasPessimisticLock() throws Exception {
         Field versionField = CallSession.class.getDeclaredField("version");
@@ -116,6 +120,8 @@ class CallServiceTransactionAndLockingTest {
         assertEquals(LockModeType.PESSIMISTIC_WRITE, lock.value());
     }
 
+    // Test Case ID: SMP-716
+    // Description: initiateCall khóa hai người dùng theo thứ tự id tăng dần (I-SMP-014).
     @Test
     void initiateCall_locksUsersInDeterministicAscendingOrder() {
         when(userRepository.findByIdForUpdate("u-a")).thenReturn(Optional.of(receiver));
@@ -140,6 +146,8 @@ class CallServiceTransactionAndLockingTest {
         order.verify(userRepository).findByIdForUpdate("u-z");
     }
 
+    // Test Case ID: SMP-717
+    // Description: Chấp nhận cuộc gọi đã hết hạn chỉ phát sự kiện WebSocket sau khi commit (I-SMP-014).
     @Test
     void acceptExpiredCall_defersWsEventUntilAfterCommit() {
         CallSession expired = CallSession.builder()
@@ -170,6 +178,8 @@ class CallServiceTransactionAndLockingTest {
         verify(messagingTemplate).convertAndSendToUser(eq("u-a"), eq("/queue/call"), any());
     }
 
+    // Test Case ID: SMP-718
+    // Description: Chấp nhận cuộc gọi được tuần tự hóa bằng khóa dòng, chỉ thiết bị đầu tiên thành công (I-SMP-014).
     @Test
     void acceptCall_serializedByRowLock_onlyFirstDeviceSucceeds() {
         CallSession session = CallSession.builder()

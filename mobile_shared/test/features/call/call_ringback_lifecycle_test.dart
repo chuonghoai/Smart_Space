@@ -34,6 +34,8 @@ void main() {
   });
 
   group('I-SMP-020 Ringback audio asset integrity', () {
+    // Test Case ID: SMP-745
+    // Description: Tệp call_ringback.wav tồn tại, đúng định dạng WAV, khác nhạc chuông và đã khai báo (I-SMP-020).
     test('call_ringback.wav exists, is valid PCM WAV, distinct from ringtone, and declared', () {
       final ringbackFile = File('assets/audio/call_ringback.wav');
       final ringtoneFile = File('assets/audio/call_ringtone.wav');
@@ -57,6 +59,8 @@ void main() {
   });
 
   group('I-SMP-020 CallRingtoneService ringback behavior', () {
+    // Test Case ID: SMP-746
+    // Description: Phát ringback một instance duy nhất và bỏ qua lời gọi lặp (I-SMP-020).
     test('plays ringback asset in single instance and deduplicates repeated calls', () async {
       final player = _FakeCallTonePlayer();
       final service = CallRingtoneService.forTesting(player);
@@ -87,6 +91,8 @@ void main() {
       await service.dispose();
     });
 
+    // Test Case ID: SMP-747
+    // Description: stopRinging() dừng ringback đang phát cho các nơi gọi chung (I-SMP-020).
     test('stopRinging() stops active ringback for AuthService / AdminSosAlertService callers', () async {
       final player = _FakeCallTonePlayer();
       final service = CallRingtoneService.forTesting(player);
@@ -113,6 +119,8 @@ void main() {
       await service.dispose();
     });
 
+    // Test Case ID: SMP-748
+    // Description: startRingback giữ trạng thái loa ngoài, stopRinging không ghi đè (I-SMP-020).
     test('startRingback preserves useSpeaker=true without stopRinging overwriting speaker state', () async {
       final player = _FakeCallTonePlayer();
       final service = CallRingtoneService.forTesting(player);
@@ -139,6 +147,8 @@ void main() {
       await service.dispose();
     });
 
+    // Test Case ID: SMP-749
+    // Description: Chuyển từ nhạc chuông sang ringback không bị phát chồng (I-SMP-020).
     test('switches cleanly from ringtone to ringback without overlapping instances', () async {
       final player = _FakeCallTonePlayer();
       final service = CallRingtoneService.forTesting(player);
@@ -158,6 +168,8 @@ void main() {
       await service.dispose();
     });
 
+    // Test Case ID: SMP-750
+    // Description: stopRinging chạy đua với startRingback đang thực hiện không làm rò rỉ âm thanh (I-SMP-020).
     test('handles stopRinging racing with in-flight startRingback without leaking playback', () async {
       final playCompleter = Completer<void>();
       final player = _FakeCallTonePlayer(playCompleter: playCompleter);
@@ -180,6 +192,8 @@ void main() {
       await service.dispose();
     });
 
+    // Test Case ID: SMP-751
+    // Description: Khôi phục an toàn khi nền tảng hoặc trình duyệt chặn tự phát âm thanh (I-SMP-020).
     test('recovers safely when platform/web autoplay blocks playback', () async {
       final player = _FakeCallTonePlayer(
         playError: StateError('NotAllowedError: play() blocked by autoplay policy'),
@@ -196,6 +210,8 @@ void main() {
   });
 
   group('I-SMP-020 CallController outgoing ringback lifecycle', () {
+    // Test Case ID: SMP-752
+    // Description: Không phát ringback khi đang kết nối, phát khi CALL_RINGING và dừng trước khi khởi tạo WebRTC lúc CALL_ACCEPTED (I-SMP-020).
     test('does not play ringback in connecting, plays on CALL_RINGING, stops strictly before WebRTC init on CALL_ACCEPTED', () async {
       final timeline = <String>[];
       final fakeWs = _FakeCallWsService();
@@ -252,6 +268,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-753
+    // Description: Phát ringback khi sự kiện CALL_RINGING đến sớm trước khi initiateCall trả về (I-SMP-020).
     test('starts ringback when early CALL_RINGING was buffered before initiateCall returned', () async {
       final fakeWs = _FakeCallWsService();
       final initiateCompleter = Completer<ApiResponse<CallSessionModel>>();
@@ -305,6 +323,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-754
+    // Description: Phát ringback khi watchdog đồng bộ phát hiện phía nhận đang đổ chuông (I-SMP-020).
     test('starts ringback when watchdog sync detects remote ringing status', () async {
       final fakeWs = _FakeCallWsService();
       final fakeApi = _FakeCallApiService(
@@ -348,6 +368,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-755
+    // Description: Dừng ringback ngay khi hủy, từ chối, nhỡ, lỗi, kết thúc, bắt đầu đàm thoại hoặc đăng xuất (I-SMP-020).
     test('stops ringback immediately on cancel, reject, missed, failed, ended, ongoing, and logout', () async {
       for (final scenario in [
         'cancel',
@@ -402,6 +424,8 @@ void main() {
       }
     });
 
+    // Test Case ID: SMP-756
+    // Description: Bật loa ngoài khi đang đổ chuông cập nhật audio context của ringback và chuyển sang WebRTC (I-SMP-020).
     test('toggling speaker during ringing updates ringback audio context and carries over to WebRTC', () async {
       final fakeWs = _FakeCallWsService();
       final fakeApi = _FakeCallApiService(callId: 'call-speaker-1');
@@ -444,6 +468,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-757
+    // Description: Bật loa ngoài khi đang kết nối được giữ khi ringback bắt đầu và khi vào đàm thoại (I-SMP-020).
     test('enabling speaker during connecting preserves speaker state when ringback starts and ongoing begins', () async {
       final fakeWs = _FakeCallWsService();
       final fakeApi = _FakeCallApiService(callId: 'call-speaker-pre');
@@ -495,6 +521,8 @@ void main() {
       fakeWs.close();
     });
 
+    // Test Case ID: SMP-758
+    // Description: Cuộc gọi đến vẫn phát nhạc chuông, không phát ringback (I-SMP-020).
     test('incoming call continues to play incoming ringtone and never ringback', () async {
       final fakeWs = _FakeCallWsService();
       final fakeApi = _FakeCallApiService(callId: 'call-in-1');

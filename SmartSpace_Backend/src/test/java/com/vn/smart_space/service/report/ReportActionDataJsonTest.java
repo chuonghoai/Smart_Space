@@ -26,6 +26,8 @@ import com.vn.smart_space.service.staff.StaffServiceImpl;
 
 class ReportActionDataJsonTest {
 
+    // Test Case ID: SMP-688
+    // Description: toActionDataJson thoát ký tự đặc biệt và dùng dấu chấm thập phân ở locale tiếng Việt (I-SMP-009).
     @Test
     void toActionDataJsonEscapesSpecialCharsAndUsesDotDecimalInVietnameseLocale() throws Exception {
         Locale previous = Locale.getDefault();
@@ -47,6 +49,8 @@ class ReportActionDataJsonTest {
         }
     }
 
+    // Test Case ID: SMP-689
+    // Description: Truy vấn lịch sử hoạt động dùng LEFT JOIN cho actor có thể null (I-SMP-009).
     @Test
     void activityHistoryQueryUsesLeftJoinForNullableActor() throws NoSuchMethodException {
         Method method = ActivityHistoryRepository.class.getMethod(
@@ -58,6 +62,8 @@ class ReportActionDataJsonTest {
         assertTrue(query.countQuery().contains("LEFT JOIN a.actor"));
     }
 
+    // Test Case ID: SMP-690
+    // Description: Cập nhật trạng thái nhân viên có @Transactional và từ chối trạng thái null (I-SMP-009).
     @Test
     void staffServiceUpdateStatusIsTransactionalAndRejectsNullStatus() throws NoSuchMethodException {
         Method method = StaffServiceImpl.class.getMethod(

@@ -58,6 +58,8 @@ class JwtChannelInterceptorTest {
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 
+    // Test Case ID: SMP-662
+    // Description: Khung STOMP CONNECT thiếu header Authorization bị từ chối (I-SMP-003).
     @Test
     void connectWithoutAuthorizationHeaderThrows() {
         Message<byte[]> msg = stompMessage(StompCommand.CONNECT, "sess-1", null, null);
@@ -66,6 +68,8 @@ class JwtChannelInterceptorTest {
         assertEquals("auth.token.missing_or_invalid", ex.getMessage());
     }
 
+    // Test Case ID: SMP-663
+    // Description: Khung STOMP CONNECT không có tiền tố Bearer bị từ chối (I-SMP-003).
     @Test
     void connectWithoutBearerPrefixThrows() {
         Message<byte[]> msg = stompMessage(StompCommand.CONNECT, "sess-1", "Basic abc", null);
@@ -74,6 +78,8 @@ class JwtChannelInterceptorTest {
         assertEquals("auth.token.missing_or_invalid", ex.getMessage());
     }
 
+    // Test Case ID: SMP-664
+    // Description: Khung STOMP CONNECT với JWT không hợp lệ bị từ chối và không đăng ký phiên (I-SMP-003).
     @Test
     void connectWithInvalidJwtThrowsAndDoesNotRegisterSession() {
         when(jwtDecoder.decode("bad-token")).thenThrow(new JwtException("expired"));
@@ -83,6 +89,8 @@ class JwtChannelInterceptorTest {
         assertEquals("auth.token.invalid", ex.getMessage());
     }
 
+    // Test Case ID: SMP-665
+    // Description: Khung STOMP CONNECT với JWT hợp lệ gắn principal userId và đăng ký phiên (I-SMP-003).
     @Test
     void connectWithValidJwtWrapsUserIdPrincipalAndRegistersSession() {
         Instant exp = Instant.now().plusSeconds(600);
@@ -109,6 +117,8 @@ class JwtChannelInterceptorTest {
         assertFalse(wsSessionRegistry.hasValidCallConnection("u-123"));
     }
 
+    // Test Case ID: SMP-666
+    // Description: Đăng ký hàng đợi /user/queue/call đánh dấu phiên có khả năng nhận cuộc gọi (I-SMP-003).
     @Test
     void subscribeCallQueueMarksSessionAsCallCapable() {
         wsSessionRegistry.registerSession("sess-call", "u-call", "dev-1", Instant.now().plusSeconds(600));

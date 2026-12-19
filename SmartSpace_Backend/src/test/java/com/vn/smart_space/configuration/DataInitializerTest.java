@@ -43,6 +43,8 @@ class DataInitializerTest {
         when(autoAssignConfigRepository.count()).thenReturn(1L);
     }
 
+    // Test Case ID: SMP-677
+    // Description: Không seed tài khoản mặc định khi tắt cờ, kể cả khi có cấu hình mật khẩu (I-SMP-005).
     @Test
     void runSkipsDefaultAccountSeedingWhenDisabledEvenIfCredentialsConfigured() throws Exception {
         ReflectionTestUtils.setField(dataInitializer, "seedDefaultAccountsEnabled", false);
@@ -61,6 +63,8 @@ class DataInitializerTest {
         verify(autoAssignConfigRepository).count();
     }
 
+    // Test Case ID: SMP-678
+    // Description: Không seed tài khoản khi bật cờ nhưng thông tin đăng nhập để trống (I-SMP-005).
     @Test
     void runSkipsDefaultAccountSeedingWhenEnabledButCredentialsBlank() throws Exception {
         ReflectionTestUtils.setField(dataInitializer, "seedDefaultAccountsEnabled", true);
@@ -77,6 +81,8 @@ class DataInitializerTest {
         verify(userRepository, never()).save(any(User.class));
     }
 
+    // Test Case ID: SMP-679
+    // Description: Tạo tài khoản khi bật cờ và có thông tin đăng nhập tường minh (I-SMP-005).
     @Test
     void runCreatesAccountsWhenEnabledAndExplicitCredentialsProvided() throws Exception {
         ReflectionTestUtils.setField(dataInitializer, "seedDefaultAccountsEnabled", true);

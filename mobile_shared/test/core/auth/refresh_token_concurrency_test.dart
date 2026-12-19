@@ -76,6 +76,8 @@ void main() {
   });
 
   group('Refresh token concurrency (I-SMP-011)', () {
+    // Test Case ID: SMP-695
+    // Description: 10 request song song bị 401 chỉ kích hoạt 1 lần refresh, tất cả thử lại đạt 200 và không đăng xuất nhầm (I-SMP-011).
     test('10 parallel 401 requests trigger only 1 refresh and all retry to 200 without false logout', () async {
       final repo = _CountingAuthRepo();
       repo.gate = Completer<void>();
@@ -113,6 +115,8 @@ void main() {
       expect(unauthEvents, isEmpty);
     });
 
+    // Test Case ID: SMP-696
+    // Description: Các nơi gọi refreshToken đồng thời (HTTP, WebSocket, Timer) dùng chung một lần xoay vòng (I-SMP-011).
     test('concurrent refreshToken callers (HTTP + WS + Timer) share single rotation', () async {
       final repo = _CountingAuthRepo();
       repo.gate = Completer<void>();
@@ -134,6 +138,8 @@ void main() {
       expect(await TokenStorage.getAccessToken(), 'new-access-1');
     });
 
+    // Test Case ID: SMP-697
+    // Description: Ngoại lệ khi refresh giải phóng khóa single-flight, không gây deadlock (I-SMP-011).
     test('exception during refresh releases single-flight lock cleanly (no deadlock)', () async {
       final repo = _CountingAuthRepo()..shouldThrow = true;
       final testAuthService = AuthService(authRepo: repo);
@@ -148,6 +154,8 @@ void main() {
       expect(repo.refreshCalls, 2);
     });
 
+    // Test Case ID: SMP-698
+    // Description: FormData đã finalize gặp 401 không ném StateError khi xử lý sau refresh (I-SMP-011).
     test('finalized FormData on 401 does not throw StateError when retried after refresh', () async {
       final repo = _CountingAuthRepo();
       final testAuthService = AuthService(authRepo: repo);

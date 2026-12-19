@@ -4,6 +4,8 @@ import 'package:smartspace_client/features/reports/models/report_model.dart';
 
 void main() {
   group('I-SMP-013 Report API contract', () {
+    // Test Case ID: SMP-710
+    // Description: ReportModel.fromJson lấy ảnh đầu tiên từ danh sách image_urls khi thiếu image_url (I-SMP-013).
     test('ReportModel.fromJson falls back to image_urls list when image_url is absent', () {
       final model = ReportModel.fromJson({
         'id': 'rep-1',
@@ -22,6 +24,8 @@ void main() {
       expect(model.imageUrl, 'https://cdn.example.com/1.jpg');
     });
 
+    // Test Case ID: SMP-711
+    // Description: ReportModel.fromJson tách chuỗi image_urls ngăn cách bởi dấu phẩy (I-SMP-013).
     test('ReportModel.fromJson falls back to comma-separated image_urls string', () {
       final model = ReportModel.fromJson({
         'id': 'rep-2',
@@ -37,6 +41,8 @@ void main() {
       expect(model.imageUrl, 'https://cdn.example.com/a.jpg');
     });
 
+    // Test Case ID: SMP-712
+    // Description: ReportDetailModel.fromJson lấy imageUrl từ image_urls và đọc số điện thoại nhân viên (I-SMP-013).
     test('ReportDetailModel.fromJson populates imageUrl from image_urls', () {
       final detail = ReportDetailModel.fromJson({
         'id': 'rep-3',
@@ -56,6 +62,8 @@ void main() {
       expect(detail.assignedStaffPhone, '0901234567');
     });
 
+    // Test Case ID: SMP-713
+    // Description: ReportDetailModel.copyWith giữ nguyên và cập nhật được assignedStaffPhone (I-SMP-013).
     test('ReportDetailModel.copyWith preserves and updates assignedStaffPhone', () {
       final original = ReportDetailModel(
         id: 'rep-4',

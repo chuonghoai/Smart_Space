@@ -41,6 +41,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('I-SMP-018 Dangerous reports banner status filter', () {
+    // Test Case ID: SMP-740
+    // Description: fetchDangerousReports chỉ giữ phản ánh đang xử lý (I-SMP-018).
     test('ReportsNotifier.fetchDangerousReports keeps only processing reports', () async {
       final repo = _MixedDangerousRepo([
         _makeReport('1', ReportStatus.processing, EReportSeverity.critical),
@@ -71,6 +73,8 @@ void main() {
       );
     });
 
+    // Test Case ID: SMP-741
+    // Description: Danh sách phản ánh nguy hiểm rỗng khi không còn phản ánh đang xử lý (I-SMP-018).
     test('dangerousReports becomes empty when no processing dangerous reports remain', () async {
       final repo = _MixedDangerousRepo([
         _makeReport('1', ReportStatus.processed, EReportSeverity.critical),

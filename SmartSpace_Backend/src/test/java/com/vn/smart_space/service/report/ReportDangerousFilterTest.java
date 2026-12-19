@@ -59,6 +59,8 @@ class ReportDangerousFilterTest {
     @InjectMocks
     private ReportServiceImpl reportService;
 
+    // Test Case ID: SMP-738
+    // Description: Lấy phản ánh nguy hiểm chỉ truy vấn mức high/critical, trạng thái processing, giới hạn 5 (I-SMP-018).
     @Test
     void getDangerousReports_queriesOnlyHighAndCriticalWithProcessingStatusAndLimit5() {
         Report r1 = Report.builder()
@@ -88,6 +90,8 @@ class ReportDangerousFilterTest {
         verify(reportRepository, never()).findTopBySeverityInOrderByCreatedAtDesc(any(), any());
     }
 
+    // Test Case ID: SMP-739
+    // Description: Truy vấn phản ánh nguy hiểm lọc theo mức độ và trạng thái trước khi giới hạn (I-SMP-018).
     @Test
     void repositoryQuery_filtersBySeverityAndStatusBeforeLimit() throws Exception {
         Method method = ReportRepository.class.getMethod(

@@ -73,6 +73,8 @@ class ConversationSearchUsersSecurityTest {
         adminUser.setId("admin-1");
     }
 
+    // Test Case ID: SMP-699
+    // Description: Endpoint tìm người dùng để chat yêu cầu vai trò admin hoặc staff (I-SMP-012).
     @Test
     void controllerEndpoint_requiresAdminOrStaffRole() throws Exception {
         Method method = ConversationController.class.getMethod(
@@ -86,6 +88,8 @@ class ConversationSearchUsersSecurityTest {
         assertEquals("hasAnyRole('admin', 'staff')", preAuthorize.value());
     }
 
+    // Test Case ID: SMP-700
+    // Description: Khách hàng bị chặn tìm người dùng để chat dù có từ khóa (I-SMP-012).
     @Test
     void searchUsersForChat_blocksClientEvenWithQuery() {
         when(userRepository.findById("client-1")).thenReturn(Optional.of(clientUser));
@@ -97,6 +101,8 @@ class ConversationSearchUsersSecurityTest {
         verify(userRepository, never()).searchActiveUsersByRole(any(), any(), any(), any());
     }
 
+    // Test Case ID: SMP-701
+    // Description: Khách hàng bị chặn tìm người dùng để chat khi từ khóa rỗng (I-SMP-012).
     @Test
     void searchUsersForChat_blocksClientEvenWithBlankQuery() {
         when(userRepository.findById("client-1")).thenReturn(Optional.of(clientUser));
@@ -105,6 +111,8 @@ class ConversationSearchUsersSecurityTest {
                 () -> conversationService.searchUsersForChat("client-1", "all", null, "   "));
     }
 
+    // Test Case ID: SMP-702
+    // Description: Người gọi không xác định bị chặn tìm người dùng để chat (I-SMP-012).
     @Test
     void searchUsersForChat_blocksUnknownCaller() {
         when(userRepository.findById("unknown")).thenReturn(Optional.empty());
@@ -113,6 +121,8 @@ class ConversationSearchUsersSecurityTest {
                 () -> conversationService.searchUsersForChat("unknown", "all", null, "a"));
     }
 
+    // Test Case ID: SMP-703
+    // Description: Nhân viên và quản trị viên vẫn tìm được người dùng để chat (I-SMP-012).
     @Test
     void searchUsersForChat_allowsStaffAndAdmin() {
         when(userRepository.findById("staff-1")).thenReturn(Optional.of(staffUser));
