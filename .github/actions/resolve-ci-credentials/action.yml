@@ -46,10 +46,16 @@ runs:
       run: |
         node -e '
           const fs = require("node:fs");
-          const dataInit = fs.readFileSync("SmartSpace_Backend/src/main/java/com/vn/smart_space/configuration/DataInitializer.java", "utf8");
-          for (const m of dataInit.matchAll(/@Value\("\$\{(PW_[A-Z_]+):([^}]+)\}"\)/g)) {
-            const key = m[1];
-            const val = (process.env["SEC_" + key] || "").trim() || m[2].trim();
+          const ciDefaults = {
+            PW_ADMIN_EMAIL: "admin@gmail.com",
+            PW_ADMIN_PASSWORD: process.env.SEC_PW_ADMIN_PASSWORD || "Ad123456!",
+            PW_STAFF_EMAIL: "staff1@gmail.com",
+            PW_STAFF_PASSWORD: process.env.SEC_PW_STAFF_PASSWORD || "Ad123456!",
+            PW_CLIENT_EMAIL: "user@gmail.com",
+            PW_CLIENT_PASSWORD: process.env.SEC_PW_CLIENT_PASSWORD || "Ad123456!",
+          };
+          for (const [key, fallback] of Object.entries(ciDefaults)) {
+            const val = (process.env["SEC_" + key] || "").trim() || fallback.trim();
             if (key.includes("PASSWORD")) console.log("::add-mask::" + val);
             fs.appendFileSync(process.env.GITHUB_ENV, `${key}=${val}\n`);
           }

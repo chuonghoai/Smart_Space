@@ -28,6 +28,7 @@ permissions:
 
 env:
   PW_RUN_DB_PASSWORD: ${{ format('ci-{0}', github.run_id) }}
+  APP_SEED_DEFAULT_ACCOUNTS_ENABLED: 'true'
 
 jobs:
   detect-changes:
