@@ -3565,6 +3565,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preparing images...'**
   String get reportUploadPreparing;
+
+  /// No description provided for @incidentMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident Map'**
+  String get incidentMap;
+
+  /// No description provided for @sidebarSectionReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Incidents & Map'**
+  String get sidebarSectionReports;
+
+  /// No description provided for @sidebarSectionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'News & Support'**
+  String get sidebarSectionInfo;
 }
 
 class _AppLocalizationsDelegate

@@ -816,5 +816,8 @@
     }
   },
   "reportUploadFailedTitle": "Gửi phản ánh thất bại",
-  "reportUploadPreparing": "Đang chuẩn bị hình ảnh..."
+  "reportUploadPreparing": "Đang chuẩn bị hình ảnh...",
+  "incidentMap": "Bản đồ sự cố",
+  "sidebarSectionReports": "Sự cố & Bản đồ",
+  "sidebarSectionInfo": "Tin tức & Hỗ trợ"
 }

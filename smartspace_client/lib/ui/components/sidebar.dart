@@ -149,20 +149,27 @@ class Sidebar extends ConsumerWidget {
                       context.push(RouterPath.conversations);
                     },
                   ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6.0),
+                    child: Divider(height: 1),
+                  ),
+                  _SidebarSectionHeader(title: l10n.sidebarSectionReports),
+                  _SidebarItem(
+                    key: const ValueKey('sidebar_incident_map_item'),
+                    icon: Icons.map_rounded,
+                    label: l10n.incidentMap,
+                    iconColor: theme.colorScheme.primary,
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.push(RouterPath.map);
+                    },
+                  ),
                   _SidebarItem(
                     icon: Icons.report_outlined,
                     label: l10n.myReports,
                     onTap: () {
                       Navigator.pop(context);
                       context.push(RouterPath.myReports);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: Icons.sos_outlined,
-                    label: l10n.sosHistory,
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.push(RouterPath.sosHistory);
                     },
                   ),
                   _SidebarItem(
@@ -174,14 +181,21 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
-                    icon: Icons.map_outlined,
-                    label: l10n.map,
+                    icon: Icons.sos_outlined,
+                    label: l10n.sosHistory,
                     onTap: () {
                       Navigator.pop(context);
-                      context.push(RouterPath.map);
+                      context.push(RouterPath.sosHistory);
                     },
                   ),
+
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6.0),
+                    child: Divider(height: 1),
+                  ),
+                  _SidebarSectionHeader(title: l10n.sidebarSectionInfo),
                   _SidebarItem(
+                    key: const ValueKey('sidebar_news_item'),
                     icon: Icons.article_outlined,
                     label: l10n.news,
                     onTap: () {
@@ -189,13 +203,6 @@ class Sidebar extends ConsumerWidget {
                       context.push(RouterPath.news);
                     },
                   ),
-
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.0),
-                    child: Divider(height: 1),
-                  ),
-
-                  // Secondary Navigation
                   _SidebarItem(
                     icon: Icons.settings_outlined,
                     label: l10n.settings,
@@ -248,6 +255,28 @@ class Sidebar extends ConsumerWidget {
   }
 }
 
+class _SidebarSectionHeader extends StatelessWidget {
+  final String title;
+
+  const _SidebarSectionHeader({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 6, 16, 4),
+      child: Text(
+        title,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
 class _SidebarItem extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -258,6 +287,7 @@ class _SidebarItem extends StatelessWidget {
   final Widget? trailing;
 
   const _SidebarItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,

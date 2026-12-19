@@ -229,7 +229,7 @@ void main() {
 
       // Verify all 4 quick actions sit on the same horizontal row
       final myReportsTop = tester.getTopLeft(find.text(l10n.myReports)).dy;
-      final mapTop = tester.getTopLeft(find.text(l10n.map)).dy;
+      final mapTop = tester.getTopLeft(find.text(l10n.incidentMap)).dy;
       final newsTop = tester.getTopLeft(find.text(l10n.news)).dy;
       final instructionsTop = tester.getTopLeft(find.text(l10n.instructions)).dy;
 

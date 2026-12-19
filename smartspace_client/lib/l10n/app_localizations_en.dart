@@ -1897,4 +1897,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportUploadPreparing => 'Preparing images...';
+
+  @override
+  String get incidentMap => 'Incident Map';
+
+  @override
+  String get sidebarSectionReports => 'Incidents & Map';
+
+  @override
+  String get sidebarSectionInfo => 'News & Support';
 }
