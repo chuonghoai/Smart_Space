@@ -181,7 +181,7 @@ class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
                       const SizedBox(height: 20),
 
                       // Email (Read Only)
-                      _buildLabel(textTheme, 'Email'),
+                      _buildLabel(textTheme, l10n.email),
                       TextField(
                         readOnly: true,
                         controller: TextEditingController(text: _controller.user?.email ?? ''),
@@ -291,7 +291,7 @@ class _MobileEditProfileScreenState extends State<MobileEditProfileScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
                         child: Text(
-                          'Hủy',
+                          l10n.cancel,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

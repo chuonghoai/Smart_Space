@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/ui/components/sidebar.dart';
 import 'package:smartspace_admin/ui/components/top_bar.dart';
 
@@ -90,7 +91,11 @@ class _AppLayoutState extends State<AppLayout>
                             _sidebarExpanded = !_sidebarExpanded;
                           });
                         },
-                        tooltip: _sidebarExpanded ? 'Thu gọn' : 'Mở rộng',
+                        tooltip: _sidebarExpanded
+                            ? AppLocalizations.of(context)!
+                                .autoAssignSectionCollapse
+                            : AppLocalizations.of(context)!
+                                .autoAssignSectionExpand,
                       ),
                     ),
                     const Divider(height: 1),

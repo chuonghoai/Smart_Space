@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile_shared/core/localization/locale_provider.dart';
 import 'package:mobile_shared/core/theme/app_semantic_colors.dart';
+import 'package:mobile_shared/mobile_shared.dart';
 import 'package:smartspace_admin/features/reports/application/report_list_providers.dart';
 import 'package:smartspace_admin/l10n/app_localizations.dart';
 import 'package:smartspace_admin/routes/router_path.dart';
@@ -379,11 +381,13 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sharedL10n = SharedLocalizations.of(context) ??
+        lookupSharedLocalizations(localeProvider.locale);
     final (label, color) = switch (status) {
-      'pending'    => ('Chờ XL',   const Color(0xFFFF9800)),
-      'processing' => ('Đang XL',  const Color(0xFF2196F3)),
-      'processed'  => ('Đã XL',    const Color(0xFF4CAF50)),
-      'rejected'   => ('Từ chối',  const Color(0xFFF44336)),
+      'pending'    => (sharedL10n.statusPendingLabel,   const Color(0xFFFF9800)),
+      'processing' => (sharedL10n.statusProcessingLabel, const Color(0xFF2196F3)),
+      'processed'  => (sharedL10n.statusProcessedLabel,  const Color(0xFF4CAF50)),
+      'rejected'   => (sharedL10n.statusRejectedLabel,   const Color(0xFFF44336)),
       _ => (status, theme.colorScheme.outline),
     };
     return Container(
@@ -510,7 +514,9 @@ class _PaginationRow extends StatelessWidget {
           icon: const Icon(Icons.chevron_left),
         ),
         Text(
-          'Trang $currentPage / $totalPages  ($totalElements phản ánh)',
+          (SharedLocalizations.of(context) ??
+                  lookupSharedLocalizations(localeProvider.locale))
+              .paginationSummary(currentPage, totalPages, totalElements),
           style: theme.textTheme.bodySmall,
         ),
         IconButton(

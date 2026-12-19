@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/locale_provider.dart';
+import '../../../l10n/generated/shared_localizations.dart';
 
 class TypingIndicatorWidget extends StatefulWidget {
   final String? partnerName;
-  final String typingText;
+  final String? typingText;
 
   const TypingIndicatorWidget({
     super.key,
     this.partnerName,
-    this.typingText = 'đang nhập...',
+    this.typingText,
   });
 
   @override
@@ -37,6 +39,9 @@ class _TypingIndicatorWidgetState extends State<TypingIndicatorWidget>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dotColor = theme.colorScheme.primary;
+    final resolvedTypingText = widget.typingText ??
+        SharedLocalizations.of(context)?.typingText ??
+        lookupSharedLocalizations(localeProvider.locale).typingText;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -54,8 +59,8 @@ class _TypingIndicatorWidgetState extends State<TypingIndicatorWidget>
         children: [
           Text(
             widget.partnerName != null && widget.partnerName!.isNotEmpty
-                ? '${widget.partnerName} ${widget.typingText}'
-                : widget.typingText,
+                ? '${widget.partnerName} $resolvedTypingText'
+                : resolvedTypingText,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               fontSize: 12,

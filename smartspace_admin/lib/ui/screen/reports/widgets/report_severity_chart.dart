@@ -35,10 +35,10 @@ class ReportSeverityChart extends ConsumerWidget {
               data: (stats) {
                 final severity = stats.bySeverity;
                 final sections = <_SeverityData>[
-                  _SeverityData('Low', severity['low'] ?? 0, Colors.green),
-                  _SeverityData('Medium', severity['medium'] ?? 0, Colors.orange),
-                  _SeverityData('High', severity['high'] ?? 0, Colors.deepOrange),
-                  _SeverityData('Critical', severity['critical'] ?? 0, Colors.red),
+                  _SeverityData(l10n.severityLow, severity['low'] ?? 0, Colors.green),
+                  _SeverityData(l10n.severityMedium, severity['medium'] ?? 0, Colors.orange),
+                  _SeverityData(l10n.severityHigh, severity['high'] ?? 0, Colors.deepOrange),
+                  _SeverityData(l10n.severityCritical, severity['critical'] ?? 0, Colors.red),
                 ];
                 final total = sections.fold(0, (sum, s) => sum + s.count);
 

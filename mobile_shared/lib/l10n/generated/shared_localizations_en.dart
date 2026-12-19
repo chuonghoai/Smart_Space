@@ -211,4 +211,57 @@ class SharedLocalizationsEn extends SharedLocalizations {
   @override
   String get noRehandlingReportsAvailable =>
       'No re-handling reports currently in progress';
+
+  @override
+  String get connectionTimeoutError =>
+      'Connection timed out. Please try again!';
+
+  @override
+  String get noInternetError => 'No internet connection.';
+
+  @override
+  String get genericError => 'An error occurred';
+
+  @override
+  String get unableToInitApp => 'Unable to initialize application.';
+
+  @override
+  String get latitudeLabel => 'Latitude';
+
+  @override
+  String get longitudeLabel => 'Longitude';
+
+  @override
+  String minutesAgo(int count) {
+    return '$count minutes ago';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '$count hours ago';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '$count days ago';
+  }
+
+  @override
+  String get deviceLoggedOut => 'Device logged out';
+
+  @override
+  String get allOtherDevicesLoggedOut => 'Logged out all other devices';
+
+  @override
+  String errorWithDetails(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get statusRejectedLabel => 'Rejected';
+
+  @override
+  String paginationSummary(int currentPage, int totalPages, int totalElements) {
+    return 'Page $currentPage / $totalPages  ($totalElements reports)';
+  }
 }
