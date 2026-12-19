@@ -1751,6 +1751,12 @@
   "sosClientCloseSectionTitle": "Lý do người dùng tự đóng SOS",
   "sosVerifyNeededCardTitle": "Cần Admin bổ sung xác minh",
   "sosVerifyNeededCardDesc": "Tín hiệu SOS này đã đóng nhưng chưa có kết quả xác minh từ Admin. Vui lòng bổ sung phân loại SOS thật hoặc báo nhầm.",
+  "sosVerifyGuideTitle": "Bước xác minh SOS là gì?",
+  "sosVerifyGuideBulletPurpose": "Xác nhận tín hiệu SOS đã kết thúc là sự cố thật hay báo nhầm.",
+  "sosVerifyGuideBulletImpact": "Tín hiệu báo nhầm được thống kê để theo dõi và cảnh cáo tái phạm.",
+  "sosVerifyGuideBulletOptionalNote": "Ghi chú là tùy chọn — cần chọn 1 phân loại để lưu xác minh.",
+  "sosVerifySelectRequiredHint": "Chọn 1 phân loại ở trên để bật nút lưu.",
+  "sosHistoryUnverifiedHint": "Các tín hiệu SOS này đã đóng nhưng chưa được phân loại. Nhấn \"Bổ sung xác minh\" để ghi nhận SOS thật hoặc báo nhầm.",
   "sosVerificationSectionTitle": "Kết quả xác minh của Admin",
   "sosVerifiedByLine": "Xác minh bởi {name} · {time}",
   "@sosVerifiedByLine": {

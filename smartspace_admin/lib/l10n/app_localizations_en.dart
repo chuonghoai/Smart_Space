@@ -3759,6 +3759,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'This SOS was closed without Admin verification. Please supplement full classification (real SOS vs false alarm).';
 
   @override
+  String get sosVerifyGuideTitle => 'What is SOS verification?';
+
+  @override
+  String get sosVerifyGuideBulletPurpose =>
+      'Confirm whether the closed alert was a real emergency or a false alarm.';
+
+  @override
+  String get sosVerifyGuideBulletImpact =>
+      'False alarms are counted to monitor and warn repeat offenders.';
+
+  @override
+  String get sosVerifyGuideBulletOptionalNote =>
+      'Adding a note is optional — selecting a classification is required to save.';
+
+  @override
+  String get sosVerifySelectRequiredHint =>
+      'Select one option above to enable saving.';
+
+  @override
+  String get sosHistoryUnverifiedHint =>
+      'These SOS alerts were closed without Admin classification yet. Tap \"Supplement verification\" to record whether each was real or a false alarm.';
+
+  @override
   String get sosVerificationSectionTitle => 'Admin verification';
 
   @override

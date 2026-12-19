@@ -474,6 +474,27 @@ class _SosVerificationDialogState extends State<_SosVerificationDialog> {
                   border: const OutlineInputBorder(),
                 ),
               ),
+              if (_falseAlarm == null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 15,
+                      color: cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l10n.sosVerifySelectRequiredHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

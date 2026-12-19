@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_shared/core/auth/user_storage_service.dart';
 import 'package:mobile_shared/features/sos/models/sos_alert_model.dart';
@@ -123,6 +125,44 @@ class SosListNotifier extends StateNotifier<SosListState> {
     next[idx] = next[idx].mergeRealtime(updated);
     state = state.copyWith(items: next);
   }
+
+  /// Đồng bộ ngay một SOS vừa được thao tác (tiếp nhận / kết thúc / xác minh)
+  /// vào danh sách hiện tại để giao diện cập nhật tức thì mà không chờ refetch.
+  void applyItemUpdated(SosAlertModel updated) {
+    final idx = state.items.indexWhere((e) => e.id == updated.id);
+    if (filter == SosFilter.unverified && updated.isVerified) {
+      if (idx == -1) return;
+      final next = [...state.items]..removeAt(idx);
+      state = state.copyWith(
+        items: next,
+        totalElements: math.max(0, state.totalElements - 1),
+      );
+      return;
+    }
+    if (filter == SosFilter.open && !updated.isOpen) {
+      if (idx == -1) return;
+      final next = [...state.items]..removeAt(idx);
+      state = state.copyWith(
+        items: next,
+        totalElements: math.max(0, state.totalElements - 1),
+      );
+      return;
+    }
+    if (idx != -1) {
+      final next = [...state.items];
+      next[idx] = next[idx].mergeRealtime(updated);
+      state = state.copyWith(items: next);
+      return;
+    }
+    if (filter == SosFilter.resolved &&
+        !updated.isOpen &&
+        state.currentPage <= 1) {
+      state = state.copyWith(
+        items: [updated, ...state.items],
+        totalElements: state.totalElements + 1,
+      );
+    }
+  }
 }
 
 /// ID của Admin đang đăng nhập — dùng cho R15 (khóa độc quyền tiếp nhận & xử lý).
@@ -241,6 +281,9 @@ final AutoDisposeProvider<void> sosRealtimeSyncProvider =
   ref.onDispose(sub.cancel);
 });
 
+final sosAdminRepositoryProvider =
+    Provider<SosAdminRepository>((ref) => sosAdminRepository);
+
 /// Thao tác của admin; trả về thông báo lỗi hoặc null khi thành công.
 class SosAdminActions {
   final Ref _ref;
@@ -248,9 +291,12 @@ class SosAdminActions {
   SosAdminActions(this._ref);
 
   Future<String?> acknowledge(String id) async {
-    final res = await sosAdminRepository.acknowledge(id);
-    _refreshSos(id);
-    return res.success ? null : res.message;
+    final res = await _ref.read(sosAdminRepositoryProvider).acknowledge(id);
+    if (res.success) {
+      _applySosUpdate(id, res.data);
+      return null;
+    }
+    return res.message;
   }
 
   Future<String?> resolve(
@@ -258,14 +304,17 @@ class SosAdminActions {
     required bool falseAlarm,
     String? note,
   }) async {
-    final res = await sosAdminRepository.resolve(
+    final res = await _ref.read(sosAdminRepositoryProvider).resolve(
       id,
       falseAlarm: falseAlarm,
       note: note,
     );
-    _refreshSos(id);
-    _ref.invalidate(sosStatisticsProvider);
-    return res.success ? null : res.message;
+    if (res.success) {
+      _applySosUpdate(id, res.data);
+      _ref.invalidate(sosStatisticsProvider);
+      return null;
+    }
+    return res.message;
   }
 
   Future<String?> verify(
@@ -273,18 +322,23 @@ class SosAdminActions {
     required bool falseAlarm,
     String? note,
   }) async {
-    final res = await sosAdminRepository.verify(
+    final res = await _ref.read(sosAdminRepositoryProvider).verify(
       id,
       falseAlarm: falseAlarm,
       note: note,
     );
-    _refreshSos(id);
-    _ref.invalidate(sosStatisticsProvider);
-    return res.success ? null : res.message;
+    if (res.success) {
+      _applySosUpdate(id, res.data);
+      _ref.invalidate(sosStatisticsProvider);
+      return null;
+    }
+    return res.message;
   }
 
   Future<String?> warnOffender(String userId, {String? note}) async {
-    final res = await sosAdminRepository.warnOffender(userId, note: note);
+    final res = await _ref
+        .read(sosAdminRepositoryProvider)
+        .warnOffender(userId, note: note);
     if (res.success) {
       _ref.invalidate(sosOffenderDetailProvider(userId));
       _ref.invalidate(sosStatisticsProvider);
@@ -298,8 +352,9 @@ class SosAdminActions {
     String userId, {
     required String reason,
   }) async {
-    final res =
-        await sosAdminRepository.directLockOffender(userId, reason: reason);
+    final res = await _ref
+        .read(sosAdminRepositoryProvider)
+        .directLockOffender(userId, reason: reason);
     if (res.success) {
       _ref.invalidate(sosOffenderDetailProvider(userId));
       _ref.invalidate(sosStatisticsProvider);
@@ -311,10 +366,21 @@ class SosAdminActions {
     return res.message;
   }
 
-  void _refreshSos(String id) {
-    _ref.invalidate(sosListProvider);
+  void _applySosUpdate(String id, SosAlertModel? updated) {
+    if (updated != null) {
+      if (_ref.exists(sosDetailProvider(id))) {
+        _ref.read(sosDetailProvider(id).notifier).applyRealtimeUpdate(updated);
+      }
+      for (final filter in SosFilter.values) {
+        if (_ref.exists(sosListProvider(filter))) {
+          _ref.read(sosListProvider(filter).notifier).applyItemUpdated(updated);
+        }
+      }
+    } else {
+      _ref.invalidate(sosListProvider);
+      _ref.invalidate(sosDetailProvider(id));
+    }
     _ref.invalidate(sosCountsProvider);
-    _ref.invalidate(sosDetailProvider(id));
   }
 }
 
