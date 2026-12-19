@@ -86,6 +86,8 @@ class RateLimitAndAtomicOtpTest {
         return ms;
     }
 
+    // Test Case ID: SMP-725
+    // Description: Bộ lọc giới hạn tần suất trả về 429 kèm thông điệp tiếng Việt và tiếng Anh (I-SMP-016).
     @Test
     void rateLimitFilter_returns429WithLocalizedViAndEnMessagesWhenLimitExceeded() throws Exception {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -145,6 +147,8 @@ class RateLimitAndAtomicOtpTest {
         }
     }
 
+    // Test Case ID: SMP-726
+    // Description: Bộ lọc giới hạn tần suất bỏ qua X-Forwarded-For giả từ địa chỉ không tin cậy (I-SMP-016).
     @Test
     void rateLimitFilter_ignoresSpoofedXForwardedForFromUntrustedRemoteAddr() throws Exception {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -170,6 +174,8 @@ class RateLimitAndAtomicOtpTest {
         }
     }
 
+    // Test Case ID: SMP-727
+    // Description: Đăng nhập trả 429 khi tài khoản vượt ngưỡng đăng nhập sai (I-SMP-016).
     @Test
     void loginBasic_throws429WhenAccountExceedsFailedLoginThreshold() {
         UserRepository userRepo = mock(UserRepository.class);
@@ -204,6 +210,8 @@ class RateLimitAndAtomicOtpTest {
         verify(userRepo, never()).findByEmailAndRole(any(), any());
     }
 
+    // Test Case ID: SMP-728
+    // Description: 25 lần đăng nhập sai từ cùng IP không khóa các tài khoản khác (I-SMP-016).
     @Test
     void loginBasic_25FailedAttemptsFromSameIp_doesNotLockOtherAccounts() {
         Map<String, Long> redisCounts = new ConcurrentHashMap<>();
@@ -222,6 +230,8 @@ class RateLimitAndAtomicOtpTest {
         assertEquals("at", response.getAccessToken());
     }
 
+    // Test Case ID: SMP-729
+    // Description: 5 lần sai của một tài khoản từ cùng IP chỉ khóa cặp IP – tài khoản đó (I-SMP-016).
     @Test
     void loginBasic_5FailedAttemptsForAccountFromSameIp_locksOnlyThatIpAndAccount() {
         Map<String, Long> redisCounts = new ConcurrentHashMap<>();
@@ -249,6 +259,8 @@ class RateLimitAndAtomicOtpTest {
         assertFalse(redisCounts.containsKey("rate_limit:login_fail:acct:victim@example.com:client"));
     }
 
+    // Test Case ID: SMP-730
+    // Description: 10 lần sai từ nhiều IP chỉ khóa tài khoản mục tiêu (I-SMP-016).
     @Test
     void loginBasic_10FailedAttemptsAcrossMultipleIps_locksOnlyTargetAccountAndNotOthers() {
         Map<String, Long> redisCounts = new ConcurrentHashMap<>();
@@ -271,6 +283,8 @@ class RateLimitAndAtomicOtpTest {
         assertNotNull(authService.loginBasic(validAdmin));
     }
 
+    // Test Case ID: SMP-731
+    // Description: Đăng nhập thành công xóa cả bộ đếm sai theo IP – tài khoản và theo tài khoản (I-SMP-016).
     @Test
     void loginBasic_successfulLogin_clearsBothIpAccountAndAccountFailKeys() {
         Map<String, Long> redisCounts = new ConcurrentHashMap<>();
@@ -290,6 +304,8 @@ class RateLimitAndAtomicOtpTest {
         assertFalse(redisCounts.containsKey("rate_limit:login_fail:acct:victim@example.com:client"));
     }
 
+    // Test Case ID: SMP-732
+    // Description: ClientIpResolver lấy IP client ngoài cùng bên phải sau proxy tin cậy và bỏ qua header không tin cậy (I-SMP-016).
     @Test
     void clientIpResolver_picksRightmostClientIpBehindTrustedProxyAndIgnoresUntrustedHeaders() {
         MockHttpServletRequest directPublic = new MockHttpServletRequest();
@@ -388,6 +404,8 @@ class RateLimitAndAtomicOtpTest {
                 userMapper);
     }
 
+    // Test Case ID: SMP-733
+    // Description: 10 lần xác minh OTP sai song song tăng bộ đếm tối đa 5 lần và khóa ngay (I-SMP-016).
     @Test
     void verifyOtp_10ParallelWrongAttempts_atMost5IncrementsAndImmediateLock() throws Exception {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -475,6 +493,8 @@ class RateLimitAndAtomicOtpTest {
         assertEquals(5, invalidCount);
     }
 
+    // Test Case ID: SMP-734
+    // Description: Tạo tài khoản chỉ xóa khóa đã xác minh OTP sau khi commit (I-SMP-016).
     @Test
     void createUser_defersVerifiedKeyDeletionUntilAfterCommit() {
         IAuthenticationService authService = mock(IAuthenticationService.class);

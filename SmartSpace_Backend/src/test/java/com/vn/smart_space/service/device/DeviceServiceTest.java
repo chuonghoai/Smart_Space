@@ -39,6 +39,8 @@ class DeviceServiceTest {
         return user;
     }
 
+    // Test Case ID: SMP-680
+    // Description: Đăng ký FCM token xóa ánh xạ của người dùng khác trước khi lưu cho người dùng hiện tại (I-SMP-007).
     @Test
     void registerFcmTokenRemovesOtherUsersMappingsBeforeSavingForCurrentUser() {
         User userB = makeUser("user-b");
@@ -56,6 +58,8 @@ class DeviceServiceTest {
         inOrder.verify(deviceTokenRepository).save(any(DeviceToken.class));
     }
 
+    // Test Case ID: SMP-681
+    // Description: Đăng ký lại FCM token đã có cập nhật thông tin thiết bị (I-SMP-007).
     @Test
     void registerFcmTokenUpdatesExistingTokenMetadata() {
         User userA = makeUser("user-a");
@@ -80,6 +84,8 @@ class DeviceServiceTest {
         verify(deviceTokenRepository).save(existing);
     }
 
+    // Test Case ID: SMP-682
+    // Description: Đăng ký FCM token với người dùng không tồn tại ném lỗi và không đụng bảng token (I-SMP-007).
     @Test
     void registerFcmTokenThrowsWhenUserMissingWithoutDeletingOrSavingTokens() {
         RegisterFcmTokenRequest request = new RegisterFcmTokenRequest("tok-1", "web", "Chrome");
@@ -91,6 +97,8 @@ class DeviceServiceTest {
         verifyNoInteractions(deviceTokenRepository);
     }
 
+    // Test Case ID: SMP-683
+    // Description: Xóa FCM token chỉ xóa đúng token của người dùng đang gọi (I-SMP-007).
     @Test
     void clearFcmTokenDeletesStrictlyForCallingUserId() {
         deviceService.clearFcmToken("user-a", "tok-1");
@@ -99,6 +107,8 @@ class DeviceServiceTest {
         verifyNoMoreInteractions(deviceTokenRepository);
     }
 
+    // Test Case ID: SMP-684
+    // Description: Phương thức đăng ký và xóa FCM token có @Transactional (I-SMP-007).
     @Test
     void registerAndClearMethodsAreTransactional() throws NoSuchMethodException {
         Method registerMethod = DeviceService.class.getMethod(

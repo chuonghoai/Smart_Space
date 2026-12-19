@@ -35,6 +35,8 @@ class PositionServiceImplTest {
     @InjectMocks
     private PositionServiceImpl positionService;
 
+    // Test Case ID: SMP-685
+    // Description: Không xóa được chức vụ đang gán cho nhân viên (I-SMP-009).
     @Test
     void deletePositionThrowsWhenAssignedToStaff() {
         Position position = Position.builder().code("TECH").name("Tech").build();
@@ -49,6 +51,8 @@ class PositionServiceImplTest {
         verify(positionRepository, never()).delete(any());
     }
 
+    // Test Case ID: SMP-686
+    // Description: Không xóa được chức vụ đang được danh mục phản ánh tham chiếu (I-SMP-009).
     @Test
     void deletePositionThrowsWhenReferencedByReportCategory() {
         Position position = Position.builder().code("ENV").name("Env").build();
@@ -64,6 +68,8 @@ class PositionServiceImplTest {
         verify(positionRepository, never()).delete(any());
     }
 
+    // Test Case ID: SMP-687
+    // Description: Xóa chức vụ không còn sử dụng và ghi lịch sử hoạt động (I-SMP-009).
     @Test
     void deletePositionDeletesUnusedPositionAndLogsActivity() {
         Position position = Position.builder().code("FREE").name("Free").build();

@@ -110,6 +110,8 @@ class ChatMessageServiceIdempotencyTest {
                 .build();
     }
 
+    // Test Case ID: SMP-652
+    // Description: Cùng người gửi, hội thoại và tempId trả về phản hồi đã cache mà không lưu tin mới (I-SMP-002).
     @Test
     void sameSenderConversationAndTempIdReturnsCachedResponseWithoutSaving() throws Exception {
         User senderA = makeUser("sender-a", ERole.client);
@@ -144,6 +146,8 @@ class ChatMessageServiceIdempotencyTest {
         verify(valueOperations, never()).set(any(), any(), any(Duration.class));
     }
 
+    // Test Case ID: SMP-653
+    // Description: Người gửi khác dùng cùng tempId không trúng cache của người gửi A (I-SMP-002).
     @Test
     void differentSenderWithSameTempIdDoesNotHitSenderACache() throws Exception {
         User senderB = makeUser("sender-b", ERole.staff);
@@ -175,6 +179,8 @@ class ChatMessageServiceIdempotencyTest {
         verify(valueOperations).set(eq(expectedKeyB), any(String.class), eq(Duration.ofMinutes(5)));
     }
 
+    // Test Case ID: SMP-654
+    // Description: Cùng người gửi, khác hội thoại, cùng tempId dùng khóa cache riêng (I-SMP-002).
     @Test
     void sameSenderDifferentConversationWithSameTempIdUsesDistinctKey() {
         User senderA = makeUser("sender-a", ERole.client);
@@ -204,6 +210,8 @@ class ChatMessageServiceIdempotencyTest {
         verify(valueOperations).set(eq(expectedKeyConv2), any(String.class), eq(Duration.ofMinutes(5)));
     }
 
+    // Test Case ID: SMP-655
+    // Description: Người không phải thành viên bị chặn trước khi truy cập Redis (I-SMP-002).
     @Test
     void nonMemberIsRejectedBeforeTouchingRedisEvenWithMatchingTempId() {
         User intruder = makeUser("intruder", ERole.client);
@@ -219,6 +227,8 @@ class ChatMessageServiceIdempotencyTest {
         verifyNoInteractions(redisTemplate, chatMessageRepository);
     }
 
+    // Test Case ID: SMP-656
+    // Description: Người gửi không có quyền nhắn tin bị chặn trước khi truy cập Redis (I-SMP-002).
     @Test
     void senderWithoutPermissionIsRejectedBeforeTouchingRedis() {
         User sender = makeUser("sender-denied", ERole.client);
@@ -237,6 +247,8 @@ class ChatMessageServiceIdempotencyTest {
         verifyNoInteractions(redisTemplate, chatMessageRepository);
     }
 
+    // Test Case ID: SMP-657
+    // Description: Gửi thành công lưu JSON phản hồi vào Redis với TTL 5 phút (I-SMP-002).
     @Test
     void successfulSendStoresJsonInRedisWithFiveMinuteTtl() throws Exception {
         User sender = makeUser("sender-a", ERole.client);

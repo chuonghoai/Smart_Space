@@ -67,6 +67,8 @@ class ReportStateMachineAndSqlAuditTest {
     @InjectMocks
     private ReportServiceImpl reportService;
 
+    // Test Case ID: SMP-719
+    // Description: Phân công bị từ chối với phản ánh đã xử lý hoặc đã bị từ chối (I-SMP-015).
     @Test
     void assignReport_rejectsProcessedOrRejectedReport() {
         for (EReportStatus terminal : new EReportStatus[] { EReportStatus.processed, EReportStatus.rejected }) {
@@ -81,6 +83,8 @@ class ReportStateMachineAndSqlAuditTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-720
+    // Description: Phân công bị từ chối khi người nhận không phải nhân viên hoặc nhân viên bị khóa (I-SMP-015).
     @Test
     void assignReport_rejectsNonStaffAndBlockedStaff() {
         Report pending = Report.builder().title("Pending").status(EReportStatus.pending).build();
@@ -106,6 +110,8 @@ class ReportStateMachineAndSqlAuditTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-721
+    // Description: Cập nhật trạng thái phản ánh từ chối giá trị không hợp lệ hoặc null bằng 400 (I-SMP-015).
     @Test
     void updateReportStatus_rejectsInvalidOrNullStatusWithBadRequest() {
         for (String invalid : new String[] { null, "", "   ", "nonexistent" }) {
@@ -116,6 +122,8 @@ class ReportStateMachineAndSqlAuditTest {
         verify(reportRepository, never()).findByIdForUpdate(any());
     }
 
+    // Test Case ID: SMP-722
+    // Description: Không chuyển pending sang processing khi chưa có nhân viên được giao (I-SMP-015).
     @Test
     void updateReportStatus_blocksPendingToProcessingWithoutAssignedStaff() {
         Report unassigned = Report.builder()
@@ -132,6 +140,8 @@ class ReportStateMachineAndSqlAuditTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-723
+    // Description: Thao tác của chủ phản ánh bị từ chối khi phản ánh không có người tạo hoặc người gọi null (I-SMP-015).
     @Test
     void ownerActions_denyWhenReportUserIsNullOrCallerIdIsNull() {
         Report orphanedPending = Report.builder().title("Orphan").status(EReportStatus.pending).user(null).build();
@@ -157,6 +167,8 @@ class ReportStateMachineAndSqlAuditTest {
         verify(reportRepository, never()).save(any());
     }
 
+    // Test Case ID: SMP-724
+    // Description: Truy vấn phản ánh dùng trạng thái chữ thường và lọc ẩn danh an toàn với null (I-SMP-015).
     @Test
     void repositoryQueries_useLowercaseStatusAndNullSafeAnonymousFilter() throws Exception {
         Method nearby = ReportRepository.class.getMethod(

@@ -26,6 +26,8 @@ class _StubAdapter implements HttpClientAdapter {
 
 void main() {
   group('I-SMP-013 ApiClient null/empty body handling', () {
+    // Test Case ID: SMP-704
+    // Description: ApiClient xử lý 204 No Content không ném TypeError với mọi phương thức HTTP (I-SMP-013).
     test('handles 204 No Content without throwing TypeError across all HTTP verbs', () async {
       final dio = Dio();
       dio.httpClientAdapter = _StubAdapter(
@@ -45,6 +47,8 @@ void main() {
       }
     });
 
+    // Test Case ID: SMP-705
+    // Description: ApiClient xử lý 200 OK với body rỗng (I-SMP-013).
     test('handles 200 OK with empty body gracefully', () async {
       final dio = Dio();
       dio.httpClientAdapter = _StubAdapter(
@@ -57,6 +61,8 @@ void main() {
       expect(res.data, isNull);
     });
 
+    // Test Case ID: SMP-706
+    // Description: ApiClient giải mã ApiResponse JSON chuẩn như bình thường (I-SMP-013).
     test('decodes standard JSON ApiResponse normally', () async {
       final dio = Dio();
       dio.httpClientAdapter = _StubAdapter(
@@ -84,6 +90,8 @@ void main() {
   });
 
   group('I-SMP-013 FirebaseService platform detection', () {
+    // Test Case ID: SMP-707
+    // Description: resolvePlatform trả về web khi chạy trên web (I-SMP-013).
     test('returns web when kIsWeb is true', () {
       expect(
         FirebaseService.resolvePlatform(isWeb: true, targetPlatform: TargetPlatform.iOS),
@@ -91,6 +99,8 @@ void main() {
       );
     });
 
+    // Test Case ID: SMP-708
+    // Description: resolvePlatform trả về ios trên iOS (I-SMP-013).
     test('returns ios on TargetPlatform.iOS', () {
       expect(
         FirebaseService.resolvePlatform(isWeb: false, targetPlatform: TargetPlatform.iOS),
@@ -98,6 +108,8 @@ void main() {
       );
     });
 
+    // Test Case ID: SMP-709
+    // Description: resolvePlatform trả về android trên Android (I-SMP-013).
     test('returns android on TargetPlatform.android', () {
       expect(
         FirebaseService.resolvePlatform(isWeb: false, targetPlatform: TargetPlatform.android),
