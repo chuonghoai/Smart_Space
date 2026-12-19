@@ -89,16 +89,33 @@ public class NotificationServiceImpl implements INotificationService {
         Page<Notification> notifs = unreadOnly
                 ? notificationRepository.findUnreadPersonalByUserId(userId, pageable)
                 : notificationRepository.findByUserIdOrUserIsNullOrderByCreatedAtDesc(userId, pageable);
-        
+
+        List<String> broadcastIds = notifs.getContent().stream()
+                .filter(n -> n.getUser() == null && n.getId() != null)
+                .map(Notification::getId)
+                .toList();
+        Map<String, Boolean> broadcastReadStates = broadcastIds.isEmpty()
+                ? Map.of()
+                : userNotificationStateRepository.findByUserIdAndNotificationIdIn(userId, broadcastIds).stream()
+                        .filter(state -> state.getNotification() != null && state.getNotification().getId() != null)
+                        .collect(Collectors.toMap(
+                                state -> state.getNotification().getId(),
+                                state -> Boolean.TRUE.equals(state.getIsRead()),
+                                (a, b) -> a || b
+                        ));
+
         List<NotificationResponse> content = notifs.getContent().stream()
                 .map(n -> {
                     long createdAtEpoch = n.getCreatedAt() != null ? n.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() : 0L;
+                    boolean isRead = n.getUser() == null
+                            ? broadcastReadStates.getOrDefault(n.getId(), Boolean.TRUE.equals(n.getIsRead()))
+                            : Boolean.TRUE.equals(n.getIsRead());
                     return NotificationResponse.builder()
                         .id(n.getId())
                         .title(n.getTitle())
                         .message(n.getMessage())
                         .imageUrl(n.getImageUrl())
-                        .isRead(n.getIsRead())
+                        .isRead(isRead)
                         .createdAt(createdAtEpoch)
                         .actionData(n.getActionData())
                         .build();
@@ -135,7 +152,26 @@ public class NotificationServiceImpl implements INotificationService {
     public void markAsRead(String userId, String notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification not found"));
-        
+
+        if (notification.getUser() == null) {
+            UserNotificationState state = userNotificationStateRepository
+                    .findByUserIdAndNotificationId(userId, notificationId)
+                    .orElseGet(() -> {
+                        User user = new User();
+                        user.setId(userId);
+                        return UserNotificationState.builder()
+                                .user(user)
+                                .notification(notification)
+                                .isRead(false)
+                                .build();
+                    });
+            if (!Boolean.TRUE.equals(state.getIsRead())) {
+                state.setIsRead(true);
+                userNotificationStateRepository.save(state);
+            }
+            return;
+        }
+
         if (!notification.getUser().getId().equals(userId)) {
             throw new ResourceNotFoundException("Notification not found");
         }

@@ -11,7 +11,13 @@ import lombok.experimental.FieldDefaults;
 @Entity
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Table(name = "user_notification_states")
+@Table(
+        name = "user_notification_states",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_user_notification_state",
+                columnNames = {"user_id", "notification_id"}
+        )
+)
 public class UserNotificationState extends AbstractEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
