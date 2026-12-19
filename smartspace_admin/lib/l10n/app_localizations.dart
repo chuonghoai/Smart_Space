@@ -5666,7 +5666,7 @@ abstract class AppLocalizations {
   /// No description provided for @volumeSpikeZScoreBadge.
   ///
   /// In en, this message translates to:
-  /// **'Z = {zScore}'**
+  /// **'Spike (Z={zScore})'**
   String volumeSpikeZScoreBadge(String zScore);
 
   /// No description provided for @slaAtRiskTitle.
@@ -5717,6 +5717,96 @@ abstract class AppLocalizations {
   /// **'Last 7 days pulse'**
   String get pulse7dTitle;
 
+  /// No description provided for @pulse7dSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New reports received vs completed each day (last 7 days)'**
+  String get pulse7dSubtitle;
+
+  /// No description provided for @reportTrendSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track incoming reports over time; highlighted dots mark unusual spikes.'**
+  String get reportTrendSubtitle;
+
+  /// No description provided for @adminOverviewAccountsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get adminOverviewAccountsGroup;
+
+  /// No description provided for @adminOverviewReportsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get adminOverviewReportsGroup;
+
+  /// No description provided for @reportStatTooltipTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'All submitted reports in the system'**
+  String get reportStatTooltipTotal;
+
+  /// No description provided for @reportStatTooltipPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports waiting to be assigned to staff'**
+  String get reportStatTooltipPending;
+
+  /// No description provided for @reportStatTooltipProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports currently being handled by staff'**
+  String get reportStatTooltipProcessing;
+
+  /// No description provided for @reportStatTooltipResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports completed by staff'**
+  String get reportStatTooltipResolved;
+
+  /// No description provided for @reportStatTooltipRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports rejected by management'**
+  String get reportStatTooltipRejected;
+
+  /// No description provided for @reportStatTooltipRehandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports reopened because citizen was unsatisfied'**
+  String get reportStatTooltipRehandling;
+
+  /// No description provided for @reportStatTooltipOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports past their SLA deadline'**
+  String get reportStatTooltipOverdue;
+
+  /// No description provided for @reportStatTooltipAtRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports approaching their SLA deadline'**
+  String get reportStatTooltipAtRisk;
+
+  /// No description provided for @reportStatTooltipBottleneck.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports taking longer than 90% of past cases'**
+  String get reportStatTooltipBottleneck;
+
+  /// No description provided for @reportSeverityLegendItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {count} ({percent}%)'**
+  String reportSeverityLegendItem(String label, int count, int percent);
+
+  /// No description provided for @reportStatsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load statistics'**
+  String get reportStatsLoadError;
+
   /// No description provided for @pulseInflowLabel.
   ///
   /// In en, this message translates to:
@@ -5762,7 +5852,7 @@ abstract class AppLocalizations {
   /// No description provided for @bottleneckStatLabel.
   ///
   /// In en, this message translates to:
-  /// **'Bottleneck (>P90)'**
+  /// **'Slow (>90th pct)'**
   String get bottleneckStatLabel;
 
   /// No description provided for @filterAtRiskLabel.

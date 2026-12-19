@@ -328,7 +328,16 @@ class _Pulse7dChart extends StatelessWidget {
                 color: semantic.success, label: l10n.pulseOutflowLabel),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 4),
+        Text(
+          l10n.pulse7dSubtitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
         SizedBox(
           height: 146,
           child: items.isEmpty
