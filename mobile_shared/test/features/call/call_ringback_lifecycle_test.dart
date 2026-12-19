@@ -103,7 +103,38 @@ void main() {
       expect(service.isRingback, isFalse);
       expect(service.isPlaying, isFalse);
       expect(service.activeCallId, isNull);
-      expect(player.stopCount, greaterThanOrEqualTo(2));
+      expect(player.stopCount, 1);
+
+      // Calling stopRinging again while already idle must NOT invoke player.stopAndRelease()
+      // so an ongoing WebRTC call's audio focus / speakerphone is never disturbed.
+      await service.stopRinging();
+      expect(player.stopCount, 1);
+
+      await service.dispose();
+    });
+
+    test('startRingback preserves useSpeaker=true without stopRinging overwriting speaker state', () async {
+      final player = _FakeCallTonePlayer();
+      final service = CallRingtoneService.forTesting(player);
+
+      await service.startRingback('call-spk-1', useSpeaker: true);
+      expect(service.isRingback, isTrue);
+      expect(service.isRingbackSpeakerOn, isTrue);
+      expect(
+        player.playCalls.single.audioContext?.android.isSpeakerphoneOn,
+        isTrue,
+      );
+
+      // Re-invoking with the same useSpeaker=true must be a clean no-op
+      await service.startRingback('call-spk-1', useSpeaker: true);
+      expect(player.playCalls.length, 1);
+      expect(player.contextUpdates, isEmpty);
+
+      // Switching back to earpiece (useSpeaker=false) MUST detect state change and update context
+      await service.startRingback('call-spk-1', useSpeaker: false);
+      expect(service.isRingbackSpeakerOn, isFalse);
+      expect(player.contextUpdates.length, 1);
+      expect(player.contextUpdates.single.android.isSpeakerphoneOn, isFalse);
 
       await service.dispose();
     });
@@ -408,6 +439,57 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(ringtoneService.isRingback, isFalse);
       expect(fakeEngine.appliedAudioRoute, AudioOutputRoute.speaker);
+
+      controller.dispose();
+      fakeWs.close();
+    });
+
+    test('enabling speaker during connecting preserves speaker state when ringback starts and ongoing begins', () async {
+      final fakeWs = _FakeCallWsService();
+      final fakeApi = _FakeCallApiService(callId: 'call-speaker-pre');
+      final fakePlayer = _FakeCallTonePlayer();
+      final ringtoneService = CallRingtoneService.forTesting(fakePlayer);
+      final fakeEngine = _FakeCallWebRtcEngine();
+
+      final controller = CallController(
+        wsService: fakeWs,
+        apiService: fakeApi,
+        engineFactory: () => fakeEngine,
+        ringtoneService: ringtoneService,
+        isWsConnected: () => true,
+        setupSyncInterval: const Duration(seconds: 30),
+      );
+
+      await controller.startCall(
+        targetUserId: 'u-receiver',
+        peerName: 'Receiver',
+      );
+      // Enable speaker BEFORE CALL_RINGING arrives
+      await controller.selectAudioOutput(AudioOutputRoute.speaker);
+      expect(controller.state.activeAudioRoute, AudioOutputRoute.speaker);
+
+      fakeWs.emit({'eventType': 'CALL_RINGING', 'callId': 'call-speaker-pre'});
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(ringtoneService.isRingback, isTrue);
+      expect(ringtoneService.isRingbackSpeakerOn, isTrue);
+      expect(
+        fakePlayer.playCalls.single.audioContext?.android.isSpeakerphoneOn,
+        isTrue,
+      );
+
+      // Accept stops ringback once and preserves speaker into WebRTC
+      fakeWs.emit({'eventType': 'CALL_ACCEPTED', 'callId': 'call-speaker-pre'});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ringtoneService.isRingback, isFalse);
+      expect(fakeEngine.appliedAudioRoute, AudioOutputRoute.speaker);
+      final stopsAfterAccept = fakePlayer.stopCount;
+
+      // Transitioning to ONGOING must not touch player again (keeps WebRTC audio routing intact)
+      fakeWs.emit({'eventType': 'CALL_ONGOING', 'callId': 'call-speaker-pre'});
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(controller.state.status, CallStatus.ongoing);
+      expect(controller.state.activeAudioRoute, AudioOutputRoute.speaker);
+      expect(fakePlayer.stopCount, stopsAfterAccept);
 
       controller.dispose();
       fakeWs.close();

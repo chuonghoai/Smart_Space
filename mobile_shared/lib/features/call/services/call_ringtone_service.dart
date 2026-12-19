@@ -108,6 +108,8 @@ class CallRingtoneService {
 
   bool get isRinging => _mode == CallToneMode.ringtone;
   bool get isRingback => _mode == CallToneMode.ringback;
+  bool get isRingbackSpeakerOn =>
+      _mode == CallToneMode.ringback && _ringbackUseSpeaker;
   bool get isPlaying => _mode != CallToneMode.none;
   CallToneMode get activeMode => _mode;
   String? get activeCallId => _activeCallId;
@@ -176,20 +178,20 @@ class CallRingtoneService {
       }
       return; // Prevent duplicate concurrent ringback tones for the same CallSession
     }
-    _ringbackUseSpeaker = useSpeaker;
     await _startTone(
       callId: callId,
       mode: CallToneMode.ringback,
       assetPath: ringbackAsset,
       volume: ringbackVolume,
       audioContext: _buildRingbackContext(useSpeaker: useSpeaker),
+      useSpeaker: useSpeaker,
     );
   }
 
   /// Updates earpiece vs speaker routing while an outgoing ringback tone is active.
   Future<void> setRingbackSpeaker(bool useSpeaker) async {
-    _ringbackUseSpeaker = useSpeaker;
     if (_mode != CallToneMode.ringback) return;
+    _ringbackUseSpeaker = useSpeaker;
     try {
       await _player.setAudioContext(
         _buildRingbackContext(useSpeaker: useSpeaker),
@@ -205,12 +207,14 @@ class CallRingtoneService {
     required String assetPath,
     required double volume,
     required AudioContext audioContext,
+    bool useSpeaker = false,
   }) async {
     await stopRinging();
 
     final gen = ++_generation;
     _activeCallId = callId;
     _mode = mode;
+    _ringbackUseSpeaker = mode == CallToneMode.ringback ? useSpeaker : false;
 
     try {
       await _player.playLoopAsset(
@@ -232,6 +236,7 @@ class CallRingtoneService {
       if (_generation == gen) {
         _mode = CallToneMode.none;
         _activeCallId = null;
+        _ringbackUseSpeaker = false;
       }
     }
   }
@@ -242,10 +247,14 @@ class CallRingtoneService {
     if (callId != null && _activeCallId != null && _activeCallId != callId) {
       return;
     }
+    final wasPlaying = _mode != CallToneMode.none || _activeCallId != null;
     _generation++;
     _mode = CallToneMode.none;
     _activeCallId = null;
     _ringbackUseSpeaker = false;
+    if (!wasPlaying) {
+      return;
+    }
     try {
       await _player.stopAndRelease();
     } catch (e) {
