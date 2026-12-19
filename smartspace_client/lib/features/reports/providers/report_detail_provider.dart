@@ -3,14 +3,16 @@ import 'package:geolocator/geolocator.dart';
 import 'package:smartspace_client/features/reports/models/report_detail_model.dart';
 import 'package:smartspace_client/features/reports/services/report_service.dart';
 
-class ReportDetailNotifier extends FamilyAsyncNotifier<ReportDetailModel, String> {
+final reportDetailServiceProvider = Provider<ReportService>((ref) => reportService);
+
+class ReportDetailNotifier extends AutoDisposeFamilyAsyncNotifier<ReportDetailModel, String> {
   @override
   Future<ReportDetailModel> build(String arg) async {
     return _fetchReportDetail(arg);
   }
 
   Future<ReportDetailModel> _fetchReportDetail(String reportId) async {
-    final response = await reportService.getReportDetail(reportId);
+    final response = await ref.read(reportDetailServiceProvider).getReportDetail(reportId);
     if (response.success && response.data != null) {
       return response.data!;
     } else {
@@ -29,7 +31,7 @@ class ReportDetailNotifier extends FamilyAsyncNotifier<ReportDetailModel, String
   }
 }
 
-final reportDetailProvider = AsyncNotifierProviderFamily<ReportDetailNotifier, ReportDetailModel, String>(
+final reportDetailProvider = AsyncNotifierProvider.autoDispose.family<ReportDetailNotifier, ReportDetailModel, String>(
   () => ReportDetailNotifier(),
 );
 

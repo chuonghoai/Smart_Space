@@ -81,42 +81,32 @@ class ReportDetailModel extends ReportModel {
     this.categoryNameEn,
   }) : super(imageUrl: imageUrls.isNotEmpty ? imageUrls.first : '');
 
+  static List<String> _parseUrlList(dynamic raw) {
+    if (raw == null) return const [];
+    if (raw is List) {
+      return raw
+          .map((e) => e?.toString().trim() ?? '')
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    if (raw is String) {
+      return raw
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    return const [];
+  }
+
   factory ReportDetailModel.fromJson(Map<String, dynamic> json) {
-    List<String> parsedImageUrls = [];
-    if (json['image_urls'] != null) {
-      if (json['image_urls'] is List) {
-        parsedImageUrls = List<String>.from(json['image_urls']);
-      } else if (json['image_urls'] is String) {
-        parsedImageUrls = (json['image_urls'] as String)
-            .split(',')
-            .where((e) => e.isNotEmpty)
-            .toList();
-      }
-    }
-
-    List<String> parsedResolvedImageUrls = [];
-    if (json['resolved_image_urls'] != null) {
-      if (json['resolved_image_urls'] is List) {
-        parsedResolvedImageUrls = List<String>.from(json['resolved_image_urls']);
-      } else if (json['resolved_image_urls'] is String) {
-        parsedResolvedImageUrls = (json['resolved_image_urls'] as String)
-            .split(',')
-            .where((e) => e.isNotEmpty)
-            .toList();
-      }
-    }
-
-    List<String> parsedReviewImageUrls = [];
-    if (json['review_image_urls'] != null) {
-      if (json['review_image_urls'] is List) {
-        parsedReviewImageUrls = List<String>.from(json['review_image_urls']);
-      } else if (json['review_image_urls'] is String) {
-        parsedReviewImageUrls = (json['review_image_urls'] as String)
-            .split(',')
-            .where((e) => e.isNotEmpty)
-            .toList();
-      }
-    }
+    final parsedImageUrls = _parseUrlList(json['image_urls'] ?? json['imageUrls']);
+    final parsedResolvedImageUrls = _parseUrlList(
+      json['resolved_image_urls'] ?? json['resolvedImageUrls'],
+    );
+    final parsedReviewImageUrls = _parseUrlList(
+      json['review_image_urls'] ?? json['reviewImageUrls'],
+    );
 
     return ReportDetailModel(
       id: json['id']?.toString() ?? '',
@@ -138,17 +128,17 @@ class ReportDetailModel extends ReportModel {
       assignedStaffName: json['assigned_staff_name'] as String?,
       assignedStaffAvatarUrl: json['assigned_staff_avatar_url'] as String?,
       assignedStaffPhone: (json['assigned_staff_phone'] ?? json['assignedStaffPhone']) as String?,
-      resolvedNote: json['resolved_note'] as String?,
+      resolvedNote: (json['resolved_note'] ?? json['resolvedNote']) as String?,
       resolvedImageUrls: parsedResolvedImageUrls,
-      resolvedAt: json['resolved_at'] != null
-          ? DateTime.tryParse(json['resolved_at'].toString())
+      resolvedAt: (json['resolved_at'] ?? json['resolvedAt']) != null
+          ? DateTime.tryParse((json['resolved_at'] ?? json['resolvedAt']).toString())
           : null,
-      isReviewResolved: json['is_review_resolved'] as bool?,
-      rating: json['rating'] as int?,
-      reviewNote: json['review_note'] as String?,
+      isReviewResolved: (json['is_review_resolved'] ?? json['isReviewResolved']) as bool?,
+      rating: (json['rating'] as num?)?.toInt(),
+      reviewNote: (json['review_note'] ?? json['reviewNote']) as String?,
       reviewImageUrls: parsedReviewImageUrls,
-      reviewedAt: json['reviewed_at'] != null
-          ? DateTime.tryParse(json['reviewed_at'].toString())
+      reviewedAt: (json['reviewed_at'] ?? json['reviewedAt']) != null
+          ? DateTime.tryParse((json['reviewed_at'] ?? json['reviewedAt']).toString())
           : null,
       deadline: (json['deadline'] ?? json['report_deadline']) != null
           ? DateTime.tryParse((json['deadline'] ?? json['report_deadline']).toString())
